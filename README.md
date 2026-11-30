@@ -85,7 +85,8 @@ Tout est **généré par des scripts**, sans licence tierce :
   - thème principal à la guitare nylon, par modèle physique de corde pincée (Karplus-Strong) ;
   - en fond : arpèges de harpe, basse douce, nappe, contre-chant de flûte et réverbération ;
   - graves et aigus extrêmes filtrés pour les haut-parleurs de téléphone ;
-  - Frère Jacques en canon à 3 voix, et « Rêverie », une ambiance pentatonique.
+  - Frère Jacques en canon à 3 voix, et « Rêverie », une ambiance pentatonique ;
+  - « La danse des animaux » (fête des gommettes) : un air original et entraînant, en boucle sans coupure.
 
-  Les mélodies sont du domaine public.
+  Les mélodies des berceuses sont du domaine public.
 - `node scripts/generate-sounds.js` produit les effets sonores (fin de chrono, bonne réponse).

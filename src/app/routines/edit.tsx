@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Picto } from '@/components/Picto';
 import { Button, Card, Gradient, IconBadge, IconButton, Input, Row, Screen, Section, Stepper, T } from '@/components/ui';
 import { uid } from '@/data/agenda';
 import { ROUTINE_GRADIENTS, ROUTINE_ICONS, Routine, RoutineStep, STEP_ICONS, useRoutines } from '@/data/routines';
@@ -192,7 +193,7 @@ function RoutineForm({ existing: found }: { existing?: Routine }) {
                     }}
                     style={[styles.iconCell, s.icon === ic && { backgroundColor: colors.surfacePressed }]}
                   >
-                    <Ionicons name={ic} size={22} color={s.icon === ic ? colors.primaryText : colors.textSoft} />
+                    <Picto name={ic} size={22} color={s.icon === ic ? colors.primaryText : colors.textSoft} />
                   </Pressable>
                 ))}
               </View>

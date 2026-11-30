@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Picto } from '@/components/Picto';
 import { Button, Gradient, Screen } from '@/components/ui';
 import { totalMinutes, useRoutines } from '@/data/routines';
 import { LockBadge, openPremium } from '@/premium/PremiumGate';
@@ -58,7 +59,7 @@ export default function Routines() {
               <View style={styles.steps}>
                 {r.steps.slice(0, MAX_STEP_ICONS).map((s) => (
                   <View key={s.id} style={styles.step}>
-                    <Ionicons name={s.icon} size={18} color={colors.white} />
+                    <Picto name={s.icon} size={18} color={colors.white} />
                   </View>
                 ))}
                 {more > 0 && (

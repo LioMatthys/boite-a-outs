@@ -1,6 +1,6 @@
 # Tribukit : plan de productisation
 
-*État au 29 novembre 2026.*
+*État au 30 novembre 2026.*
 
 Tribukit est une appli Android qui regroupe les petits outils de la vie de famille : agenda, routines, gommettes, sablier, jeux, veilleuse.
 
@@ -62,6 +62,7 @@ Le partage gratuit / payant est défini à un seul endroit : [src/premium/featur
 | **Écrans** | Le clavier ne cache plus les champs. La date du jour se met à jour après minuit. Une confirmation est demandée avant de retirer un membre de la famille. Notification du sablier : précise, et n'efface plus les rappels de l'agenda. Abréviations de mois corrigées. |
 | **Accessibilité** | Libellés pour TalkBack sur les boutons à icône, les crans, les pastilles de couleur et les dés. Zones tactiles agrandies. Contraste du texte secondaire conforme AA. |
 | **Qualité** | Tests unitaires (`npm test`) sur : dates et récurrence, rappels, stockage, sauvegarde, règles gratuit/payant, contenus. Vérification des types et lint au vert. |
+| **Expérience (30 nov.)** | Accueil sur un seul écran, sans défiler. Routines : on choisit l'enfant puis « Commencer », chrono en pause, pictos brosse à dents / bottes et manteau / cartable. Gommettes : confettis, et « danse des animaux » en musique quand le tableau est rempli (un animal de plus à chaque série, son coupable). Sablier : grains de sable animés, durées en tags qui défilent, tout sur un écran. Devine qui : 350 cartes illustrées sur 8 thèmes, toutes vues avant de remélanger. « Quitter la partie » : fenêtre au style de l'appli, et le bouton Quitter fonctionne. |
 
 ---
 
@@ -139,6 +140,78 @@ Checklist :
 - Traduire l'appli en anglais et en espagnol. Le nom est déjà prévu pour.
 - Ajouter du contenu pour Tribukit Famille : nouvelles berceuses, packs de mots, nouvelles histoires.
 - Option : une alarme exacte pour des rappels à la minute près (permission `SCHEDULE_EXACT_ALARM`, que l'utilisateur doit accorder ; à justifier auprès de Google).
+
+### G. Connexion avec Google et sauvegarde sur Drive (développeur + 🧑)
+
+**Décision.** On ajoute « Se connecter avec Google » : l'appli fait plus pro et les familles retrouvent leurs données sur un nouveau téléphone. La connexion sert à **sauvegarder automatiquement dans le Google Drive de la famille**, dans le dossier caché propre à l'appli (`appDataFolder`). Il n'y a toujours **ni serveur ni compte Tribukit**, et le développeur n'a pas accès aux données. Cette étape ne bloque pas le lancement (E) : elle peut se faire avant ou juste après.
+
+Hors périmètre :
+
+- l'achat Tribukit Famille, que Google Play rattache déjà au compte Play (`restore()` de l'étape D) ;
+- l'agenda partagé entre les deux parents, qui demanderait un serveur (Firebase ou Supabase). C'est un chantier distinct, de 2 à 4 semaines.
+
+**1. Choisir la bibliothèque.** D'après la doc Expo (novembre 2026), deux bibliothèques existent. Toutes deux demandent un **build de développement** : Expo Go ne suffit pas.
+
+| Bibliothèque | Pour | Contre |
+| --- | --- | --- |
+| `@react-native-google-signin/google-signin`, version gratuite (« Original ») | Gratuite | Repose sur l'ancien SDK Android de connexion Google, **déprécié** par Google (il fonctionne encore) |
+| La même, version payante (« Universal ») | Repose sur Credential Manager, la méthode recommandée par Google | Licence payante |
+| `react-native-nitro-google-signin` | Gère Credential Manager d'après la doc Expo | Licence et compatibilité avec RN 0.88 **à vérifier** |
+
+Critère décisif : la bibliothèque doit fournir un **jeton d'accès avec le droit `drive.appdata`**, et pas seulement l'identité de l'utilisateur.
+
+**2. 🧑 Console Google Cloud (1 à 2 h).**
+
+1. Créer un projet et activer l'**API Google Drive**.
+2. Configurer l'écran de consentement OAuth :
+   - nom Tribukit, e-mail d'assistance, lien vers la politique de confidentialité en ligne (voir C.4) ;
+   - droit d'accès `https://www.googleapis.com/auth/drive.appdata`. Google le classe **non sensible** : la vérification de l'appli n'est pas obligatoire. Seule la vérification de marque est nécessaire pour afficher le nom et le logo sur l'écran d'autorisation.
+3. Créer les identifiants OAuth :
+   - un client **Android** pour `life.overture.tribukit`, avec l'empreinte SHA-1 de chaque clé de signature : la clé du build de développement EAS, et la clé de signature Play (Play Console › Release › Setup › App integrity) ;
+   - un client **Web**, nécessaire à certains jetons.
+4. En test, seuls les comptes testeurs déclarés peuvent se connecter. Passer l'écran de consentement « En production » avant la sortie.
+
+**3. Prototype (1 jour) : lever les risques avant de construire.**
+
+- Installer la bibliothèque avec `npx expo install`, ajouter son plugin dans `app.json`, refaire le build de développement.
+- Sur le téléphone, vérifier :
+  - la connexion, puis un jeton d'accès `drive.appdata` ;
+  - l'envoi, la liste et le téléchargement d'un fichier dans `appDataFolder` (API REST Drive v3, avec un simple `fetch`) ;
+  - le cas le plus important : **désinstaller puis réinstaller l'appli, et retrouver la sauvegarde**. La doc Google dit que le dossier est supprimé quand l'utilisateur « désinstalle l'appli ». Il s'agit probablement de la déconnexion de l'appli dans les réglages de Drive, et non de la désinstallation sur le téléphone : à confirmer ;
+  - le jeton expiré (erreur 401 → vider le jeton en cache puis réessayer), l'annulation de la connexion, le mode hors ligne.
+
+**4. Intégration (2 à 3 jours).**
+
+- **Module `src/cloud/`** :
+  - connexion, déconnexion, jeton toujours valide ;
+  - sauvegarde Drive qui réutilise `exportAll()` / `importAll()`. L'import valide déjà chaque clé.
+- **Stockage** : clés `cloud.account`, `cloud.auto` et `cloud.lastSync`, ajoutées aux clés privées (jamais exportées dans un fichier de sauvegarde) et validées dans `validate.ts`.
+- **Réglages**, section « Sauvegarde Google Drive » :
+  - bouton « Se connecter avec Google », conforme aux règles de présentation de Google ;
+  - compte connecté et date de la dernière sauvegarde ;
+  - « Sauvegarder maintenant », « Restaurer depuis Drive », interrupteur « Sauvegarde automatique » ;
+  - « Se déconnecter » et « Supprimer ma sauvegarde Drive ».
+- **Sauvegarde automatique** quand l'appli passe en arrière-plan, si une donnée a changé depuis la dernière sauvegarde. Pas de tâche de fond pour commencer.
+- **Nouveau téléphone** : après la connexion, si une sauvegarde existe et que l'appli est vide, proposer de la restaurer. L'autorisation des notifications est ensuite redemandée.
+- La sauvegarde manuelle en fichier JSON reste disponible.
+
+**5. 🧑 Conformité.**
+
+- **Politique de confidentialité** à mettre à jour :
+  - l'e-mail Google sert uniquement à se connecter ;
+  - la sauvegarde est dans le Drive de l'utilisateur, sans accès pour le développeur ;
+  - expliquer comment la supprimer.
+- **« Sécurité des données » (C.5)** : aujourd'hui « aucune donnée collectée ». La sauvegarde fait sortir des données du téléphone : relire la définition de Google pour savoir si elle compte comme une collecte, et ce qu'il faut déclarer.
+- Le message « tout reste sur le téléphone » devient « vos données restent chez vous, et dans votre Drive si vous le souhaitez ».
+
+**6. Tests.**
+
+- Tests unitaires de la sauvegarde Drive, avec un faux `fetch`.
+- Sur le téléphone :
+  - sauvegarder ;
+  - désinstaller, réinstaller, restaurer ;
+  - restaurer sur un deuxième téléphone ;
+  - mode avion, jeton expiré, déconnexion.
 
 ---
 

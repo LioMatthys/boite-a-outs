@@ -30,6 +30,19 @@ const DEFAULT_BOARD: Board = { goal: 10, reward: '', stickers: [], earned: 0 };
 
 export const isComplete = (b: Board) => b.stickers.length >= b.goal;
 
+/** Danseurs de la fête « tableau rempli » : un animal de plus à chaque tableau complété. */
+export const DANCERS = [
+  '🐻', '🐰', '🦊', '🐼', '🐸', '🐧', '🦁', '🐨', '🐷', '🐵',
+  '🐯', '🐮', '🦄', '🐔', '🐙', '🦒', '🐘', '🦓', '🐹', '🐶',
+];
+/** Les animaux qui dansent pour la `series`-ième fois que le tableau est rempli (1 = la première). */
+export function dancersFor(series: number) {
+  const n = Number.isFinite(series) ? Math.floor(series) : 1;
+  return DANCERS.slice(0, Math.min(DANCERS.length, Math.max(1, n)));
+}
+/** Numéro de la série en cours : le tableau rempli maintenant est le (earned + 1)-ième. */
+export const seriesOf = (b: Board) => (Number.isFinite(b.earned) ? b.earned : 0) + 1;
+
 const asBoards = (v: unknown): Record<string, Board> => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, Board>) : {});
 
 /** Colle une gommette (tirée par `pick`) ; sans effet si le tableau est déjà complet. */

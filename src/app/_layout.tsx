@@ -11,6 +11,8 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { Alert, Platform, Pressable, Text, View } from 'react-native';
 import { AppHeader } from '@/components/AppHeader';
+import { CelebrationHost } from '@/components/Celebration';
+import { DialogHost } from '@/components/Dialog';
 import { REMINDER_KIND, useReminderSync } from '@/data/reminders';
 import { clearAll } from '@/storage/useStoredState';
 import { GradientName, colors } from '@/theme';
@@ -119,6 +121,9 @@ export default function RootLayout() {
         <Stack.Screen name="reglages" options={{ title: 'Réglages' }} />
         <Stack.Screen name="premium" options={{ title: 'Tribukit Famille', animation: 'slide_from_bottom' }} />
       </Stack>
+      {/* au-dessus de tous les écrans : confettis / danse des gommettes, fenêtres de confirmation */}
+      <CelebrationHost />
+      <DialogHost />
     </>
   );
 }

@@ -1,11 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, GestureResponderEvent, Pressable, StyleSheet, Text, View } from 'react-native';
+import { celebrateBoard, celebrateSticker } from '@/components/Celebration';
 import { FamilyEditor } from '@/components/FamilyEditor';
 import { Avatar, Button, Card, EmptyState, Gradient, IconButton, Input, Row, Screen, Stepper, T } from '@/components/ui';
 import { FAMILY_ID, Member, useAgenda } from '@/data/agenda';
-import { GOAL_MAX, GOAL_MIN, isComplete, stickerOf, useBoards } from '@/data/gommettes';
+import { GOAL_MAX, GOAL_MIN, isComplete, seriesOf, stickerOf, useBoards } from '@/data/gommettes';
 import { useSfx } from '@/hooks/useSfx';
 import { LockBadge, openPremium } from '@/premium/PremiumGate';
 import { FEATURE_PITCH, isBoardLocked } from '@/premium/features';
@@ -58,10 +59,15 @@ function BoardCard({ kid }: { kid: Member }) {
   const b = boards.board(kid.id);
   const full = isComplete(b);
 
-  const add = () => {
+  const party = () => celebrateBoard({ name: kid.name, series: seriesOf(b), goal: b.goal, reward: b.reward });
+  const add = (e: GestureResponderEvent) => {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-    if (b.stickers.length + 1 >= b.goal) ding();
+    const completes = b.stickers.length + 1 >= b.goal;
+    if (completes) ding();
     boards.addSticker(kid.id);
+    // confettis depuis la case touchée ; tableau rempli : la danse des animaux juste après
+    celebrateSticker({ x: e.nativeEvent.pageX, y: e.nativeEvent.pageY });
+    if (completes) setTimeout(party, 900);
   };
 
   // cases : gommettes collées, puis la prochaine case (« + »), puis les cases vides
@@ -166,6 +172,15 @@ function BoardCard({ kid }: { kid: Member }) {
             <Text style={styles.doneTitle}>Bravo {kid.name} !</Text>
             {b.reward !== '' && <Text style={styles.doneSub}>{b.reward}</Text>}
           </View>
+          <Pressable
+            onPress={party}
+            style={styles.dance}
+            hitSlop={6}
+            accessibilityRole="button"
+            accessibilityLabel="Revoir la danse des animaux"
+          >
+            <Ionicons name="musical-notes" size={18} color={colors.primaryText} />
+          </Pressable>
           <Pressable onPress={() => boards.claim(kid.id)} style={styles.claim} hitSlop={6} accessibilityRole="button">
             <Text style={styles.claimText}>Recommencer</Text>
           </Pressable>
@@ -269,6 +284,14 @@ const styles = StyleSheet.create({
   doneTitle: { fontFamily: fonts.black, fontSize: 17, color: colors.white },
   doneSub: { fontFamily: fonts.bold, fontSize: 13, color: 'rgba(255,255,255,0.92)' },
   claim: { backgroundColor: colors.white, borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 8 },
+  dance: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: colors.white,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   claimText: { fontFamily: fonts.extrabold, fontSize: 13, color: colors.primaryText },
   lock: { position: 'absolute', right: -4, bottom: -4, borderWidth: 2, borderColor: colors.surface },
 });

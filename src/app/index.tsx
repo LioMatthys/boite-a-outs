@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Href, router } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Card, Gradient, IconBadge, IconName, Row, T } from '@/components/ui';
 import { DAYS, MONTHS, eventsOn, useAgenda, weekdayIndex } from '@/data/agenda';
@@ -18,18 +19,51 @@ const DAILY: { title: string; icon: IconName; gradient: GradientName; href: Href
   { title: 'Dés & tirage', icon: 'dice', gradient: 'des', href: '/jeux/des' },
 ];
 const GAME_LIST = GAMES.filter((g) => g.id !== 'des');
+/** Jeux sur deux rangées (3 puis 2, centrés) : des icônes plus grandes qu'en une seule rangée. */
 const GAMES_PER_ROW = 3;
+const GAME_ROWS = Math.ceil(GAME_LIST.length / GAMES_PER_ROW);
+/** Événements du jour affichés sur l'accueil (les suivants : « + N ») */
+const TODAY_MAX = 2;
+/** Hauteur fixe de la veilleuse. */
+const NIGHT_HEIGHT = 124;
+/** Hauteur minimale d'une tuile du quotidien. */
+const TILE_MIN = 60;
+/** À partir de cette hauteur, la tuile passe en grand format (picto en haut, nom en bas). */
+const TILE_TALL = 96;
+/**
+ * Icônes des jeux : leur carte reçoit deux fois plus de place libre que les tuiles,
+ * et les icônes grandissent avec elle, dans ces limites (et la largeur des cases).
+ */
+const GAME_ICON_MIN = 52;
+const GAME_ICON_MAX = 80;
+/** Hauteurs fixes de la carte des jeux : marges + titre « Jeux » + espaces ; et d'une case hors icône. */
+const GAMES_CHROME = 12 * 2 + 18 + 10 * GAME_ROWS;
+const GAME_CELL_CHROME = 4 + 6 + 17 + 4;
+const gamesHeight = (icon: number) => GAMES_CHROME + GAME_ROWS * (icon + GAME_CELL_CHROME);
+/** Marges horizontales autour des cases de jeux : page, carte, espaces entre cases. */
+const GAMES_SIDE = space.md * 2 + 8 * 2 + 4 * (GAMES_PER_ROW - 1);
+/** Étoiles de la veilleuse, en % de la carte (elle s'agrandit avec l'écran). */
+const STARS = [
+  [6, 14], [18, 62], [27, 22], [38, 80], [46, 10], [55, 48], [63, 18],
+  [72, 70], [80, 30], [88, 84], [93, 12], [12, 88], [34, 44], [60, 88],
+];
 
+/**
+ * Tuile du quotidien. Compacte (picto et nom sur une ligne) quand la place manque ;
+ * en grand format (picto en haut, nom en bas) quand l'écran laisse de la hauteur.
+ */
 function Tile({
   title,
   icon,
   gradient,
   href,
+  tall,
 }: {
   title: string;
   icon: IconName;
   gradient: GradientName;
   href: Href;
+  tall: boolean;
 }) {
   return (
     <Pressable
@@ -41,13 +75,17 @@ function Tile({
         shadow.raised,
       ]}
     >
-      <Gradient name={gradient} style={styles.tile}>
-        <View style={[styles.bubble, { width: 110, height: 110, top: -30, right: -30 }]} />
-        <View style={styles.tileIcon}>
-          <Ionicons name={icon} size={24} color={colors.white} />
+      <Gradient name={gradient} style={[styles.tile, tall && styles.tileTall]}>
+        <View style={[styles.bubble, { width: 100, height: 100, top: -32, right: -26 }]} />
+        <View style={[styles.tileIcon, tall && styles.tileIconTall]}>
+          <Ionicons name={icon} size={tall ? 24 : 20} color={colors.white} />
         </View>
-        {/* deux lignes possibles (« Dés & tirage » sur petit écran ou grande police) */}
-        <Text style={[styles.tileTitle, styles.tileTitleWrap]} numberOfLines={2}>
+        <Text
+          style={[styles.tileTitle, tall && styles.tileTitleTall]}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.7}
+        >
           {title}
         </Text>
       </Gradient>
@@ -55,6 +93,11 @@ function Tile({
   );
 }
 
+/**
+ * Accueil : tout tient sur un écran de téléphone, sans défiler.
+ * La place libre se partage entre les tuiles du quotidien et la carte des jeux (icônes plus grandes) ;
+ * sur un très petit écran (ou avec une très grande police), la page défile au lieu de tasser les éléments.
+ */
 export default function Home() {
   const insets = useSafeAreaInsets();
   const { events, members, loaded } = useAgenda();
@@ -62,15 +105,33 @@ export default function Home() {
   const now = useToday();
   const today = eventsOn(events, now);
   const dateLabel = `${DAYS[weekdayIndex(now)]} ${now.getDate()} ${MONTHS[now.getMonth()]}`;
+  const { width } = useWindowDimensions();
+  // cases de jeux : 3 par rangée ; icônes à la taille de la hauteur donnée à la carte, sans dépasser la case
+  const gameCell = (width - GAMES_SIDE) / GAMES_PER_ROW;
+  const iconMax = Math.min(GAME_ICON_MAX, Math.floor(gameCell - 16));
+  const [gamesH, setGamesH] = useState(0);
+  const gameIcon = Math.round(
+    Math.max(GAME_ICON_MIN, Math.min(iconMax, (gamesH - GAMES_CHROME) / GAME_ROWS - GAME_CELL_CHROME)),
+  );
+  // hauteur donnée aux tuiles par la place libre : grand format si elles sont assez hautes
+  const [tilesH, setTilesH] = useState(0);
+  const tall = (tilesH - (space.md - 4)) / 2 >= TILE_TALL;
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ paddingBottom: space.xl }}>
+    <ScrollView
+      style={{ flex: 1, backgroundColor: colors.bg }}
+      contentContainerStyle={{ flexGrow: 1, paddingBottom: insets.bottom + space.md }}
+      showsVerticalScrollIndicator={false}
+      overScrollMode="never"
+    >
       {/* ---------- en-tête ---------- */}
-      <Gradient name="brand" style={[styles.hero, { paddingTop: insets.top + 24 }]}>
-        <View style={[styles.bubble, { width: 220, height: 220, top: -70, right: -60 }]} />
-        <View style={[styles.bubble, { width: 120, height: 120, top: 90, right: 60, opacity: 0.08 }]} />
+      <Gradient name="brand" style={[styles.hero, { paddingTop: insets.top + 14 }]}>
+        <View style={[styles.bubble, { width: 200, height: 200, top: -70, right: -60 }]} />
+        <View style={[styles.bubble, { width: 100, height: 100, top: 60, right: 70, opacity: 0.08 }]} />
         <View style={styles.heroRow}>
-          <Text style={styles.heroTitle}>{dateLabel}</Text>
+          <Text style={styles.heroTitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+            {dateLabel}
+          </Text>
           <Pressable
             onPress={() => router.push('/reglages')}
             hitSlop={10}
@@ -82,25 +143,26 @@ export default function Home() {
         </View>
       </Gradient>
 
-      <View style={{ paddingHorizontal: space.md, marginTop: -44, gap: space.lg }}>
+      <View style={styles.body}>
         {/* ---------- aujourd'hui (ouvre l'agenda) ---------- */}
         <Pressable onPress={() => router.push('/agenda')} accessibilityRole="button" accessibilityHint="Ouvre l’agenda">
-          <Card style={shadow.float}>
+          <Card style={[shadow.float, styles.today]}>
             <Row between>
-              <Row gap={10}>
-                <IconBadge icon="today" gradient="agenda" size={36} />
+              <Row gap={10} style={{ flex: 1 }}>
+                <IconBadge icon="today" gradient="agenda" size={32} />
                 <T variant="h2">Aujourd’hui</T>
+                {/* agenda pas encore lu : pas de « Rien de prévu » trompeur */}
+                {loaded && today.length === 0 && (
+                  <T variant="caption" style={{ flex: 1, textAlign: 'right' }} numberOfLines={1}>
+                    Rien de prévu
+                  </T>
+                )}
               </Row>
               <Ionicons name="chevron-forward" size={20} color={colors.muted} />
             </Row>
-            {!loaded ? (
-              // agenda pas encore lu : pas de « Rien de prévu » trompeur
-              <View style={{ height: 22 }} />
-            ) : today.length === 0 ? (
-              <T variant="body">Rien de prévu</T>
-            ) : (
-              <View style={{ gap: 10 }}>
-                {today.slice(0, 3).map((e) => {
+            {loaded && today.length > 0 && (
+              <View style={{ gap: 6 }}>
+                {today.slice(0, TODAY_MAX).map((e) => {
                   const who = members.filter((m) => e.memberIds.includes(m.id));
                   return (
                     <Row key={e.id} gap={12}>
@@ -112,96 +174,113 @@ export default function Home() {
                     </Row>
                   );
                 })}
-                {today.length > 3 && <T variant="caption">+ {today.length - 3}</T>}
+                {today.length > TODAY_MAX && <T variant="caption">+ {today.length - TODAY_MAX}</T>}
               </View>
             )}
           </Card>
         </Pressable>
 
-        {/* ---------- outils du quotidien ---------- */}
-        <View style={{ gap: space.md }}>
+        {/* ---------- outils du quotidien : une part de la place libre (les jeux en ont deux) ---------- */}
+        <View style={styles.tiles} onLayout={(e) => setTilesH(Math.round(e.nativeEvent.layout.height))}>
           {[DAILY.slice(0, 2), DAILY.slice(2)].map((row, r) => (
-            <Row key={r} gap={space.md} style={{ alignItems: 'stretch' }}>
+            <Row key={r} gap={space.md - 4} style={{ flex: 1, alignItems: 'stretch' }}>
               {row.map((d) => (
-                <Tile key={d.title} {...d} />
+                <Tile key={d.title} {...d} tall={tall} />
               ))}
             </Row>
           ))}
         </View>
 
-        {/* ---------- jeux : une carte qui les regroupe, comme « Aujourd'hui » ---------- */}
-        <Card>
-          <Row gap={10}>
-            <IconBadge icon="game-controller" gradient="brand" size={36} />
-            <T variant="h2">Jeux</T>
-          </Row>
-          {Array.from({ length: Math.ceil(GAME_LIST.length / GAMES_PER_ROW) }, (_, r) => {
-            const row = GAME_LIST.slice(r * GAMES_PER_ROW, (r + 1) * GAMES_PER_ROW);
-            return (
-              <Row key={r} gap={6}>
-                {row.map((g) => {
-                  // un jeu verrouillé s'ouvre quand même : il affiche sa propre invitation
-                  const locked = premium.loaded && isGameLocked(g.id, premium.premium);
-                  return (
-                    <Pressable
-                      key={g.id}
-                      accessibilityRole="button"
-                      accessibilityLabel={locked ? `${g.title}, réservé à Tribukit Famille` : g.title}
-                      onPress={() => router.push(g.href)}
-                      style={({ pressed }) => [styles.game, pressed && { backgroundColor: colors.surfaceAlt }]}
-                    >
-                      <View>
-                        <IconBadge icon={g.icon} gradient={g.gradient} size={54} />
-                        {locked && <LockBadge size={22} style={styles.gameLock} />}
-                      </View>
-                      <T variant="label" center numberOfLines={1} adjustsFontSizeToFit>
-                        {g.title}
-                      </T>
-                    </Pressable>
-                  );
-                })}
-                {Array.from({ length: GAMES_PER_ROW - row.length }, (_, j) => (
-                  <View key={`pad-${j}`} style={{ flex: 1 }} />
-                ))}
-              </Row>
-            );
-          })}
-        </Card>
+        {/* ---------- jeux : 2 rangées, la plus grande part de la place libre ; lien discret vers Tribukit Famille ---------- */}
+        <View
+          style={{ flex: 2, minHeight: gamesHeight(GAME_ICON_MIN), maxHeight: gamesHeight(iconMax) }}
+          onLayout={(e) => setGamesH(Math.round(e.nativeEvent.layout.height))}
+        >
+          <Card style={styles.games}>
+            <Row between>
+              <T variant="overline">Jeux</T>
+              {premium.loaded && !premium.premium && (
+                <Pressable
+                  onPress={openPremium}
+                  hitSlop={10}
+                  accessibilityRole="button"
+                  accessibilityLabel="Tribukit Famille : tout débloquer"
+                >
+                  <Row gap={4}>
+                    <Ionicons name="sparkles" size={14} color={colors.primaryText} />
+                    <T variant="label" color={colors.primaryText}>
+                      Tout débloquer
+                    </T>
+                    <Ionicons name="chevron-forward" size={14} color={colors.primaryText} />
+                  </Row>
+                </Pressable>
+              )}
+            </Row>
+            {Array.from({ length: GAME_ROWS }, (_, r) => {
+              const row = GAME_LIST.slice(r * GAMES_PER_ROW, (r + 1) * GAMES_PER_ROW);
+              return (
+                <Row key={r} gap={4} style={{ alignItems: 'flex-start', justifyContent: 'center' }}>
+                  {row.map((g) => {
+                    // un jeu verrouillé s'ouvre quand même : il affiche sa propre invitation
+                    const locked = premium.loaded && isGameLocked(g.id, premium.premium);
+                    return (
+                      <Pressable
+                        key={g.id}
+                        accessibilityRole="button"
+                        accessibilityLabel={locked ? `${g.title}, réservé à Tribukit Famille` : g.title}
+                        onPress={() => router.push(g.href)}
+                        style={({ pressed }) => [
+                          styles.game,
+                          { width: gameCell },
+                          pressed && { backgroundColor: colors.surfaceAlt },
+                        ]}
+                      >
+                        <View>
+                          <IconBadge icon={g.icon} gradient={g.gradient} size={gameIcon} />
+                          {locked && <LockBadge size={24} style={styles.gameLock} />}
+                        </View>
+                        <Text style={styles.gameTitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                          {g.title}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </Row>
+              );
+            })}
+          </Card>
+        </View>
 
-        {/* ---------- Tribukit Famille : encart discret, masqué une fois débloqué ---------- */}
-        {premium.loaded && !premium.premium && (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Tribukit Famille : tout débloquer"
-            onPress={openPremium}
-            style={({ pressed }) => [styles.premium, pressed && { backgroundColor: colors.surfacePressed }]}
-          >
-            <IconBadge icon="sparkles" gradient="brand" size={36} />
-            <View style={{ flex: 1 }}>
-              <T variant="h3">Tribukit Famille</T>
-              <T variant="caption">Tous les jeux, routines et gommettes sans limite. Un seul paiement.</T>
-            </View>
-            <Ionicons name="chevron-forward" size={18} color={colors.muted} />
-          </Pressable>
-        )}
-
-        {/* ---------- veilleuse ---------- */}
+        {/* ---------- veilleuse : grande carte de hauteur fixe ---------- */}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Veilleuse"
           onPress={() => router.push('/veilleuse')}
-          style={({ pressed }) => [{ borderRadius: radius.lg, transform: [{ scale: pressed ? 0.98 : 1 }] }, shadow.float]}
+          style={({ pressed }) => [styles.nightPress, { transform: [{ scale: pressed ? 0.98 : 1 }] }, shadow.float]}
         >
           <Gradient name="night" style={styles.night}>
-            {[[18, 22], [70, 14], [120, 40], [230, 18], [280, 52], [40, 70], [190, 76]].map(([l, t], i) => (
-              <View key={i} style={[styles.star, { left: l, top: t, opacity: 0.35 + (i % 3) * 0.2 }]} />
+            {STARS.map(([l, t], i) => (
+              <View
+                key={i}
+                style={[
+                  styles.star,
+                  { left: `${l}%`, top: `${t}%`, opacity: 0.35 + (i % 3) * 0.2 },
+                  i % 4 === 0 && { width: 4, height: 4 },
+                ]}
+              />
             ))}
+            <View style={[styles.bubble, { width: 160, height: 160, bottom: -70, right: -40, opacity: 0.06 }]} />
             <Gradient name="veilleuse" style={styles.moon}>
-              <Ionicons name="moon" size={26} color={colors.white} />
+              <Ionicons name="moon" size={28} color={colors.white} />
             </Gradient>
-            <Text style={[styles.tileTitle, { flex: 1 }]}>Veilleuse</Text>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={styles.nightTitle}>Veilleuse</Text>
+              <Text style={styles.nightSub} numberOfLines={2}>
+                Berceuses, lumière douce et feu vert du réveil
+              </Text>
+            </View>
             <View style={styles.play}>
-              <Ionicons name="play" size={18} color="#2A1A47" />
+              <Ionicons name="play" size={22} color="#2A1A47" style={{ marginLeft: 2 }} />
             </View>
           </Gradient>
         </Pressable>
@@ -213,14 +292,14 @@ export default function Home() {
 const styles = StyleSheet.create({
   hero: {
     paddingHorizontal: space.lg,
-    paddingBottom: 72,
-    borderBottomLeftRadius: 36,
-    borderBottomRightRadius: 36,
+    paddingBottom: 54,
+    borderBottomLeftRadius: 32,
+    borderBottomRightRadius: 32,
     overflow: 'hidden',
   },
   bubble: { position: 'absolute', borderRadius: 999, backgroundColor: colors.white, opacity: 0.12 },
   heroRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  heroTitle: { flex: 1, fontFamily: fonts.black, fontSize: 30, color: colors.white, letterSpacing: -0.5 },
+  heroTitle: { flex: 1, fontFamily: fonts.black, fontSize: 28, color: colors.white, letterSpacing: -0.5 },
   heroBtn: {
     width: 40,
     height: 40,
@@ -229,53 +308,69 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  body: { flex: 1, paddingHorizontal: space.md, marginTop: -40, gap: space.md - 4 },
+  today: { paddingVertical: 12, gap: 10 },
   time: { width: 58, fontFamily: fonts.extrabold, fontSize: 14, color: colors.muted, fontVariant: ['tabular-nums'] },
-  bar: { width: 4, height: 22, borderRadius: 2 },
+  bar: { width: 4, height: 20, borderRadius: 2 },
+  // les tuiles prennent la place libre : pas de vide en bas de l'écran
+  tiles: { flex: 1, minHeight: TILE_MIN * 2 + space.md - 4, gap: space.md - 4 },
   tile: {
     flex: 1,
-    minHeight: 130,
+    minHeight: TILE_MIN,
     borderRadius: radius.lg,
-    padding: space.md,
-    justifyContent: 'space-between',
+    paddingHorizontal: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
     overflow: 'hidden',
   },
+  tileTall: {
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    padding: 14,
+  },
   tileIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 15,
+    width: 38,
+    height: 38,
+    borderRadius: 13,
     backgroundColor: 'rgba(255,255,255,0.25)',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  game: { flex: 1, alignItems: 'center', gap: 8, paddingVertical: 10, paddingHorizontal: 4, borderRadius: radius.md },
-  gameLock: { position: 'absolute', top: -6, right: -8, borderWidth: 2, borderColor: colors.surface },
-  tileTitle: { fontFamily: fonts.black, fontSize: 20, color: colors.white },
-  tileTitleWrap: { lineHeight: 24, marginTop: space.sm },
-  premium: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    padding: 14,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surfaceAlt,
-    borderWidth: 1,
-    borderColor: colors.border,
+  tileIconTall: { width: 44, height: 44, borderRadius: 15 },
+  tileTitle: { flex: 1, fontFamily: fonts.black, fontSize: 17, color: colors.white },
+  tileTitleTall: { flex: 0, alignSelf: 'stretch', fontSize: 19 },
+  games: { flex: 1, paddingVertical: 12, paddingHorizontal: 8, gap: 10 },
+  game: { alignItems: 'center', gap: 6, paddingVertical: 4, paddingHorizontal: 4, borderRadius: radius.md },
+  gameTitle: {
+    alignSelf: 'stretch',
+    fontFamily: fonts.bold,
+    fontSize: 14,
+    lineHeight: 17,
+    color: colors.text,
+    textAlign: 'center',
   },
+  gameLock: { position: 'absolute', top: -6, right: -8, borderWidth: 2, borderColor: colors.surface },
+  nightPress: { height: NIGHT_HEIGHT, borderRadius: radius.xl },
   night: {
-    borderRadius: radius.lg,
-    padding: space.md,
-    paddingVertical: 22,
+    flex: 1,
+    borderRadius: radius.xl,
+    paddingHorizontal: space.lg - 4,
+    paddingVertical: space.md,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 14,
+    gap: 16,
     overflow: 'hidden',
   },
   star: { position: 'absolute', width: 3, height: 3, borderRadius: 2, backgroundColor: '#FFF3D6' },
-  moon: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
+  moon: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
+  nightTitle: { fontFamily: fonts.black, fontSize: 24, color: colors.white },
+  nightSub: { fontFamily: fonts.semibold, fontSize: 13, lineHeight: 17, color: 'rgba(255,255,255,0.78)' },
   play: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 50,
+    height: 50,
+    borderRadius: 25,
     backgroundColor: '#FFE3B8',
     alignItems: 'center',
     justifyContent: 'center',

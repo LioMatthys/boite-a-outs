@@ -25,12 +25,36 @@ describe('contenus', () => {
   test('pas de doublons dans les listes de mots', () => {
     const dup = (l: string[]) => l.filter((x, i) => l.indexOf(x) !== i);
     expect(dup(TIMESUP_WORDS)).toEqual([]);
-    for (const t of GUESS_THEMES) expect(dup(t.cards)).toEqual([]);
+    for (const t of GUESS_THEMES) expect(dup(t.cards.map((c) => c.word))).toEqual([]);
     expect(dup(RIDDLES.map((r) => r.q))).toEqual([]);
     expect(dup(TRAP_QUESTIONS)).toEqual([]);
   });
   test('la marque « Time’s Up » n’apparaît plus dans l’app', () => {
     for (const g of GAMES) expect(`${g.title} ${g.desc}`).not.toMatch(/time.?s up/i);
+  });
+});
+
+describe('devine qui', () => {
+  const cards = GUESS_THEMES.flatMap((t) => t.cards);
+  test('chaque carte a un mot et un dessin', () => {
+    for (const c of cards) {
+      expect(c.word.trim()).not.toBe('');
+      expect(c.emoji.trim()).not.toBe('');
+      // un dessin, pas du texte ; teinte de peau par défaut (pas de modificateur)
+      expect(c.emoji).not.toMatch(/[a-zA-Z0-9]/);
+      expect(c.emoji).not.toMatch(/[\u{1F3FB}-\u{1F3FF}]/u);
+    }
+  });
+  test('un mot n’apparaît que dans un seul thème', () => {
+    const words = cards.map((c) => c.word.toLowerCase());
+    expect(words.filter((w, i) => words.indexOf(w) !== i)).toEqual([]);
+  });
+  test('au moins 40 cartes par thème, identifiants simples', () => {
+    for (const t of GUESS_THEMES) {
+      expect(t.cards.length).toBeGreaterThanOrEqual(40);
+      expect(t.id).toMatch(/^[a-z]+$/);
+    }
+    expect(new Set(GUESS_THEMES.map((t) => t.id)).size).toBe(GUESS_THEMES.length);
   });
 });
 

@@ -5,10 +5,11 @@ import { Stack } from 'expo-router';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import { Accelerometer } from 'expo-sensors';
 import { ReactNode, useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Card, Gradient, IconName, Row, Screen, Section, Segmented, T, formatTime } from '@/components/ui';
-import { GUESS_THEMES, shuffle } from '@/data/games';
+import { drawOrder, markSeen, reshuffle } from '@/data/deck';
+import { GUESS_THEMES } from '@/data/games';
 import { useConfirmLeave } from '@/hooks/useConfirmLeave';
 import { useCountdown } from '@/hooks/useCountdown';
 import { useSfx } from '@/hooks/useSfx';
@@ -34,6 +35,13 @@ const MODES: { key: Mode; title: string; desc: string; icon: IconName }[] = [
   },
 ];
 
+/** Dessin (emoji) de chaque carte, retrouvé par son mot. */
+const EMOJI_OF = new Map(GUESS_THEMES.flatMap((t) => t.cards.map((c) => [c.word, c.emoji] as const)));
+/** Mots des thèmes choisis (sans doublon). */
+const poolOf = (themeIds: string[]) => [
+  ...new Set(GUESS_THEMES.filter((t) => themeIds.includes(t.id)).flatMap((t) => t.cards.map((c) => c.word))),
+];
+
 // options d'en-tête stables (constantes) : setOptions n'est appelé qu'au changement de phase
 const HEADER_SHOWN = { headerShown: true } as const;
 const HEADER_HIDDEN = { headerShown: false } as const;
@@ -43,8 +51,12 @@ export default function DevineQui() {
   const [themeIds, setThemeIds] = useStoredState<string[]>('devine.themes', ['animaux']);
   const [mode, setMode] = useStoredState<Mode>('devine.mode', 'front');
   const [duration, setDuration] = useStoredState('devine.duration', 60);
+  // cartes déjà montrées : on les voit toutes avant de remélanger, d'une partie à l'autre
+  const [seen, setSeen] = useStoredState<string[]>('devine.seen', []);
   const [phase, setPhase] = useState<Phase>('setup');
   const [cards, setCards] = useState<string[]>([]);
+  const [pool, setPool] = useState<string[]>([]);
+  const { width, height } = useWindowDimensions();
   const [answers, setAnswers] = useState<Answer[]>([]);
   const [count, setCount] = useState(3);
   const [flash, setFlash] = useState<'ok' | 'pass' | null>(null);
@@ -110,12 +122,16 @@ export default function DevineQui() {
     flashTimer.current = setTimeout(() => setFlash(null), 450);
     const [card, ...rest] = cards;
     setAnswers((a) => [...a, { card, ok }]);
-    if (rest.length === 0) {
-      timer.pause();
-      setPhase('result');
-    }
-    setCards(rest);
+    // paquet terminé : on remélange tout et la partie continue jusqu'à la fin du chrono
+    setCards(rest.length > 0 ? rest : reshuffle(pool, card));
   };
+
+  // carte affichée = carte vue
+  const shown = phase === 'play' ? cards[0] : undefined;
+  useEffect(() => {
+    if (!shown) return;
+    setSeen((s) => markSeen(Array.isArray(s) ? s : [], shown, pool));
+  }, [shown, pool, setSeen]);
   const answerRef = useRef(answer);
   useEffect(() => {
     answerRef.current = answer;
@@ -141,8 +157,9 @@ export default function DevineQui() {
   }, [mode, phase]);
 
   const start = () => {
-    const pool = GUESS_THEMES.filter((t) => themeIds.includes(t.id)).flatMap((t) => t.cards);
-    setCards(shuffle(Array.from(new Set(pool))));
+    const words = poolOf(themeIds);
+    setPool(words);
+    setCards(drawOrder(words, Array.isArray(seen) ? seen : []));
     setAnswers([]);
     setCount(mode === 'front' ? 3 : 0);
     timer.reset(duration);
@@ -239,7 +256,8 @@ export default function DevineQui() {
           {answers.map((a, i) => (
             <Row key={i} gap={10}>
               <Ionicons name={a.ok ? 'checkmark-circle' : 'close-circle'} size={20} color={a.ok ? colors.success : colors.muted} />
-              <T variant="h3" color={a.ok ? colors.text : colors.muted}>
+              <Text style={styles.resultEmoji}>{EMOJI_OF.get(a.card) ?? ''}</Text>
+              <T variant="h3" color={a.ok ? colors.text : colors.muted} style={{ flex: 1 }}>
                 {a.card}
               </T>
             </Row>
@@ -250,6 +268,10 @@ export default function DevineQui() {
   } else {
     // ---------- jeu (plein écran, en-tête masqué : on respecte les zones sûres) ----------
     const bg: GradientName = flash === 'ok' ? 'success' : flash === 'pass' ? 'sablier' : 'devine';
+    // paysage (sur le front) : l'écran est bas, le dessin et le mot se partagent la hauteur
+    const short = Math.min(width, height);
+    const emojiSize = Math.round(Math.min(150, short * (width > height ? 0.24 : 0.32)));
+    const wordSize = width > height ? 48 : 52;
     body = (
       <Gradient
         name={bg}
@@ -271,7 +293,13 @@ export default function DevineQui() {
               <Ionicons name="time-outline" size={18} color={colors.white} />
               <Text style={styles.timer}>{formatTime(timer.remainingSec)}</Text>
             </View>
-            <Text style={styles.card} adjustsFontSizeToFit numberOfLines={2}>
+            {/* dessin au-dessus du mot : les petits qui ne lisent pas encore jouent aussi */}
+            {!flash && cards[0] && EMOJI_OF.get(cards[0]) ? (
+              <Text style={{ fontSize: emojiSize, lineHeight: Math.round(emojiSize * 1.2) }} accessible={false}>
+                {EMOJI_OF.get(cards[0])}
+              </Text>
+            ) : null}
+            <Text style={[styles.card, { fontSize: wordSize }]} adjustsFontSizeToFit numberOfLines={2}>
               {flash === 'ok' ? 'Trouvé !' : flash === 'pass' ? 'Je passe' : cards[0]}
             </Text>
             <View style={[styles.zones, { bottom: insets.bottom, left: insets.left, right: insets.right }]}>
@@ -353,7 +381,8 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   timer: { fontFamily: fonts.black, fontSize: 22, color: colors.white, fontVariant: ['tabular-nums'] },
-  card: { fontFamily: fonts.black, fontSize: 68, color: colors.white, textAlign: 'center', paddingHorizontal: 40 },
+  card: { fontFamily: fonts.black, fontSize: 56, color: colors.white, textAlign: 'center', paddingHorizontal: 40 },
+  resultEmoji: { fontSize: 20, width: 28, textAlign: 'center' },
   zones: { position: 'absolute', bottom: 0, left: 0, right: 0, flexDirection: 'row' },
   zone: { flex: 1, padding: 18, alignItems: 'center', gap: 2 },
   zoneText: { fontFamily: fonts.extrabold, fontSize: 16, color: 'rgba(255,255,255,0.85)' },

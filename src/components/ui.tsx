@@ -20,6 +20,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { GradientName, TypeVariant, colors, fonts, gradients, radius, shadow, space, type } from '@/theme';
+import { Picto, PictoName } from './Picto';
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -321,7 +322,7 @@ export function IconBadge({
   size = 52,
   style,
 }: {
-  icon: IconName;
+  icon: PictoName;
   gradient?: GradientName;
   size?: number;
   style?: StyleProp<ViewStyle>;
@@ -331,7 +332,7 @@ export function IconBadge({
       name={gradient}
       style={[{ width: size, height: size, borderRadius: size * 0.34, alignItems: 'center', justifyContent: 'center' }, style]}
     >
-      <Ionicons name={icon} size={size * 0.5} color={colors.white} />
+      <Picto name={icon} size={size * 0.5} color={colors.white} />
     </Gradient>
   );
 }

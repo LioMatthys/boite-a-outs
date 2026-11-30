@@ -62,6 +62,8 @@ export const CHECKS: Record<string, Check> = {
   'bac.categories': strings,
   'bac.extra': strings,
   'devine.themes': strings,
+  'devine.seen': strings,
+  'gommettes.musicOff': (v) => (typeof v === 'boolean' ? v : undefined),
   'timesup.teams': strings,
   'timesup.custom': strings,
   'reglages.lastBackup': (v) => (v === null || isStr(v) ? v : undefined),

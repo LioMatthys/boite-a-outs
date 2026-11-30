@@ -249,8 +249,15 @@ function reverb(L, R, { room = 0.84, damp = 0.55, wet = 0.42 } = {}) {
   }
 }
 
-function master(mix, name) {
-  const { L, R } = mix;
+/**
+ * Filtres, réverbération, normalisation et encodage MP3.
+ *  - loop   : durée (s) d'une boucle sans couture. Pas de fondu ; la queue (réverbération, notes qui sonnent encore)
+ *             au-delà de cette durée est repliée sur le début, puis le morceau est coupé pile à la durée.
+ *  - reverb : réglages de la réverbération (par défaut ceux des berceuses).
+ *  - kbps   : débit MP3 (par défaut KBPS).
+ */
+function master(mix, name, { loop = null, reverb: rv, kbps = KBPS } = {}) {
+  let { L, R } = mix;
   // passe-haut (2 pôles, ~170 Hz) : retire les graves que le haut-parleur d'un téléphone
   // ne peut pas rendre et qui le font vibrer / grésiller
   for (const ch of [L, R]) {
@@ -280,18 +287,29 @@ function master(mix, name) {
       ch[i] = y4;
     }
   }
-  reverb(L, R);
-  // fondu d'entrée / sortie
-  const fi = Math.floor(0.03 * SR);
-  const fo = Math.floor(2.5 * SR);
-  for (let i = 0; i < fi; i++) {
-    L[i] *= i / fi;
-    R[i] *= i / fi;
-  }
-  for (let i = 0; i < fo; i++) {
-    const g = i / fo;
-    L[L.length - 1 - i] *= g;
-    R[R.length - 1 - i] *= g;
+  reverb(L, R, rv);
+  if (loop != null) {
+    // boucle : ce qui dépasse la fin se rejoue au début du tour suivant → on le replie sur le début
+    const N = Math.round(loop * SR);
+    for (let i = N; i < L.length; i++) {
+      L[i % N] += L[i];
+      R[i % N] += R[i];
+    }
+    L = L.subarray(0, N);
+    R = R.subarray(0, N);
+  } else {
+    // fondu d'entrée / sortie
+    const fi = Math.floor(0.03 * SR);
+    const fo = Math.floor(2.5 * SR);
+    for (let i = 0; i < fi; i++) {
+      L[i] *= i / fi;
+      R[i] *= i / fi;
+    }
+    for (let i = 0; i < fo; i++) {
+      const g = i / fo;
+      L[L.length - 1 - i] *= g;
+      R[R.length - 1 - i] *= g;
+    }
   }
   let peak = 0;
   for (let i = 0; i < L.length; i++) peak = Math.max(peak, Math.abs(L[i]), Math.abs(R[i]));
@@ -303,13 +321,35 @@ function master(mix, name) {
     li[i] = Math.round(L[i] * g * 32767);
     ri[i] = Math.round(R[i] * g * 32767);
   }
-  const enc = new Mp3Encoder(2, SR, KBPS);
+  const enc = new Mp3Encoder(2, SR, kbps);
   const chunks = [];
   for (let i = 0; i < li.length; i += 1152) chunks.push(enc.encodeBuffer(li.subarray(i, i + 1152), ri.subarray(i, i + 1152)));
   chunks.push(enc.flush());
   const data = Buffer.concat(chunks.map((c) => Buffer.from(c.buffer, c.byteOffset, c.length)));
   fs.writeFileSync(path.join(OUT, name), data);
   console.log(`${name.padEnd(28)} ${(L.length / SR).toFixed(0)} s  ${(data.length / 1024).toFixed(0)} Ko`);
+  if (loop != null) {
+    // contrôle de la boucle (on ne peut pas l'écouter ici) : niveaux du début et de la fin, et raccord
+    const w = Math.floor(0.05 * SR);
+    const rms = (a, b) => {
+      let s = 0;
+      for (let i = a; i < b; i++) s += (li[i] / 32767) ** 2 + (ri[i] / 32767) ** 2;
+      return Math.sqrt(s / (2 * (b - a)));
+    };
+    let pk = 0;
+    let bad = 0;
+    let step = 0;
+    for (let i = 0; i < li.length; i++) {
+      pk = Math.max(pk, Math.abs(li[i]), Math.abs(ri[i]));
+      if (!Number.isFinite(L[i] * g) || Math.abs(L[i] * g) > 1 || Math.abs(R[i] * g) > 1) bad++;
+      if (i > 0) step = Math.max(step, Math.abs(li[i] - li[i - 1]));
+    }
+    const seam = Math.abs(li[0] - li[li.length - 1]);
+    console.log(
+      `  boucle : crête ${(pk / 32767).toFixed(3)}, RMS début ${rms(0, w).toFixed(3)} / fin ${rms(li.length - w, li.length).toFixed(3)}` +
+        `, saut au raccord ${seam} (plus grand saut ailleurs ${step}), échantillons invalides ${bad}`,
+    );
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -578,4 +618,191 @@ song({
   fv.pad.forEach((m) => [-4, 0, 4].forEach((c, k) => mix.add(tEnd, INSTR.padVoice(hz(m), 8 * spb, c), 0.05, [0.2, 0.5, 0.8][k])));
   mix.add(tEnd, INSTR.bass(hz(fv.bass), 8 * spb), 0.18, 0.5);
   master(mix, 'reverie.mp3');
+}
+
+// ---------------------------------------------------------------------------
+// Danse des animaux : boucle joyeuse (création originale) pour la fête des gommettes.
+// Xylophone + guitare en thème, accords de ukulélé sur les contretemps, basse sautillante,
+// petites percussions. Jouée en boucle par l'app : aucune coupure au raccord.
+// (Placée en dernier : le tirage aléatoire des berceuses ci-dessus reste identique.)
+// ---------------------------------------------------------------------------
+{
+  const T = 2; // ré majeur : clair sans être perçant sur un haut-parleur de téléphone
+  const bpm = 128;
+  const spb = 60 / bpm;
+  const BARS = 16;
+  const loopSec = BARS * 4 * spb; // 30 s pile
+  const TAIL = 3; // queue repliée sur le début de la boucle
+  // jamais en avance : rien ne doit tomber avant 0 (ce serait perdu au lieu d'être rejoué en fin de boucle)
+  const jit = (ms) => (rnd() * ms) / 1000;
+
+  // ---------- percussions ----------
+  const noise = (sec) => {
+    const b = new Float32Array(Math.ceil(sec * SR));
+    for (let i = 0; i < b.length; i++) b[i] = rnd() * 2 - 1;
+    return b;
+  };
+  /** Biquad passe-bande (gain 1 au centre) ou passe-haut. */
+  function biquad(buf, kind, f0, q) {
+    const w = (2 * Math.PI * f0) / SR;
+    const al = Math.sin(w) / (2 * q);
+    const c = Math.cos(w);
+    const [b0, b1, b2] = kind === 'bp' ? [al, 0, -al] : [(1 + c) / 2, -(1 + c), (1 + c) / 2];
+    const a0 = 1 + al;
+    const a1 = -2 * c;
+    const a2 = 1 - al;
+    const out = new Float32Array(buf.length);
+    let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+    for (let i = 0; i < buf.length; i++) {
+      const x = buf[i];
+      const y = (b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2) / a0;
+      x2 = x1;
+      x1 = x;
+      y2 = y1;
+      y1 = y;
+      out[i] = y;
+    }
+    return out;
+  }
+  const DRUM = {
+    /** grosse caisse douce : sinus qui glisse vers le grave */
+    kick: () => {
+      const n = Math.ceil(0.3 * SR);
+      const out = new Float32Array(n);
+      let ph = 0;
+      for (let i = 0; i < n; i++) {
+        const t = i / SR;
+        ph += (2 * Math.PI * (50 + 90 * Math.exp(-t / 0.035))) / SR;
+        out[i] = Math.sin(ph) * Math.exp(-t / 0.11) * Math.min(1, i / (0.002 * SR));
+      }
+      return out;
+    },
+    /** claquement de mains : trois petites rafales de bruit filtré, puis une courte queue */
+    clap: () => {
+      const bp = biquad(noise(0.3), 'bp', 1300, 1.1);
+      for (let i = 0; i < bp.length; i++) {
+        const t = i / SR;
+        let env = 0;
+        for (const k of [0, 0.01, 0.021]) if (t >= k) env += Math.exp(-(t - k) / 0.005);
+        if (t >= 0.024) env += 0.7 * Math.exp(-(t - 0.024) / 0.065);
+        bp[i] *= env;
+      }
+      return bp;
+    },
+    /** maracas : souffle aigu très court */
+    shaker: () => {
+      const hp = biquad(noise(0.1), 'hp', 3000, 0.7);
+      for (let i = 0; i < hp.length; i++) {
+        const t = i / SR;
+        hp[i] *= Math.min(1, t / 0.006) * Math.exp(-Math.max(0, t - 0.006) / 0.022);
+      }
+      return hp;
+    },
+  };
+
+  // ---------- instruments ----------
+  /** xylophone / marimba : partiel inharmonique à ~3,9 × (lame de bois frappée), extinction rapide */
+  const xylo = (f) =>
+    struck(f, { partials: [[1, 1, 1], [3.93, 0.22, 4.5], [9.2, 0.03, 9]], tau: 0.38, attack: 0.0015, len: 1.4 });
+  /** guitare nylon courte, en doublure du thème */
+  const nylon = (f) => pluck(f, { t60: 0.9, soft: 0.25, pick: 0.2 });
+  /** ukulélé étouffé : accords piqués sur les contretemps */
+  const uke = (f) => pluck(f, { t60: 0.32, soft: 0.4, pick: 0.13, len: 0.38 });
+  /** basse ronde et courte (2e harmonique marquée : elle reste audible sur un petit haut-parleur) */
+  const bassNote = (f) =>
+    struck(f, { partials: [[1, 1, 1], [2, 0.55, 1.3], [3, 0.22, 1.8], [4, 0.08, 2.4]], tau: 0.32, attack: 0.006, len: 0.6 });
+
+  // ---------- partition (do majeur, transposée) ----------
+  const A = [
+    ['E5', 0.5], ['G5', 0.5], ['C6', 1], ['G5', 0.5], ['E5', 0.5], ['G5', 1],
+    ['A5', 0.5], ['G5', 0.5], ['E5', 1], ['C5', 0.5], ['E5', 0.5], ['A5', 1],
+    ['A5', 0.5], ['C6', 0.5], ['A5', 0.5], ['F5', 0.5], ['G5', 0.5], ['A5', 0.5], ['F5', 1],
+    ['G5', 0.5], ['B5', 0.5], ['D6', 1], ['B5', 0.5], ['G5', 0.5], ['D5', 1],
+    ['E5', 0.5], ['G5', 0.5], ['C6', 1], ['D6', 0.5], ['C6', 0.5], ['G5', 1],
+    ['A5', 0.5], ['C6', 0.5], ['E6', 1], ['D6', 0.5], ['C6', 0.5], ['A5', 1],
+    ['F5', 0.5], ['A5', 0.5], ['C6', 0.5], ['A5', 0.5], ['G5', 0.5], ['B5', 0.5], ['D6', 0.5], ['B5', 0.5],
+    ['C6', 1], ['G5', 0.5], ['E5', 0.5], ['C5', 1], ['-', 1],
+  ];
+  const B = [
+    ['C6', 1.5], ['A5', 0.5], ['F5', 1], ['A5', 1],
+    ['G5', 1.5], ['E5', 0.5], ['C5', 1], ['E5', 1],
+    ['D5', 0.5], ['G5', 0.5], ['B5', 0.5], ['D6', 0.5], ['B5', 1], ['G5', 1],
+    ['C6', 1.5], ['B5', 0.5], ['A5', 1], ['E5', 1],
+    ['F5', 0.5], ['F5', 0.5], ['A5', 0.5], ['C6', 0.5], ['F6', 1], ['C6', 1],
+    ['E6', 0.5], ['D6', 0.5], ['C6', 0.5], ['G5', 0.5], ['E5', 1], ['G5', 1],
+    ['D6', 0.5], ['C6', 0.5], ['B5', 0.5], ['A5', 0.5], ['G5', 0.5], ['A5', 0.5], ['B5', 1],
+    ['C6', 2], ['-', 2],
+  ];
+  const chords = [
+    'C', 'Am', 'F', 'G', 'C', 'Am', [['F', 2], ['G', 2]], 'C',
+    'F', 'C', 'G', 'Am', 'F', 'C', 'G', 'C',
+  ];
+  const melody = [...A, ...B];
+  const total = melody.reduce((a, [, d]) => a + d, 0);
+  if (total !== BARS * 4 || chords.length !== BARS) throw new Error(`danse : mélodie ${total} temps, ${chords.length} mesures`);
+
+  // pistes séparées pour vérifier l'équilibre, puis mélangées
+  const len = loopSec + TAIL;
+  const stems = { theme: new Mix(len), ukulele: new Mix(len), basse: new Mix(len), percus: new Mix(len) };
+
+  // thème : xylophone + guitare ; au passage B, une tierce en dessous au xylophone
+  let beat = 0;
+  for (const [n, d] of melody) {
+    if (n !== '-') {
+      const m = midiOf(n);
+      const t = beat * spb + jit(6);
+      const acc = Math.abs(beat % 1) < 1e-6 ? 1.1 : 0.9;
+      stems.theme.add(t, xylo(hz(m + T)), 0.5 * acc * (0.94 + rnd() * 0.12), 0.6);
+      stems.theme.add(t + jit(8), nylon(hz(m + T)), 0.16 * acc, 0.4);
+      if (beat >= 32) {
+        const tb = thirdBelow(m);
+        if (tb != null) stems.theme.add(t + jit(8), xylo(hz(tb + T)), 0.17 * acc, 0.35);
+      }
+    }
+    beat += d;
+  }
+
+  // accompagnement
+  chords.forEach((c, bar) => {
+    const parts = Array.isArray(c) ? c : [[c, 4]];
+    let off = 0;
+    for (const [name, beats] of parts) {
+      const v = voicing(name, T);
+      const t0 = (bar * 4 + off) * spb;
+      // basse : fondamentale sur le 1, quinte sur le 3, petit rebond à l'octave avant l'accord suivant
+      stems.basse.add(t0 + jit(4), bassNote(hz(v.bass)), 0.42, 0.5);
+      if (beats === 4) stems.basse.add(t0 + 2 * spb + jit(4), bassNote(hz(v.bass + 7)), 0.36, 0.5);
+      stems.basse.add(t0 + (beats - 0.5) * spb + jit(4), bassNote(hz(v.bass + 12)), 0.2, 0.5);
+      // ukulélé sur chaque contretemps, cordes grattées de bas en haut
+      const strum = [...v.pad, v.pad[0] + 12];
+      for (let s = 0.5; s < beats; s += 1) {
+        const acc = Math.abs(((off + s) % 2) - 1.5) < 1e-6 ? 1 : 0.75; // contretemps du 2 et du 4 plus marqués
+        strum.forEach((m, k) => stems.ukulele.add(t0 + s * spb + k * 0.012 + jit(3), uke(hz(m)), 0.28 * acc, 0.3));
+      }
+      // nappe très discrète pour lier
+      v.pad.forEach((m) => stems.ukulele.add(t0, INSTR.padVoice(hz(m), beats * spb, 0), 0.016, 0.55));
+      off += beats;
+    }
+    // percussions
+    const tb = bar * 4 * spb;
+    for (let b = 0; b < 4; b++) {
+      if (b % 2 === 0) stems.percus.add(tb + b * spb, DRUM.kick(), 0.35, 0.5);
+      else stems.percus.add(tb + b * spb + jit(3), DRUM.clap(), 0.16, 0.5);
+    }
+    for (let e = 0; e < 8; e++) stems.percus.add(tb + e * 0.5 * spb + jit(4), DRUM.shaker(), e % 2 ? 0.07 : 0.045, 0.72);
+    // relance avant le passage B et avant le retour au début
+    if (bar === 7 || bar === BARS - 1) stems.percus.add(tb + 3.5 * spb + jit(3), DRUM.clap(), 0.11, 0.5);
+  });
+
+  const mix = new Mix(len);
+  for (const [name, s] of Object.entries(stems)) {
+    let e = 0;
+    for (let i = 0; i < s.L.length; i++) {
+      mix.L[i] += s.L[i];
+      mix.R[i] += s.R[i];
+      e += s.L[i] ** 2 + s.R[i] ** 2;
+    }
+    console.log(`  piste ${name.padEnd(8)} RMS ${Math.sqrt(e / (2 * s.L.length)).toFixed(4)}`);
+  }
+  master(mix, 'danse-des-animaux.mp3', { loop: loopSec, kbps: 160, reverb: { room: 0.78, damp: 0.6, wet: 0.17 } });
 }

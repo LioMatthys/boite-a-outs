@@ -3,17 +3,18 @@ import * as Haptics from 'expo-haptics';
 import { useKeepAwake } from 'expo-keep-awake';
 import * as Notifications from 'expo-notifications';
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, Text, Vibration, View } from 'react-native';
+import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text, Vibration, View } from 'react-native';
 import { Hourglass } from '@/components/Hourglass';
-import { Button, Card, Gradient, IconButton, IconName, Row, Screen, Section, Stepper, T, formatTime } from '@/components/ui';
+import { Picto, PictoName } from '@/components/Picto';
+import { Button, Gradient, IconButton, Row, Screen, Stepper, T, formatTime } from '@/components/ui';
 import { useCountdown } from '@/hooks/useCountdown';
 import { useSfx } from '@/hooks/useSfx';
 import { useStoredState } from '@/storage/useStoredState';
 import { colors, fonts, radius, shadow, space } from '@/theme';
 
-const PRESETS: { sec: number; label: string; icon: IconName }[] = [
+const PRESETS: { sec: number; label: string; icon: PictoName }[] = [
   { sec: 60, label: 'Rapide', icon: 'flash' },
-  { sec: 120, label: 'Brossage', icon: 'brush' },
+  { sec: 120, label: 'Brossage', icon: 'tk-brosse-a-dents' },
   { sec: 180, label: 'Au calme', icon: 'leaf' },
   { sec: 300, label: 'Rangement', icon: 'cube' },
   { sec: 900, label: 'Devoirs', icon: 'book' },
@@ -78,6 +79,7 @@ export default function Sablier() {
   const ding = useSfx('ding');
   const flip = useState(() => new Animated.Value(1))[0];
   const [customMin, setCustomMin] = useState(5);
+  const [stageH, setStageH] = useState(0);
 
   const cancelNotif = () => {
     const n = notif.current;
@@ -160,20 +162,48 @@ export default function Sablier() {
   const running = timer.status === 'running';
   const done = timer.status === 'done';
   const current = PRESETS.find((p) => p.sec === duration);
+  // le sablier occupe toute la hauteur libre : rien à faire défiler, même sur un petit téléphone
+  const timeSize = stageH >= 380 ? 56 : stageH >= 300 ? 46 : 38;
+  const glassSize = stageH > 0 ? Math.round(Math.max(90, Math.min(250, stageH - timeSize * 1.3 - 40))) : 0;
+  const glow = glassSize * 0.9;
 
   return (
-    <Screen>
+    <Screen scroll={false} contentStyle={styles.content}>
       {running && <KeepAwake />}
       {/* scène */}
       <Gradient name="brandSoft" style={styles.stage}>
-        <View style={[styles.glow, { backgroundColor: sand }]} />
-        <Animated.View style={{ transform: [{ rotate }] }}>
-          <Hourglass progress={timer.progress} sand={sand} running={running} size={230} />
-        </Animated.View>
-        <Text style={[styles.time, done && { color: colors.success }]}>{done ? 'Terminé !' : formatTime(timer.remainingSec)}</Text>
-        <T variant="label" color={colors.textSoft}>
-          {current ? `${current.label} · ${durationLabel(duration)}` : durationLabel(duration)}
-        </T>
+        <View style={styles.stageInner} onLayout={(e) => setStageH(Math.round(e.nativeEvent.layout.height))}>
+          {glassSize > 0 && (
+            <>
+              <View style={{ width: glassSize * 0.625, height: glassSize }}>
+                <View
+                  style={[
+                    styles.glow,
+                    {
+                      backgroundColor: sand,
+                      width: glow,
+                      height: glow,
+                      borderRadius: glow / 2,
+                      left: (glassSize * 0.625 - glow) / 2,
+                      top: (glassSize - glow) / 2,
+                    },
+                  ]}
+                />
+                <Animated.View style={{ transform: [{ rotate }] }}>
+                  <Hourglass progress={timer.progress} sand={sand} running={running} size={glassSize} />
+                </Animated.View>
+              </View>
+              <Text
+                style={[styles.time, { fontSize: timeSize, lineHeight: Math.round(timeSize * 1.2) }, done && { color: colors.success }]}
+              >
+                {done ? 'Terminé !' : formatTime(timer.remainingSec)}
+              </Text>
+              <T variant="label" color={colors.textSoft} numberOfLines={1}>
+                {current ? `${current.label} · ${durationLabel(duration)}` : durationLabel(duration)}
+              </T>
+            </>
+          )}
+        </View>
       </Gradient>
 
       <Row>
@@ -192,10 +222,24 @@ export default function Sablier() {
         <IconButton icon="refresh" size={58} onPress={reset} accessibilityLabel="Réinitialiser" />
       </Row>
 
-      <Section title="Pour quoi faire ?">
-        <View style={styles.grid}>
+      {/* durées toutes prêtes : une rangée de tags qui défile de gauche à droite */}
+      <View style={{ gap: space.xs }}>
+        <T variant="overline">Pour quoi faire ?</T>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={styles.tagsScroll}
+          contentContainerStyle={styles.tags}
+        >
           {PRESETS.map((p) => {
             const on = duration === p.sec;
+            const inner = (
+              <>
+                <Picto name={p.icon} size={18} color={on ? colors.white : colors.primaryText} />
+                <Text style={[styles.tagLabel, on && { color: colors.white }]}>{p.label}</Text>
+                <Text style={[styles.tagSub, on && { color: 'rgba(255,255,255,0.9)' }]}>{durationLabel(p.sec)}</Text>
+              </>
+            );
             return (
               <Pressable
                 key={p.sec}
@@ -203,38 +247,32 @@ export default function Sablier() {
                 accessibilityRole="button"
                 accessibilityLabel={`${p.label}, ${durationLabel(p.sec)}`}
                 accessibilityState={{ selected: on }}
-                style={({ pressed }) => [styles.cell, { transform: [{ scale: pressed ? 0.96 : 1 }] }]}
+                style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.95 : 1 }] })}
               >
                 {on ? (
-                  <Gradient name="sablier" style={[styles.preset, shadow.raised]}>
-                    <Ionicons name={p.icon} size={22} color={colors.white} />
-                    <Text style={[styles.presetLabel, { color: colors.white }]}>{p.label}</Text>
-                    <Text style={[styles.presetSub, { color: 'rgba(255,255,255,0.9)' }]}>{durationLabel(p.sec)}</Text>
+                  <Gradient name="sablier" horizontal style={styles.tag}>
+                    {inner}
                   </Gradient>
                 ) : (
-                  <View style={[styles.preset, { backgroundColor: colors.surface }, shadow.card]}>
-                    <Ionicons name={p.icon} size={22} color={colors.primaryText} />
-                    <Text style={styles.presetLabel}>{p.label}</Text>
-                    <Text style={styles.presetSub}>{durationLabel(p.sec)}</Text>
-                  </View>
+                  <View style={[styles.tag, styles.tagOff]}>{inner}</View>
                 )}
               </Pressable>
             );
           })}
-        </View>
-      </Section>
+        </ScrollView>
+      </View>
 
-      <Section title="Durée personnalisée">
-        <Card>
-          <Row between>
-            <Stepper value={customMin} onChange={setCustomMin} min={1} max={120} format={(v) => `${v} min`} label="la durée" />
-            <Button title="Choisir" variant="soft" size="sm" onPress={() => pick(customMin * 60)} />
-          </Row>
-        </Card>
-      </Section>
+      <View style={[styles.custom, shadow.card]}>
+        <T variant="label" style={{ flex: 1 }} numberOfLines={1}>
+          Autre durée
+        </T>
+        <Stepper value={customMin} onChange={setCustomMin} min={1} max={120} format={(v) => `${v} min`} label="la durée" size={34} />
+        <Button title="OK" variant="soft" size="sm" onPress={() => pick(customMin * 60)} />
+      </View>
 
-      <Section title="Couleur du sable">
-        <Row gap={12}>
+      <Row between>
+        <T variant="overline">Sable</T>
+        <Row gap={10}>
           {SANDS.map(({ color: c, name }) => (
             <Pressable
               key={c}
@@ -245,37 +283,51 @@ export default function Sablier() {
               onPress={() => setSand(c)}
               style={[styles.swatch, { backgroundColor: c }, sand === c && styles.swatchOn]}
             >
-              {sand === c && <Ionicons name="checkmark" size={18} color={colors.white} />}
+              {sand === c && <Ionicons name="checkmark" size={16} color={colors.white} />}
             </Pressable>
           ))}
         </Row>
-      </Section>
+      </Row>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  stage: {
-    borderRadius: radius.xl,
-    alignItems: 'center',
-    paddingVertical: space.lg,
-    gap: 4,
-    overflow: 'hidden',
-  },
-  glow: { position: 'absolute', width: 220, height: 220, borderRadius: 110, top: 40, opacity: 0.18 },
+  content: { gap: space.md, paddingTop: space.md, paddingBottom: space.md },
+  stage: { flex: 1, borderRadius: radius.xl, overflow: 'hidden' },
+  stageInner: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: space.sm },
+  glow: { position: 'absolute', opacity: 0.18 },
   time: {
     fontFamily: fonts.black,
-    fontSize: 56,
     color: colors.text,
     fontVariant: ['tabular-nums'],
-    marginTop: space.sm,
+    marginTop: space.xs,
     letterSpacing: -1,
   },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  cell: { width: '31%', flexGrow: 1 },
-  preset: { borderRadius: radius.lg, paddingVertical: 14, alignItems: 'center', gap: 2 },
-  presetLabel: { fontFamily: fonts.extrabold, fontSize: 14, color: colors.text, marginTop: 4 },
-  presetSub: { fontFamily: fonts.semibold, fontSize: 12, color: colors.muted },
-  swatch: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  // les tags vont jusqu'aux bords de l'écran pendant le défilement
+  tagsScroll: { marginHorizontal: -space.md, flexGrow: 0 },
+  tags: { paddingHorizontal: space.md, paddingVertical: 6, gap: 8 },
+  tag: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    borderRadius: radius.pill,
+  },
+  tagOff: { backgroundColor: colors.surface, borderWidth: 1.5, borderColor: colors.border },
+  tagLabel: { fontFamily: fonts.extrabold, fontSize: 14, color: colors.text },
+  tagSub: { fontFamily: fonts.semibold, fontSize: 13, color: colors.muted },
+  custom: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    paddingVertical: 8,
+    paddingLeft: space.md,
+    paddingRight: 8,
+  },
+  swatch: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   swatchOn: { borderWidth: 3, borderColor: colors.white, ...shadow.raised },
 });
