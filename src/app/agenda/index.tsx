@@ -9,7 +9,7 @@ import {
   AgendaEvent,
   DAYS,
   DAYS_SHORT,
-  MONTHS,
+  DAY_LETTERS,
   Member,
   addDays,
   eventsOn,
@@ -17,16 +17,17 @@ import {
   mondayOf,
   toKey,
   useAgenda,
+  weekTitle as formatWeek,
   weekdayIndex,
 } from '@/data/agenda';
 import { useToday } from '@/hooks/useToday';
+import { useLang, useT } from '@/i18n';
 import { colors, fonts, radius, shadow, space } from '@/theme';
-
-/** Mois abrégés (usage typographique français). */
-const MONTHS_SHORT = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 
 export default function Agenda() {
   const { events, members, setMembers } = useAgenda();
+  const t = useT();
+  const lang = useLang();
   const today = useToday();
   const [monday, setMonday] = useState(() => mondayOf(new Date()));
   const [selected, setSelected] = useState(() => toKey(new Date()));
@@ -38,11 +39,7 @@ export default function Agenda() {
   const thisMonday = mondayOf(today);
 
   const days = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(monday, i)), [monday]);
-  const sunday = days[6];
-  const weekTitle =
-    monday.getMonth() === sunday.getMonth()
-      ? `${monday.getDate()} – ${sunday.getDate()} ${MONTHS[sunday.getMonth()]}`
-      : `${monday.getDate()} ${MONTHS_SHORT[monday.getMonth()]} – ${sunday.getDate()} ${MONTHS_SHORT[sunday.getMonth()]}`;
+  const weekTitle = formatWeek(monday, lang);
   const isThisWeek = toKey(monday) === toKey(thisMonday);
 
   const goWeek = (d: Date) => {
@@ -61,7 +58,7 @@ export default function Agenda() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['bottom', 'left', 'right']}>
-      {/* le prénom saisi dans « Famille » reste visible au-dessus du clavier */}
+      {/* le prénom saisi dans « Enfants » reste visible au-dessus du clavier */}
       <KeyboardAvoid>
         <ScrollView
           ref={scroll}
@@ -71,20 +68,28 @@ export default function Agenda() {
         >
           {/* semaine */}
           <Row between>
-            <IconButton icon="chevron-back" onPress={() => goWeek(addDays(monday, -7))} accessibilityLabel="Semaine précédente" />
+            <IconButton
+              icon="chevron-back"
+              onPress={() => goWeek(addDays(monday, -7))}
+              accessibilityLabel={t({ fr: 'Semaine précédente', es: 'Semana anterior' })}
+            />
             <View style={{ alignItems: 'center', flex: 1 }}>
               <T variant="h2">{weekTitle}</T>
               {isThisWeek ? (
-                <T variant="caption">Cette semaine</T>
+                <T variant="caption">{t({ fr: 'Cette semaine', es: 'Esta semana' })}</T>
               ) : (
                 <Pressable onPress={() => goWeek(thisMonday)} hitSlop={12} accessibilityRole="button">
                   <T variant="label" color={colors.primaryText}>
-                    Revenir à aujourd’hui
+                    {t({ fr: 'Revenir à aujourd’hui', es: 'Volver a hoy' })}
                   </T>
                 </Pressable>
               )}
             </View>
-            <IconButton icon="chevron-forward" onPress={() => goWeek(addDays(monday, 7))} accessibilityLabel="Semaine suivante" />
+            <IconButton
+              icon="chevron-forward"
+              onPress={() => goWeek(addDays(monday, 7))}
+              accessibilityLabel={t({ fr: 'Semaine suivante', es: 'Semana siguiente' })}
+            />
           </Row>
 
           {/* bandeau des jours */}
@@ -98,7 +103,7 @@ export default function Agenda() {
               ).slice(0, 3);
               const inner = (
                 <>
-                  <Text style={[styles.stripDay, on && { color: 'rgba(255,255,255,0.9)' }]}>{DAYS_SHORT[i].charAt(0)}</Text>
+                  <Text style={[styles.stripDay, on && { color: 'rgba(255,255,255,0.9)' }]}>{DAY_LETTERS[lang][i]}</Text>
                   <Text style={[styles.stripNum, on && { color: colors.white }, isToday && !on && { color: colors.primaryText }]}>
                     {d.getDate()}
                   </Text>
@@ -115,7 +120,7 @@ export default function Agenda() {
                   onPress={() => jump(key)}
                   style={{ flex: 1 }}
                   accessibilityRole="button"
-                  accessibilityLabel={`${DAYS[i]} ${d.getDate()}${isToday ? ', aujourd’hui' : ''}`}
+                  accessibilityLabel={`${DAYS[lang][i]} ${d.getDate()}${isToday ? t({ fr: ', aujourd’hui', es: ', hoy' }) : ''}`}
                   accessibilityState={{ selected: on }}
                 >
                   {on ? (
@@ -140,7 +145,7 @@ export default function Agenda() {
               ))}
             </Row>
             <Button
-              title={showFamily ? 'Fermer' : 'Famille'}
+              title={showFamily ? t({ fr: 'Fermer', es: 'Cerrar' }) : t({ fr: 'Enfants', es: 'Niños' })}
               icon={showFamily ? 'close' : 'people'}
               variant="soft"
               size="sm"
@@ -159,7 +164,7 @@ export default function Agenda() {
                 <View key={key} onLayout={(e) => (dayY.current[key] = e.nativeEvent.layout.y)}>
                   <Card style={[styles.dayCard, key === selected && styles.daySelected]}>
                     <View style={styles.dayCol}>
-                      <Text style={styles.dayShort}>{DAYS_SHORT[i]}</Text>
+                      <Text style={styles.dayShort}>{DAYS_SHORT[lang][i]}</Text>
                       {isToday ? (
                         <Gradient name="agenda" style={styles.todayNum}>
                           <Text style={[styles.dayNum, { color: colors.white }]}>{d.getDate()}</Text>
@@ -173,10 +178,13 @@ export default function Agenda() {
                         <Pressable
                           onPress={() => router.push({ pathname: '/agenda/edit', params: { date: key } })}
                           accessibilityRole="button"
-                          accessibilityLabel={`${DAYS[i]} ${d.getDate()} : libre. Ajouter un événement`}
+                          accessibilityLabel={t({
+                            fr: `${DAYS.fr[i]} ${d.getDate()} : libre. Ajouter un événement`,
+                            es: `${DAYS.es[i]} ${d.getDate()}: libre. Añadir un evento`,
+                          })}
                           style={styles.free}
                         >
-                          <T variant="caption">Libre · toucher pour ajouter</T>
+                          <T variant="caption">{t({ fr: 'Libre · toucher pour ajouter', es: 'Libre · toca para añadir' })}</T>
                         </Pressable>
                       ) : (
                         list.map((e) => <EventRow key={e.id} ev={e} members={members} />)
@@ -194,7 +202,7 @@ export default function Agenda() {
       {/* bouton flottant */}
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Ajouter un événement"
+        accessibilityLabel={t({ fr: 'Ajouter un événement', es: 'Añadir un evento' })}
         onPress={() => router.push({ pathname: '/agenda/edit', params: { date: selected } })}
         style={({ pressed }) => [styles.fab, shadow.raised, { transform: [{ scale: pressed ? 0.94 : 1 }] }]}
       >
@@ -207,6 +215,7 @@ export default function Agenda() {
 }
 
 function EventRow({ ev, members }: { ev: AgendaEvent; members: Member[] }) {
+  const t = useT();
   const who = members.filter((m) => ev.memberIds.includes(m.id));
   const color = who[0]?.color ?? colors.primary;
   return (
@@ -218,7 +227,7 @@ function EventRow({ ev, members }: { ev: AgendaEvent; members: Member[] }) {
       <View style={[styles.eventBar, { backgroundColor: color }]} />
       <View style={{ flex: 1 }}>
         <Row gap={6}>
-          <Text style={styles.eventTime}>{ev.time ?? 'Journée'}</Text>
+          <Text style={styles.eventTime}>{ev.time ?? t({ fr: 'Journée', es: 'Todo el día' })}</Text>
           {ev.weekly && <Ionicons name="repeat" size={13} color={colors.muted} />}
           {ev.reminder && <Ionicons name="notifications" size={12} color={colors.muted} />}
         </Row>

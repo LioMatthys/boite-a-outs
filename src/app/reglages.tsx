@@ -1,129 +1,69 @@
 import Constants from 'expo-constants';
-import { File, Paths } from 'expo-file-system';
-import * as Sharing from 'expo-sharing';
-import { useState } from 'react';
-import { ActivityIndicator, Alert } from 'react-native';
+import { ActivityIndicator } from 'react-native';
 import { FamilyEditor } from '@/components/FamilyEditor';
-import { Button, Card, IconBadge, Row, Screen, Section, T } from '@/components/ui';
-import { MONTHS, toKey, useAgenda } from '@/data/agenda';
-import { ensureNotificationPermission, hasReminders } from '@/data/reminders';
+import { Button, Card, IconBadge, Row, Screen, Section, Segmented, T } from '@/components/ui';
+import { useAgenda } from '@/data/agenda';
+import { formatBackupDate, useFamilyBackup } from '@/hooks/useFamilyBackup';
+import { LangSetting, useLang, useLangSetting, useT } from '@/i18n';
 import { openPremium } from '@/premium/PremiumGate';
 import { usePremium } from '@/premium/usePremium';
-import { Backup, exportAll, importAll, isBackup, useStoredState } from '@/storage/useStoredState';
 import { colors } from '@/theme';
-
-/** Taille maximale d'un fichier de sauvegarde accepté (largement au-dessus d'un usage normal). */
-const MAX_BACKUP_BYTES = 5 * 1024 * 1024;
-
-function formatDate(iso: string) {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return 'date inconnue';
-  return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
-}
 
 export default function Reglages() {
   const { members, setMembers } = useAgenda();
   const premium = usePremium();
-  const [lastBackup, setLastBackup] = useStoredState<string | null>('reglages.lastBackup', null);
-  const [busy, setBusy] = useState<'save' | 'restore' | null>(null);
+  const t = useT();
+  const lang = useLang();
+  const [langSetting, setLangSetting] = useLangSetting();
+  const { busy, lastBackup, share, load } = useFamilyBackup();
 
-  const save = async () => {
-    setBusy('save');
-    try {
-      const backup = await exportAll();
-      const file = new File(Paths.cache, `tribukit-sauvegarde-${toKey(new Date())}.json`);
-      file.create({ overwrite: true });
-      await file.write(JSON.stringify(backup, null, 2));
-      if (!(await Sharing.isAvailableAsync())) {
-        Alert.alert('Partage indisponible', 'Impossible d’ouvrir le menu de partage sur cet appareil.');
-        return;
-      }
-      await Sharing.shareAsync(file.uri, { mimeType: 'application/json', dialogTitle: 'Enregistrer la sauvegarde' });
-      setLastBackup(backup.createdAt);
-    } catch {
-      Alert.alert('Oups', 'La sauvegarde n’a pas pu être créée.');
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  const applyRestore = async (backup: Backup) => {
-    setBusy('restore');
-    try {
-      const data = await importAll(backup);
-      // sur un nouveau téléphone, les rappels ne partiront qu'avec l'autorisation des notifications
-      if (hasReminders(data['agenda.events']) && !(await ensureNotificationPermission())) {
-        Alert.alert(
-          'Données restaurées',
-          'Les rappels de l’agenda ne pourront pas sonner : autorisez les notifications de Tribukit dans les réglages du téléphone.',
-        );
-      } else {
-        Alert.alert('C’est fait', 'Vos données ont été restaurées.');
-      }
-    } catch {
-      Alert.alert('Oups', 'La restauration a échoué. Vos données actuelles n’ont pas été modifiées.');
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  const restore = async () => {
-    setBusy('restore');
-    let backup: Backup | null = null;
-    try {
-      const picked = await File.pickFileAsync({ mimeTypes: ['application/json', 'text/plain', '*/*'] });
-      if (picked.canceled) return;
-      if ((picked.result.size ?? 0) > MAX_BACKUP_BYTES) {
-        Alert.alert('Fichier trop gros', 'Ce fichier n’est pas une sauvegarde de Tribukit.');
-        return;
-      }
-      let parsed: unknown = null;
-      try {
-        parsed = JSON.parse(await picked.result.text());
-      } catch {
-        parsed = null;
-      }
-      if (!isBackup(parsed)) {
-        Alert.alert('Fichier non reconnu', 'Choisissez un fichier de sauvegarde créé par Tribukit.');
-        return;
-      }
-      backup = parsed;
-    } catch {
-      Alert.alert('Oups', 'Impossible de lire ce fichier.');
-    } finally {
-      setBusy(null);
-    }
-    if (!backup) return;
-    const chosen = backup;
-    Alert.alert(
-      'Restaurer cette sauvegarde ?',
-      `Sauvegarde du ${formatDate(chosen.createdAt)}. Les données actuelles de l’app seront remplacées.`,
-      [
-        { text: 'Annuler', style: 'cancel' },
-        { text: 'Restaurer', style: 'destructive', onPress: () => void applyRestore(chosen) },
-      ],
-    );
-  };
+  const langOptions: { key: LangSetting; label: string }[] = [
+    { key: 'auto', label: t({ fr: 'Automatique', es: 'Automático' }) },
+    // chaque langue garde son propre nom, pour qu'on la reconnaisse même sans la parler
+    { key: 'fr', label: 'Français' },
+    { key: 'es', label: 'Español' },
+  ];
 
   return (
     <Screen>
-      <Section title="Tribukit Famille">
+      <Section title={t({ fr: 'Langue', es: 'Idioma' })}>
+        <Card>
+          <Segmented options={langOptions} value={langSetting} onChange={setLangSetting} />
+          <T variant="caption">
+            {t({
+              fr: 'Automatique : la langue du téléphone, si Tribukit la parle (sinon le français).',
+              es: 'Automático: el idioma del teléfono, si Tribukit lo habla (si no, el francés).',
+            })}
+          </T>
+        </Card>
+      </Section>
+
+      <Section title={t({ fr: 'Tribukit Famille', es: 'Tribukit Familia' })}>
         <Card>
           <Row gap={12}>
             <IconBadge icon="sparkles" gradient="brand" size={44} />
             <T variant="h3" style={{ flex: 1 }}>
-              {premium.premium ? 'Tout est débloqué' : 'Version gratuite'}
+              {premium.premium
+                ? t({ fr: 'Tout est débloqué', es: 'Todo está desbloqueado' })
+                : t({ fr: 'Version gratuite', es: 'Versión gratuita' })}
             </T>
           </Row>
           <T variant="caption">
             {premium.premium
               ? premium.testMode
-                ? 'Débloqué en mode test sur ce téléphone.'
-                : 'Merci de soutenir Tribukit !'
-              : 'Tous les jeux, toute la veilleuse, routines et gommettes sans limite, en un seul achat.'}
+                ? t({ fr: 'Débloqué en mode test sur ce téléphone.', es: 'Desbloqueado en modo de prueba en este teléfono.' })
+                : t({ fr: 'Merci de soutenir Tribukit !', es: '¡Gracias por apoyar Tribukit!' })
+              : t({
+                  fr: 'Tous les jeux, toute la veilleuse, routines et gommettes sans limite, en un seul achat.',
+                  es: 'Todos los juegos, toda la luz quitamiedos, rutinas y pegatinas sin límite, en una sola compra.',
+                })}
           </T>
           <Button
-            title={premium.premium ? 'Voir Tribukit Famille' : 'Découvrir Tribukit Famille'}
+            title={
+              premium.premium
+                ? t({ fr: 'Voir Tribukit Famille', es: 'Ver Tribukit Familia' })
+                : t({ fr: 'Découvrir Tribukit Famille', es: 'Descubrir Tribukit Familia' })
+            }
             icon="sparkles"
             variant={premium.premium ? 'secondary' : 'primary'}
             onPress={openPremium}
@@ -131,43 +71,70 @@ export default function Reglages() {
         </Card>
       </Section>
 
-      <Section title="Sauvegarde">
+      <Section title={t({ fr: 'Sauvegarde', es: 'Copia de seguridad' })}>
         <Card>
           <Row gap={12}>
             <IconBadge icon="cloud-upload" gradient="brand" size={44} />
             <T variant="h3" style={{ flex: 1 }}>
-              Sauvegarder
+              {t({ fr: 'Sauvegarder', es: 'Guardar' })}
             </T>
             {busy === 'save' && <ActivityIndicator color={colors.primary} />}
           </Row>
           <T variant="caption">
-            Agenda, famille, routines, gommettes et réglages dans un fichier à garder (Drive, e-mail…).
-            {lastBackup ? ` Dernière sauvegarde : ${formatDate(lastBackup)}.` : ''}
+            {t({
+              fr: 'Agenda, enfants, routines, gommettes et réglages dans un fichier à garder (Drive, e-mail…) ou à envoyer à l’autre parent.',
+              es: 'Agenda, niños, rutinas, pegatinas y ajustes en un archivo que puedes guardar (Drive, correo…) o enviar al otro progenitor.',
+            })}
+            {lastBackup
+              ? t({
+                  fr: ` Dernier partage : ${formatBackupDate(lastBackup, lang)}.`,
+                  es: ` Última vez: ${formatBackupDate(lastBackup, lang)}.`,
+                })
+              : ''}
           </T>
-          <Button title="Créer une sauvegarde" icon="share-outline" disabled={busy !== null} onPress={save} />
+          <Button
+            title={t({ fr: 'Partager famille', es: 'Compartir familia' })}
+            icon="share-outline"
+            disabled={busy !== null}
+            onPress={share}
+          />
         </Card>
         <Card>
           <Row gap={12}>
             <IconBadge icon="cloud-download" gradient="devine" size={44} />
             <T variant="h3" style={{ flex: 1 }}>
-              Restaurer
+              {t({ fr: 'Restaurer', es: 'Restaurar' })}
             </T>
             {busy === 'restore' && <ActivityIndicator color={colors.primary} />}
           </Row>
-          <T variant="caption">Sur un nouveau téléphone : choisissez le fichier de sauvegarde.</T>
-          <Button title="Choisir un fichier" icon="folder-open-outline" variant="secondary" disabled={busy !== null} onPress={restore} />
+          <T variant="caption">
+            {t({
+              fr: 'Sur un nouveau téléphone : choisissez le fichier créé avec « Partager famille ».',
+              es: 'En un teléfono nuevo: elige el archivo creado con «Compartir familia».',
+            })}
+          </T>
+          <Button
+            title={t({ fr: 'Charger famille', es: 'Cargar familia' })}
+            icon="folder-open-outline"
+            variant="secondary"
+            disabled={busy !== null}
+            onPress={() => void load()}
+          />
         </Card>
       </Section>
 
-      <Section title="Famille">
+      <Section title={t({ fr: 'Famille', es: 'Familia' })}>
         <FamilyEditor members={members} onChange={setMembers} />
       </Section>
 
-      <Section title="À propos">
+      <Section title={t({ fr: 'À propos', es: 'Acerca de' })}>
         <Card>
           <T variant="h3">Tribukit {Constants.expoConfig?.version ?? ''}</T>
           <T variant="caption">
-            Les petits outils de la famille. Aucune donnée ne quitte votre téléphone : pas de compte, pas de publicité, pas de suivi.
+            {t({
+              fr: 'Les petits outils de la famille. Aucune donnée ne quitte votre téléphone : pas de compte, pas de publicité, pas de suivi.',
+              es: 'Las pequeñas herramientas de la familia. Ningún dato sale de tu teléfono: sin cuenta, sin publicidad, sin seguimiento.',
+            })}
           </T>
         </Card>
       </Section>

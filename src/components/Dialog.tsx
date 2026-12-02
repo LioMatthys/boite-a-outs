@@ -1,11 +1,13 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Animated, Easing, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { useT } from '@/i18n';
 import { GradientName, colors, radius, shadow, space } from '@/theme';
 import { Button, IconBadge, IconName, T } from './ui';
 
 /**
  * Fenêtre de confirmation au style de l'app (remplace l'Alert native d'Android).
  * `confirmDialog(...)` l'ouvre depuis n'importe où ; <DialogHost /> est monté une fois dans le layout racine.
+ * Les textes passés sont déjà traduits par l'appelant ; seuls les boutons par défaut le sont ici.
  */
 export type DialogOptions = {
   title: string;
@@ -53,6 +55,7 @@ const subscribe = (l: () => void) => {
 export function DialogHost() {
   const d = useSyncExternalStore(subscribe, () => current);
   const scale = useState(() => new Animated.Value(0.9))[0];
+  const t = useT();
 
   // la carte arrive en rebondissant à chaque nouvelle fenêtre
   useEffect(() => {
@@ -65,6 +68,7 @@ export function DialogHost() {
 
   if (!d) return null;
   const cancel = () => close(d.id, false);
+  const cancelLabel = d.cancelLabel ?? t({ fr: 'Annuler', es: 'Cancelar' });
   return (
     <Modal
       visible
@@ -76,7 +80,7 @@ export function DialogHost() {
       onRequestClose={cancel}
     >
       <View style={styles.backdrop}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={cancel} accessibilityLabel={d.cancelLabel ?? 'Annuler'} />
+        <Pressable style={StyleSheet.absoluteFill} onPress={cancel} accessibilityLabel={cancelLabel} />
         <Animated.View style={[styles.card, shadow.float, { transform: [{ scale }] }]} accessibilityViewIsModal>
           <IconBadge
             icon={d.icon ?? (d.destructive ? 'exit-outline' : 'help')}
@@ -93,13 +97,13 @@ export function DialogHost() {
           ) : null}
           <View style={styles.actions}>
             <Button
-              title={d.cancelLabel ?? 'Annuler'}
+              title={cancelLabel}
               variant="secondary"
               onPress={cancel}
               style={{ flex: 1 }}
             />
             <Button
-              title={d.confirmLabel ?? 'OK'}
+              title={d.confirmLabel ?? t({ fr: 'OK', es: 'Aceptar' })}
               variant={d.destructive ? 'danger' : 'primary'}
               gradient={d.gradient}
               onPress={() => close(d.id, true)}

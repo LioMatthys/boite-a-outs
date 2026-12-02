@@ -4,22 +4,27 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Card, Gradient, IconBadge, IconName, Row, T } from '@/components/ui';
-import { DAYS, MONTHS, eventsOn, useAgenda, weekdayIndex } from '@/data/agenda';
-import { GAMES } from '@/data/games';
+import { dayLabel, eventsOn, useAgenda } from '@/data/agenda';
+import { GAMES, isGameInSeason } from '@/data/games';
 import { useToday } from '@/hooks/useToday';
+import { L, useLang, useT } from '@/i18n';
 import { LockBadge, openPremium } from '@/premium/PremiumGate';
 import { isGameLocked } from '@/premium/features';
 import { usePremium } from '@/premium/usePremium';
 import { GradientName, colors, fonts, radius, shadow, space } from '@/theme';
 
-const DAILY: { title: string; icon: IconName; gradient: GradientName; href: Href }[] = [
-  { title: 'Routines', icon: 'checkmark-done', gradient: 'routines', href: '/routines' },
-  { title: 'Gommettes', icon: 'star', gradient: 'gommettes', href: '/gommettes' },
-  { title: 'Sablier', icon: 'hourglass', gradient: 'sablier', href: '/sablier' },
-  { title: 'Dés & tirage', icon: 'dice', gradient: 'des', href: '/jeux/des' },
+const DAILY: { title: L; icon: IconName; gradient: GradientName; href: Href }[] = [
+  { title: { fr: 'Routines', es: 'Rutinas' }, icon: 'checkmark-done', gradient: 'routines', href: '/routines' },
+  { title: { fr: 'Gommettes', es: 'Pegatinas' }, icon: 'star', gradient: 'gommettes', href: '/gommettes' },
+  { title: { fr: 'Sablier', es: 'Reloj de arena' }, icon: 'hourglass', gradient: 'sablier', href: '/sablier' },
+  { title: { fr: 'Dés & tirage', es: 'Dados y sorteo' }, icon: 'dice', gradient: 'des', href: '/jeux/des' },
 ];
+/** Dés & tirage est déjà parmi les tuiles du quotidien. */
 const GAME_LIST = GAMES.filter((g) => g.id !== 'des');
-/** Jeux sur deux rangées (3 puis 2, centrés) : des icônes plus grandes qu'en une seule rangée. */
+/**
+ * Jeux sur deux rangées (3 puis 2, centrés ; 3 et 3 avec le calendrier de l'Avent en décembre) :
+ * des icônes plus grandes qu'en une seule rangée.
+ */
 const GAMES_PER_ROW = 3;
 const GAME_ROWS = Math.ceil(GAME_LIST.length / GAMES_PER_ROW);
 /** Événements du jour affichés sur l'accueil (les suivants : « + N ») */
@@ -80,11 +85,12 @@ function Tile({
         <View style={[styles.tileIcon, tall && styles.tileIconTall]}>
           <Ionicons name={icon} size={tall ? 24 : 20} color={colors.white} />
         </View>
+        {/* 0.6 : les noms espagnols (« Reloj de arena ») sont plus longs que les français */}
         <Text
           style={[styles.tileTitle, tall && styles.tileTitleTall]}
           numberOfLines={1}
           adjustsFontSizeToFit
-          minimumFontScale={0.7}
+          minimumFontScale={0.6}
         >
           {title}
         </Text>
@@ -102,9 +108,12 @@ export default function Home() {
   const insets = useSafeAreaInsets();
   const { events, members, loaded } = useAgenda();
   const premium = usePremium();
+  const t = useT();
+  const lang = useLang();
   const now = useToday();
   const today = eventsOn(events, now);
-  const dateLabel = `${DAYS[weekdayIndex(now)]} ${now.getDate()} ${MONTHS[now.getMonth()]}`;
+  const dateLabel = dayLabel(now, lang);
+  const games = GAME_LIST.filter((g) => isGameInSeason(g.id, now));
   const { width } = useWindowDimensions();
   // cases de jeux : 3 par rangée ; icônes à la taille de la hauteur donnée à la carte, sans dépasser la case
   const gameCell = (width - GAMES_SIDE) / GAMES_PER_ROW;
@@ -135,7 +144,7 @@ export default function Home() {
           <Pressable
             onPress={() => router.push('/reglages')}
             hitSlop={10}
-            accessibilityLabel="Réglages et sauvegarde"
+            accessibilityLabel={t({ fr: 'Réglages et sauvegarde', es: 'Ajustes y copia de seguridad' })}
             style={({ pressed }) => [styles.heroBtn, { opacity: pressed ? 0.7 : 1 }]}
           >
             <Ionicons name="settings-outline" size={20} color={colors.white} />
@@ -145,16 +154,20 @@ export default function Home() {
 
       <View style={styles.body}>
         {/* ---------- aujourd'hui (ouvre l'agenda) ---------- */}
-        <Pressable onPress={() => router.push('/agenda')} accessibilityRole="button" accessibilityHint="Ouvre l’agenda">
+        <Pressable
+          onPress={() => router.push('/agenda')}
+          accessibilityRole="button"
+          accessibilityHint={t({ fr: 'Ouvre l’agenda', es: 'Abre la agenda' })}
+        >
           <Card style={[shadow.float, styles.today]}>
             <Row between>
               <Row gap={10} style={{ flex: 1 }}>
                 <IconBadge icon="today" gradient="agenda" size={32} />
-                <T variant="h2">Aujourd’hui</T>
+                <T variant="h2">{t({ fr: 'Aujourd’hui', es: 'Hoy' })}</T>
                 {/* agenda pas encore lu : pas de « Rien de prévu » trompeur */}
                 {loaded && today.length === 0 && (
                   <T variant="caption" style={{ flex: 1, textAlign: 'right' }} numberOfLines={1}>
-                    Rien de prévu
+                    {t({ fr: 'Rien de prévu', es: 'Nada previsto' })}
                   </T>
                 )}
               </Row>
@@ -166,7 +179,10 @@ export default function Home() {
                   const who = members.filter((m) => e.memberIds.includes(m.id));
                   return (
                     <Row key={e.id} gap={12}>
-                      <Text style={styles.time}>{e.time ?? 'Journée'}</Text>
+                      {/* une ligne : « Todo el día » est plus long que « Journée » */}
+                      <Text style={styles.time} numberOfLines={1} adjustsFontSizeToFit>
+                        {e.time ?? t({ fr: 'Journée', es: 'Todo el día' })}
+                      </Text>
                       <View style={[styles.bar, { backgroundColor: who[0]?.color ?? colors.primary }]} />
                       <T variant="h3" style={{ flex: 1 }} numberOfLines={1}>
                         {e.title}
@@ -185,7 +201,7 @@ export default function Home() {
           {[DAILY.slice(0, 2), DAILY.slice(2)].map((row, r) => (
             <Row key={r} gap={space.md - 4} style={{ flex: 1, alignItems: 'stretch' }}>
               {row.map((d) => (
-                <Tile key={d.title} {...d} tall={tall} />
+                <Tile key={d.gradient} {...d} title={t(d.title)} tall={tall} />
               ))}
             </Row>
           ))}
@@ -198,18 +214,18 @@ export default function Home() {
         >
           <Card style={styles.games}>
             <Row between>
-              <T variant="overline">Jeux</T>
+              <T variant="overline">{t({ fr: 'Jeux', es: 'Juegos' })}</T>
               {premium.loaded && !premium.premium && (
                 <Pressable
                   onPress={openPremium}
                   hitSlop={10}
                   accessibilityRole="button"
-                  accessibilityLabel="Tribukit Famille : tout débloquer"
+                  accessibilityLabel={t({ fr: 'Tribukit Famille : tout débloquer', es: 'Tribukit Familia: desbloquear todo' })}
                 >
                   <Row gap={4}>
                     <Ionicons name="sparkles" size={14} color={colors.primaryText} />
                     <T variant="label" color={colors.primaryText}>
-                      Tout débloquer
+                      {t({ fr: 'Tout débloquer', es: 'Desbloquear todo' })}
                     </T>
                     <Ionicons name="chevron-forward" size={14} color={colors.primaryText} />
                   </Row>
@@ -217,17 +233,22 @@ export default function Home() {
               )}
             </Row>
             {Array.from({ length: GAME_ROWS }, (_, r) => {
-              const row = GAME_LIST.slice(r * GAMES_PER_ROW, (r + 1) * GAMES_PER_ROW);
+              const row = games.slice(r * GAMES_PER_ROW, (r + 1) * GAMES_PER_ROW);
               return (
                 <Row key={r} gap={4} style={{ alignItems: 'flex-start', justifyContent: 'center' }}>
                   {row.map((g) => {
                     // un jeu verrouillé s'ouvre quand même : il affiche sa propre invitation
                     const locked = premium.loaded && isGameLocked(g.id, premium.premium);
+                    const title = t(g.title);
                     return (
                       <Pressable
                         key={g.id}
                         accessibilityRole="button"
-                        accessibilityLabel={locked ? `${g.title}, réservé à Tribukit Famille` : g.title}
+                        accessibilityLabel={
+                          locked
+                            ? t({ fr: `${title}, réservé à Tribukit Famille`, es: `${title}, reservado a Tribukit Familia` })
+                            : title
+                        }
                         onPress={() => router.push(g.href)}
                         style={({ pressed }) => [
                           styles.game,
@@ -240,7 +261,7 @@ export default function Home() {
                           {locked && <LockBadge size={24} style={styles.gameLock} />}
                         </View>
                         <Text style={styles.gameTitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-                          {g.title}
+                          {t(g.short ?? g.title)}
                         </Text>
                       </Pressable>
                     );
@@ -254,7 +275,7 @@ export default function Home() {
         {/* ---------- veilleuse : grande carte de hauteur fixe ---------- */}
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Veilleuse"
+          accessibilityLabel={t({ fr: 'Veilleuse', es: 'Luz quitamiedos' })}
           onPress={() => router.push('/veilleuse')}
           style={({ pressed }) => [styles.nightPress, { transform: [{ scale: pressed ? 0.98 : 1 }] }, shadow.float]}
         >
@@ -274,9 +295,15 @@ export default function Home() {
               <Ionicons name="moon" size={28} color={colors.white} />
             </Gradient>
             <View style={{ flex: 1, gap: 2 }}>
-              <Text style={styles.nightTitle}>Veilleuse</Text>
+              {/* une ligne : « Luz quitamiedos » est plus long que « Veilleuse » */}
+              <Text style={styles.nightTitle} numberOfLines={1} adjustsFontSizeToFit>
+                {t({ fr: 'Veilleuse', es: 'Luz quitamiedos' })}
+              </Text>
               <Text style={styles.nightSub} numberOfLines={2}>
-                Berceuses, lumière douce et feu vert du réveil
+                {t({
+                  fr: 'Berceuses, lumière douce et feu vert du réveil',
+                  es: 'Nanas, luz suave y luz verde del despertar',
+                })}
               </Text>
             </View>
             <View style={styles.play}>

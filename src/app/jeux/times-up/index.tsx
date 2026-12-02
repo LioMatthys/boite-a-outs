@@ -3,28 +3,54 @@ import * as Haptics from 'expo-haptics';
 import { useKeepAwake } from 'expo-keep-awake';
 import { useState } from 'react';
 import { Alert, StyleSheet, Text, View } from 'react-native';
-import { PlayersEditor } from '@/components/PlayersEditor';
+import { PlayersEditor, usePlayers } from '@/components/PlayersEditor';
 import { TimerRing } from '@/components/TimerRing';
 import { Button, Card, Chip, Gradient, IconName, Input, Row, Screen, Section, Segmented, T, formatTime } from '@/components/ui';
 import { TIMESUP_WORDS, shuffle } from '@/data/games';
 import { useConfirmLeave } from '@/hooks/useConfirmLeave';
 import { useCountdown } from '@/hooks/useCountdown';
 import { useSfx } from '@/hooks/useSfx';
+import { L, useLang, useT } from '@/i18n';
 import { PremiumGate } from '@/premium/PremiumGate';
 import { useStoredState } from '@/storage/useStoredState';
 import { colors, fonts, personColor, radius, shadow, space } from '@/theme';
 
 type Phase = 'setup' | 'ready' | 'turn' | 'roundEnd' | 'end';
-const ROUNDS: { short: string; title: string; rule: string; icon: IconName }[] = [
-  { short: 'Manche 1', title: 'Décrire', rule: 'Faites deviner avec autant de mots que vous voulez, sauf le mot lui-même !', icon: 'chatbubbles' },
-  { short: 'Manche 2', title: 'Un seul mot', rule: 'Un seul mot pour faire deviner. Ce sont les mêmes cartes : souvenez-vous !', icon: 'chatbox-ellipses' },
-  { short: 'Manche 3', title: 'Mime', rule: 'Plus aucun mot, plus aucun son : on mime !', icon: 'body' },
+const ROUNDS: { short: L; title: L; rule: L; icon: IconName }[] = [
+  {
+    short: { fr: 'Manche 1', es: 'Ronda 1' },
+    title: { fr: 'Décrire', es: 'Describir' },
+    rule: {
+      fr: 'Faites deviner avec autant de mots que vous voulez, sauf le mot lui-même !',
+      es: 'Haz adivinar con todas las palabras que quieras, ¡menos la de la carta!',
+    },
+    icon: 'chatbubbles',
+  },
+  {
+    short: { fr: 'Manche 2', es: 'Ronda 2' },
+    title: { fr: 'Un seul mot', es: 'Una sola palabra' },
+    rule: {
+      fr: 'Un seul mot pour faire deviner. Ce sont les mêmes cartes : souvenez-vous !',
+      es: 'Solo una palabra para hacer adivinar. Son las mismas cartas: ¡haz memoria!',
+    },
+    icon: 'chatbox-ellipses',
+  },
+  {
+    short: { fr: 'Manche 3', es: 'Ronda 3' },
+    title: { fr: 'Mime', es: 'Mímica' },
+    rule: { fr: 'Plus aucun mot, plus aucun son : on mime !', es: 'Ni palabras ni sonidos: ¡solo mímica!' },
+    icon: 'body',
+  },
 ];
+
+/** Équipes créées au premier lancement, affichées dans la langue courante tant qu'on ne les renomme pas. */
+const DEFAULT_TEAMS: L<string[]> = { fr: ['Équipe soleil', 'Équipe lune'], es: ['Equipo sol', 'Equipo luna'] };
 
 /** Trois manches (route et clés de stockage « times-up » inchangées). */
 export default function TroisManches() {
+  const t = useT();
   return (
-    <PremiumGate feature="game" title="Trois manches">
+    <PremiumGate feature="game" title={t({ fr: 'Trois manches', es: 'Tres rondas' })}>
       <TroisManchesGame />
     </PremiumGate>
   );
@@ -32,7 +58,9 @@ export default function TroisManches() {
 
 function TroisManchesGame() {
   useKeepAwake();
-  const [teams, setTeams] = useStoredState<string[]>('timesup.teams', ['Équipe soleil', 'Équipe lune']);
+  const t = useT();
+  const lang = useLang();
+  const [teams, setTeams] = usePlayers('timesup.teams', DEFAULT_TEAMS);
   const [nbCards, setNbCards] = useStoredState('timesup.nbCards', 30);
   const [turnSec, setTurnSec] = useStoredState('timesup.turnSec', 30);
   const [custom, setCustom] = useStoredState<string[]>('timesup.custom', []);
@@ -54,7 +82,7 @@ function TroisManchesGame() {
 
   const endTurn = (remainingPool: string[]) => {
     setPool(shuffle(remainingPool));
-    setTeam((t) => (t + 1) % teams.length);
+    setTeam((tm) => (tm + 1) % teams.length);
     setPhase('ready');
   };
 
@@ -68,18 +96,21 @@ function TroisManchesGame() {
   const only = onlyCustom && custom.length >= 5;
 
   const start = () => {
-    const source = only ? custom : [...custom, ...shuffle(TIMESUP_WORDS)];
+    const source = only ? custom : [...custom, ...shuffle(TIMESUP_WORDS[lang])];
     // sans doublons (un mot perso peut déjà exister dans la liste intégrée)
     const seen = new Set<string>();
     const unique = source.filter((w) => {
-      const k = w.trim().toLocaleLowerCase('fr');
+      const k = w.trim().toLocaleLowerCase(lang);
       if (seen.has(k)) return false;
       seen.add(k);
       return true;
     });
     const cards = shuffle(unique.slice(0, Math.min(unique.length, nbCards)));
     if (cards.length < 5) {
-      Alert.alert('Pas assez de cartes', 'Ajoutez au moins 5 mots.');
+      Alert.alert(
+        t({ fr: 'Pas assez de cartes', es: 'No hay suficientes cartas' }),
+        t({ fr: 'Ajoutez au moins 5 mots.', es: 'Añade al menos 5 palabras.' }),
+      );
       return;
     }
     setDeck(cards);
@@ -101,11 +132,11 @@ function TroisManchesGame() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
     const [card, ...rest] = pool;
     setTurnFound((f) => [...f, card]);
-    setScores((s) => s.map((r, i) => (i === round ? r.map((v, t) => (t === team ? v + 1 : v)) : r)));
+    setScores((s) => s.map((r, i) => (i === round ? r.map((v, tm) => (tm === team ? v + 1 : v)) : r)));
     if (rest.length === 0) {
       timer.reset(turnSec);
       setPool([]);
-      setTeam((t) => (t + 1) % teams.length);
+      setTeam((tm) => (tm + 1) % teams.length);
       setPhase(round >= 2 ? 'end' : 'roundEnd');
     } else {
       setPool(rest);
@@ -125,50 +156,64 @@ function TroisManchesGame() {
 
   const addWord = () => {
     const w = newWord.trim();
-    const k = w.toLocaleLowerCase('fr');
-    if (w && !custom.some((x) => x.toLocaleLowerCase('fr') === k)) setCustom([...custom, w]);
+    const k = w.toLocaleLowerCase(lang);
+    if (w && !custom.some((x) => x.toLocaleLowerCase(lang) === k)) setCustom([...custom, w]);
     setNewWord('');
   };
 
   const stop = () => {
-    Alert.alert('Arrêter la partie ?', 'Les scores seront perdus.', [
-      { text: 'Continuer', style: 'cancel' },
-      { text: 'Arrêter', style: 'destructive', onPress: () => setPhase('setup') },
-    ]);
+    Alert.alert(
+      t({ fr: 'Arrêter la partie ?', es: '¿Parar la partida?' }),
+      t({ fr: 'Les scores seront perdus.', es: 'Se perderán los puntos.' }),
+      [
+        { text: t({ fr: 'Continuer', es: 'Seguir' }), style: 'cancel' },
+        { text: t({ fr: 'Arrêter', es: 'Parar' }), style: 'destructive', onPress: () => setPhase('setup') },
+      ],
+    );
   };
 
-  const totals = teams.map((_, t) => scores.reduce((a, r) => a + (r[t] ?? 0), 0));
+  const totals = teams.map((_, tm) => scores.reduce((a, r) => a + (r[tm] ?? 0), 0));
 
   // ---------- réglages ----------
   if (phase === 'setup') {
     return (
-      <Screen footer={<Button title="Commencer la partie" icon="play" size="lg" gradient="timesUp" onPress={start} />}>
+      <Screen
+        footer={
+          <Button title={t({ fr: 'Commencer la partie', es: 'Empezar la partida' })} icon="play" size="lg" gradient="timesUp" onPress={start} />
+        }
+      >
         <Card>
           {ROUNDS.map((r, i) => (
-            <Row key={r.short} gap={12}>
+            <Row key={r.icon} gap={12}>
               <Gradient name="timesUp" style={styles.roundIcon}>
                 <Ionicons name={r.icon} size={16} color={colors.white} />
               </Gradient>
               <View style={{ flex: 1 }}>
                 <T variant="h3">
-                  {i + 1}. {r.title}
+                  {i + 1}. {t(r.title)}
                 </T>
-                <T variant="caption">{r.rule}</T>
+                <T variant="caption">{t(r.rule)}</T>
               </View>
             </Row>
           ))}
         </Card>
 
-        <PlayersEditor players={teams} onChange={setTeams} title="Équipes" placeholder="Nom d’équipe" min={2} />
+        <PlayersEditor
+          players={teams}
+          onChange={setTeams}
+          title={t({ fr: 'Équipes', es: 'Equipos' })}
+          placeholder={t({ fr: 'Nom d’équipe', es: 'Nombre del equipo' })}
+          min={2}
+        />
 
-        <Section title="Nombre de cartes">
+        <Section title={t({ fr: 'Nombre de cartes', es: 'Número de cartas' })}>
           <Segmented
             value={String(nbCards)}
             onChange={(v) => setNbCards(Number(v))}
             options={[20, 30, 40, 50].map((n) => ({ key: String(n), label: String(n) }))}
           />
         </Section>
-        <Section title="Durée d’un tour">
+        <Section title={t({ fr: 'Durée d’un tour', es: 'Duración de un turno' })}>
           <Segmented
             value={String(turnSec)}
             onChange={(v) => setTurnSec(Number(v))}
@@ -176,9 +221,14 @@ function TroisManchesGame() {
           />
         </Section>
 
-        <Section title={`Vos mots · ${custom.length}`}>
+        <Section title={`${t({ fr: 'Vos mots', es: 'Tus palabras' })} · ${custom.length}`}>
           <Card>
-            <T variant="caption">Ajoutez des personnes ou des choses que toute la famille connaît : le chat, tonton Marc…</T>
+            <T variant="caption">
+              {t({
+                fr: 'Ajoutez des personnes ou des choses que toute la famille connaît : le chat, tonton Marc…',
+                es: 'Añade personas o cosas que conozca toda la familia: el gato, el tío Paco…',
+              })}
+            </T>
             {custom.length > 0 && (
               <Row wrap gap={6}>
                 {custom.map((w) => (
@@ -186,11 +236,23 @@ function TroisManchesGame() {
                 ))}
               </Row>
             )}
-            <Input placeholder="+ Ajouter un mot" value={newWord} onChangeText={setNewWord} submitBehavior="submit" onSubmitEditing={addWord} />
+            <Input
+              placeholder={t({ fr: '+ Ajouter un mot', es: '+ Añadir una palabra' })}
+              value={newWord} onChangeText={setNewWord} submitBehavior="submit" onSubmitEditing={addWord} />
             {custom.length >= 5 && (
               <Row wrap gap={6}>
-                <Chip label="Intégrés + les miens" gradient="timesUp" selected={!only} onPress={() => setOnlyCustom(false)} />
-                <Chip label="Seulement les miens" gradient="timesUp" selected={only} onPress={() => setOnlyCustom(true)} />
+                <Chip
+                  label={t({ fr: 'Intégrés + les miens', es: 'Incluidas + las mías' })}
+                  gradient="timesUp"
+                  selected={!only}
+                  onPress={() => setOnlyCustom(false)}
+                />
+                <Chip
+                  label={t({ fr: 'Seulement les miens', es: 'Solo las mías' })}
+                  gradient="timesUp"
+                  selected={only}
+                  onPress={() => setOnlyCustom(true)}
+                />
               </Row>
             )}
           </Card>
@@ -204,25 +266,32 @@ function TroisManchesGame() {
   // ---------- avant un tour ----------
   if (phase === 'ready') {
     return (
-      <Screen footer={<Button title={`Go ! · ${turnSec} s`} icon="play" size="lg" gradient="timesUp" onPress={go} />}>
+      <Screen
+        footer={<Button title={`${t({ fr: 'Go !', es: '¡Ya!' })} · ${turnSec} s`} icon="play" size="lg" gradient="timesUp" onPress={go} />}
+      >
         <Gradient name="timesUp" style={[styles.roundCard, shadow.raised]}>
           <View style={styles.bigIcon}>
             <Ionicons name={R.icon} size={30} color={colors.white} />
           </View>
-          <Text style={styles.roundOver}>{R.short}</Text>
-          <Text style={styles.roundTitle}>{R.title}</Text>
-          <Text style={styles.roundRule}>{R.rule}</Text>
+          <Text style={styles.roundOver}>{t(R.short)}</Text>
+          <Text style={styles.roundTitle}>{t(R.title)}</Text>
+          <Text style={styles.roundRule}>{t(R.rule)}</Text>
           <Text style={styles.roundOver}>
-            {pool.length} {pool.length > 1 ? 'cartes restantes' : 'carte restante'}
+            {pool.length}{' '}
+            {pool.length > 1
+              ? t({ fr: 'cartes restantes', es: 'cartas restantes' })
+              : t({ fr: 'carte restante', es: 'carta restante' })}
           </Text>
         </Gradient>
         <View style={{ alignItems: 'center', gap: 2 }}>
-          <T variant="overline">Au tour de</T>
+          <T variant="overline">{t({ fr: 'Au tour de', es: 'Turno de' })}</T>
           <Text style={[styles.teamName, { color: personColor(team) }]}>{teams[team]}</Text>
-          <T variant="caption">Passez le téléphone à la personne qui fait deviner.</T>
+          <T variant="caption">
+            {t({ fr: 'Passez le téléphone à la personne qui fait deviner.', es: 'Pasa el móvil a quien va a hacer adivinar.' })}
+          </T>
         </View>
         <Scoreboard teams={teams} scores={scores} totals={totals} />
-        <Button title="Arrêter la partie" variant="ghost" onPress={stop} />
+        <Button title={t({ fr: 'Arrêter la partie', es: 'Parar la partida' })} variant="ghost" onPress={stop} />
       </Screen>
     );
   }
@@ -235,15 +304,30 @@ function TroisManchesGame() {
         scroll={false}
         footer={
           <Row>
-            <Button title="Passer" icon="play-skip-forward" variant="secondary" size="lg" onPress={pass} disabled={pool.length < 2} style={{ flex: 1 }} />
-            <Button title="Trouvé" icon="checkmark" gradient="success" size="lg" onPress={found} style={{ flex: 1.4 }} />
+            <Button
+              title={t({ fr: 'Passer', es: 'Pasar' })}
+              icon="play-skip-forward"
+              variant="secondary"
+              size="lg"
+              onPress={pass}
+              disabled={pool.length < 2}
+              style={{ flex: 1 }}
+            />
+            <Button
+              title={t({ fr: 'Trouvé', es: 'Acertada' })}
+              icon="checkmark"
+              gradient="success"
+              size="lg"
+              onPress={found}
+              style={{ flex: 1.4 }}
+            />
           </Row>
         }
       >
         <Row between>
           <View>
-            <T variant="overline">{R.short}</T>
-            <T variant="h2">{R.title}</T>
+            <T variant="overline">{t(R.short)}</T>
+            <T variant="h2">{t(R.title)}</T>
           </View>
           <TimerRing progress={timer.progress} size={74} stroke={7} gradient="timesUp" danger={danger}>
             <Text style={[styles.ringTime, danger && { color: colors.danger }]}>{formatTime(timer.remainingSec)}</Text>
@@ -255,7 +339,10 @@ function TroisManchesGame() {
             {pool[0]}
           </Text>
           <T variant="caption" style={{ position: 'absolute', bottom: 16 }}>
-            Trouvées : {turnFound.length} · Restantes : {pool.length}
+            {t({
+              fr: `Trouvées : ${turnFound.length} · Restantes : ${pool.length}`,
+              es: `Acertadas: ${turnFound.length} · Quedan: ${pool.length}`,
+            })}
           </T>
         </View>
       </Screen>
@@ -269,18 +356,36 @@ function TroisManchesGame() {
     <Screen
       footer={
         phase === 'roundEnd' ? (
-          <Button title={`${ROUNDS[round + 1].short} : ${ROUNDS[round + 1].title}`} icon="arrow-forward" size="lg" gradient="timesUp" onPress={nextRound} />
+          <Button
+            title={t({
+              fr: `${ROUNDS[round + 1].short.fr} : ${ROUNDS[round + 1].title.fr}`,
+              es: `${ROUNDS[round + 1].short.es}: ${ROUNDS[round + 1].title.es}`,
+            })}
+            icon="arrow-forward"
+            size="lg"
+            gradient="timesUp"
+            onPress={nextRound}
+          />
         ) : (
-          <Button title="Rejouer" icon="refresh" size="lg" gradient="timesUp" onPress={() => setPhase('setup')} />
+          <Button title={t({ fr: 'Rejouer', es: 'Otra partida' })} icon="refresh" size="lg" gradient="timesUp" onPress={() => setPhase('setup')} />
         )
       }
     >
       <Card style={{ alignItems: 'center', paddingVertical: space.lg }}>
         <Text style={{ fontSize: 52 }}>{phase === 'end' ? '🏆' : '🎉'}</Text>
         <T variant="title" center>
-          {phase === 'end' ? `${winners.join(' & ')} ${winners.length > 1 ? 'à égalité !' : 'gagne !'}` : `Fin de la ${R.short.toLowerCase()}`}
+          {phase === 'end'
+            ? t({
+                fr: `${winners.join(' & ')} ${winners.length > 1 ? 'à égalité !' : 'gagne !'}`,
+                es: winners.length > 1 ? `¡Empate: ${winners.join(' & ')}!` : `¡${winners[0]} gana!`,
+              })
+            : t({ fr: `Fin de la ${R.short.fr.toLowerCase()}`, es: `Fin de la ${R.short.es.toLowerCase()}` })}
         </T>
-        {phase === 'roundEnd' && <T variant="body" center>On garde les mêmes cartes pour la suite.</T>}
+        {phase === 'roundEnd' && (
+          <T variant="body" center>
+            {t({ fr: 'On garde les mêmes cartes pour la suite.', es: 'Seguimos con las mismas cartas.' })}
+          </T>
+        )}
       </Card>
       <Scoreboard teams={teams} scores={scores} totals={totals} />
     </Screen>
@@ -288,24 +393,26 @@ function TroisManchesGame() {
 }
 
 function Scoreboard({ teams, scores, totals }: { teams: string[]; scores: number[][]; totals: number[] }) {
+  const t = useT();
   return (
     <Card>
       <Row>
         <T variant="overline" style={{ flex: 1 }}>
-          Scores
+          {t({ fr: 'Scores', es: 'Puntos' })}
         </T>
-        {['M1', 'M2', 'M3', 'Total'].map((h) => (
+        {/* M = manche, R = ronda */}
+        {t({ fr: ['M1', 'M2', 'M3', 'Total'], es: ['R1', 'R2', 'R3', 'Total'] }).map((h) => (
           <T key={h} variant="overline" style={{ width: 46, textAlign: 'center' }}>
             {h}
           </T>
         ))}
       </Row>
-      {teams.map((t, i) => (
-        <Row key={t}>
+      {teams.map((name, i) => (
+        <Row key={name}>
           <Row gap={8} style={{ flex: 1 }}>
             <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: personColor(i) }} />
             <T variant="h3" numberOfLines={1} style={{ flex: 1 }}>
-              {t}
+              {name}
             </T>
           </Row>
           {[0, 1, 2].map((r) => (

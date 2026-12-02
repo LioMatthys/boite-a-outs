@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Alert, Image, StyleSheet, View } from 'react-native';
 import { Button, Card, Row, Screen, T } from '@/components/ui';
+import { useT } from '@/i18n';
 import { BILLING_READY, DISPLAY_PRICE, PERKS } from '@/premium/features';
 import { usePremium } from '@/premium/usePremium';
 import { colors, space } from '@/theme';
@@ -12,15 +13,38 @@ const SYMBOL = require('../../assets/brand/tribukit-symbole.png');
 /** Écran « Tribukit Famille » : ce que l'on débloque, achat et restauration. */
 export default function Premium() {
   const p = usePremium();
+  const t = useT();
   const [busy, setBusy] = useState<'buy' | 'restore' | null>(null);
 
   const run = async (kind: 'buy' | 'restore') => {
     setBusy(kind);
     try {
       const r = kind === 'buy' ? await p.purchase() : await p.restore();
-      if (r.ok) Alert.alert('Merci !', 'Tribukit Famille est débloqué. Bonne découverte à toute la tribu.');
-      else if (r.reason === 'not-owned') Alert.alert('Aucun achat trouvé', 'Aucun achat de Tribukit Famille sur ce compte Google.');
-      else if (r.reason !== 'cancelled') Alert.alert('Pas encore disponible', r.message ?? 'L’achat n’a pas pu aboutir. Réessayez plus tard.');
+      if (r.ok)
+        Alert.alert(
+          t({ fr: 'Merci !', es: '¡Gracias!' }),
+          t({
+            fr: 'Tribukit Famille est débloqué. Bonne découverte à toute la tribu.',
+            es: 'Tribukit Familia ya está desbloqueado. ¡Que lo disfrute toda la tribu!',
+          }),
+        );
+      else if (r.reason === 'not-owned')
+        Alert.alert(
+          t({ fr: 'Aucun achat trouvé', es: 'No hay ninguna compra' }),
+          t({
+            fr: 'Aucun achat de Tribukit Famille sur ce compte Google.',
+            es: 'No hay ninguna compra de Tribukit Familia en esta cuenta de Google.',
+          }),
+        );
+      else if (r.reason !== 'cancelled')
+        Alert.alert(
+          t({ fr: 'Pas encore disponible', es: 'Aún no disponible' }),
+          r.message ??
+            t({
+              fr: 'L’achat n’a pas pu aboutir. Réessayez plus tard.',
+              es: 'No se ha podido completar la compra. Inténtalo más tarde.',
+            }),
+        );
     } finally {
       setBusy(null);
     }
@@ -32,18 +56,27 @@ export default function Premium() {
     <Screen
       footer={
         p.premium ? (
-          <Button title="C’est parti" icon="checkmark" onPress={() => router.back()} />
+          <Button title={t({ fr: 'C’est parti', es: 'Vamos allá' })} icon="checkmark" onPress={() => router.back()} />
         ) : (
           <View style={{ gap: space.sm }}>
             <Button
-              title={BILLING_READY ? `Débloquer pour ${DISPLAY_PRICE}` : 'Achat bientôt disponible'}
+              title={
+                BILLING_READY
+                  ? t({ fr: `Débloquer pour ${DISPLAY_PRICE}`, es: `Desbloquear por ${DISPLAY_PRICE}` })
+                  : t({ fr: 'Achat bientôt disponible', es: 'Compra disponible pronto' })
+              }
               icon="sparkles"
               size="lg"
               disabled={!BILLING_READY || busy !== null}
               onPress={() => run('buy')}
             />
             {!BILLING_READY && (
-              <Button title="Débloquer en mode test" icon="construct-outline" variant="secondary" onPress={p.unlockForTesting} />
+              <Button
+                title={t({ fr: 'Débloquer en mode test', es: 'Desbloquear en modo de prueba' })}
+                icon="construct-outline"
+                variant="secondary"
+                onPress={p.unlockForTesting}
+              />
             )}
           </View>
         )
@@ -52,26 +85,32 @@ export default function Premium() {
       <View style={styles.hero}>
         <Image source={SYMBOL} style={styles.symbol} resizeMode="contain" accessibilityIgnoresInvertColors />
         <T variant="title" center>
-          Tribukit Famille
+          {t({ fr: 'Tribukit Famille', es: 'Tribukit Familia' })}
         </T>
         <T variant="body" center>
           {p.premium
             ? p.testMode
-              ? 'Tout est débloqué sur ce téléphone (mode test).'
-              : 'Merci ! Tout est débloqué pour votre tribu.'
-            : `Tous les outils, pour toujours, en un seul achat de ${DISPLAY_PRICE}.`}
+              ? t({
+                  fr: 'Tout est débloqué sur ce téléphone (mode test).',
+                  es: 'Todo está desbloqueado en este teléfono (modo de prueba).',
+                })
+              : t({ fr: 'Merci ! Tout est débloqué pour votre tribu.', es: '¡Gracias! Todo está desbloqueado para tu tribu.' })
+            : t({
+                fr: `Tous les outils, pour toujours, en un seul achat de ${DISPLAY_PRICE}.`,
+                es: `Todas las herramientas, para siempre, con una sola compra de ${DISPLAY_PRICE}.`,
+              })}
         </T>
       </View>
 
       <Card style={{ gap: space.md }}>
         {PERKS.map((perk) => (
-          <Row key={perk.title} gap={12} style={{ alignItems: 'flex-start' }}>
+          <Row key={perk.icon} gap={12} style={{ alignItems: 'flex-start' }}>
             <View style={styles.perkIcon}>
               <Ionicons name={perk.icon} size={18} color={colors.primaryText} />
             </View>
             <View style={{ flex: 1, gap: 2 }}>
-              <T variant="h3">{perk.title}</T>
-              <T variant="caption">{perk.desc}</T>
+              <T variant="h3">{t(perk.title)}</T>
+              <T variant="caption">{t(perk.desc)}</T>
             </View>
             {p.premium && <Ionicons name="checkmark-circle" size={22} color={colors.success} />}
           </Row>
@@ -79,15 +118,17 @@ export default function Premium() {
       </Card>
 
       <T variant="caption" center>
-        Toujours gratuits : l’agenda et ses rappels, le sablier, les dés, le petit bac, Devine qui, deux routines, deux tableaux de
-        gommettes, la veilleuse avec deux berceuses, et la sauvegarde.
+        {t({
+          fr: 'Toujours gratuits : l’agenda et ses rappels, le sablier, les dés, le petit bac, Devine qui, deux routines, deux tableaux de gommettes, la veilleuse avec deux berceuses, et la sauvegarde.',
+          es: 'Siempre gratis: la agenda y sus recordatorios, el reloj de arena, los dados, el Stop, Adivina, dos rutinas, dos tablas de pegatinas, la luz quitamiedos con dos nanas y la copia de seguridad.',
+        })}
       </T>
 
       {!p.premium && (
         <Row gap={8} style={{ justifyContent: 'center' }}>
           {busy === 'restore' && <ActivityIndicator color={colors.primary} />}
           <Button
-            title="Restaurer un achat"
+            title={t({ fr: 'Restaurer un achat', es: 'Restaurar una compra' })}
             variant="ghost"
             size="sm"
             disabled={!BILLING_READY || busy !== null}
@@ -96,7 +137,12 @@ export default function Premium() {
         </Row>
       )}
       {p.premium && p.testMode && (
-        <Button title="Revenir à la version gratuite (test)" variant="ghost" size="sm" onPress={p.lockForTesting} />
+        <Button
+          title={t({ fr: 'Revenir à la version gratuite (test)', es: 'Volver a la versión gratuita (prueba)' })}
+          variant="ghost"
+          size="sm"
+          onPress={p.lockForTesting}
+        />
       )}
     </Screen>
   );

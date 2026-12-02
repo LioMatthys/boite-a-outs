@@ -1,6 +1,8 @@
 import { describe, expect, jest, test } from '@jest/globals';
 import {
+  FEATURE_PITCH,
   FREE_LIMITS,
+  PERKS,
   PREMIUM_GAMES,
   canAddRoutine,
   isBoardLocked,
@@ -44,4 +46,26 @@ test('Tribukit Famille débloque tout', () => {
   expect(isBoardLocked(99, true)).toBe(false);
   expect(isSongLocked(99, true)).toBe(false);
   expect(isWakeLocked(true)).toBe(false);
+});
+
+describe('textes de l’offre, en français et en espagnol', () => {
+  test('chaque avantage et chaque accroche existe dans les deux langues', () => {
+    expect(PERKS.length).toBeGreaterThanOrEqual(3);
+    for (const perk of PERKS) {
+      for (const text of [perk.title, perk.desc]) {
+        expect(text.fr.trim()).not.toBe('');
+        expect(text.es.trim()).not.toBe('');
+      }
+    }
+    for (const pitch of Object.values(FEATURE_PITCH)) {
+      expect(pitch.fr).toContain('Tribukit Famille');
+      expect(pitch.es).toContain('Tribukit Familia');
+    }
+  });
+  test('les accroches citent les vraies limites dans les deux langues', () => {
+    for (const lang of ['fr', 'es'] as const) {
+      expect(FEATURE_PITCH.routines[lang]).toContain(String(FREE_LIMITS.routines));
+      expect(FEATURE_PITCH.boards[lang]).toContain(String(FREE_LIMITS.boards));
+    }
+  });
 });

@@ -1,4 +1,5 @@
 import { View } from 'react-native';
+import { useT } from '@/i18n';
 import { colors } from '@/theme';
 
 const PIPS: Record<number, [number, number][]> = {
@@ -11,6 +12,7 @@ const PIPS: Record<number, [number, number][]> = {
 };
 
 export function Die({ value, size = 80, pip = colors.text }: { value: number; size?: number; pip?: string }) {
+  const t = useT();
   const inset = size * 0.1;
   const cell = (size - inset * 2) / 3;
   const dot = size * 0.17;
@@ -18,7 +20,7 @@ export function Die({ value, size = 80, pip = colors.text }: { value: number; si
     <View
       accessible
       accessibilityRole="image"
-      accessibilityLabel={`Dé : ${value}`}
+      accessibilityLabel={t({ fr: `Dé : ${value}`, es: `Dado: ${value}` })}
       style={{
         width: size,
         height: size,

@@ -9,10 +9,10 @@
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "life.overture.tribukit"
+      "bundleIdentifier": "com.tribukit.app"
     },
     "android": {
-      "package": "life.overture.tribukit",
+      "package": "com.tribukit.app",
       "adaptiveIcon": {
         "backgroundColor": "#FFF3E6",
         "foregroundImage": "./assets/android-icon-foreground.png",

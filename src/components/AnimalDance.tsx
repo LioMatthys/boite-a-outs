@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Animated, Easing, Modal, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { dancersFor } from '@/data/gommettes';
+import { useT } from '@/i18n';
 import { useStoredState } from '@/storage/useStoredState';
 import { colors, fonts, radius } from '@/theme';
 import { Confetti } from './Confetti';
@@ -156,6 +157,7 @@ export function AnimalDance({
   reward?: string;
   onClose: () => void;
 }) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const [musicOff, setMusicOff, prefLoaded] = useStoredState('gommettes.musicOff', false);
@@ -208,10 +210,16 @@ export function AnimalDance({
 
   const caption =
     series <= 1
-      ? 'Un premier danseur fête ça avec toi !'
+      ? t({ fr: 'Un premier danseur fête ça avec toi !', es: '¡Un primer bailarín lo celebra contigo!' })
       : animals.length < series
-        ? `${series} tableaux remplis : toute la troupe danse !`
-        : `${series} tableaux remplis : un nouveau danseur rejoint la fête !`;
+        ? t({
+            fr: `${series} tableaux remplis : toute la troupe danse !`,
+            es: `${series} tablas completas: ¡baila toda la pandilla!`,
+          })
+        : t({
+            fr: `${series} tableaux remplis : un nouveau danseur rejoint la fête !`,
+            es: `${series} tablas completas: ¡un nuevo bailarín se une a la fiesta!`,
+          });
 
   return (
     <Modal
@@ -248,7 +256,11 @@ export function AnimalDance({
           <Pressable
             onPress={() => setMusicOff(!musicOff)}
             accessibilityRole="button"
-            accessibilityLabel={musicOff ? 'Remettre la musique' : 'Couper la musique'}
+            accessibilityLabel={
+              musicOff
+                ? t({ fr: 'Remettre la musique', es: 'Poner la música' })
+                : t({ fr: 'Couper la musique', es: 'Quitar la música' })
+            }
             hitSlop={10}
             style={({ pressed }) => [styles.round, { opacity: pressed ? 0.7 : 1 }]}
           >
@@ -258,9 +270,11 @@ export function AnimalDance({
 
         <View style={styles.head}>
           <Text style={styles.title} numberOfLines={2} adjustsFontSizeToFit>
-            {name ? `Bravo ${name} !` : 'Bravo !'}
+            {name ? t({ fr: `Bravo ${name} !`, es: `¡Bravo, ${name}!` }) : t({ fr: 'Bravo !', es: '¡Bravo!' })}
           </Text>
-          <Text style={styles.sub}>{goal} gommettes : c’est gagné !</Text>
+          <Text style={styles.sub}>
+            {t({ fr: `${goal} gommettes : c’est gagné !`, es: `${goal} pegatinas: ¡lo has conseguido!` })}
+          </Text>
           {reward ? (
             <View style={styles.reward}>
               <Ionicons name="gift" size={18} color={colors.primaryText} />
@@ -286,7 +300,7 @@ export function AnimalDance({
           accessibilityRole="button"
           style={({ pressed }) => [styles.close, { transform: [{ scale: pressed ? 0.97 : 1 }] }]}
         >
-          <Text style={styles.closeText}>Super !</Text>
+          <Text style={styles.closeText}>{t({ fr: 'Super !', es: '¡Genial!' })}</Text>
         </Pressable>
 
         {bursts.map((id) => (

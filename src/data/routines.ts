@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import type { PictoName } from '@/components/Picto';
 import type { IconName } from '@/components/ui';
+import { L, Lang, LANGS, useLang } from '@/i18n';
 import { useStoredState } from '@/storage/useStoredState';
 import type { GradientName } from '@/theme';
 import { upsert } from './agenda';
@@ -19,35 +20,74 @@ export const STEP_ICONS: PictoName[] = [
 export const ROUTINE_ICONS: IconName[] = ['sunny', 'moon', 'school', 'water', 'book', 'star', 'football', 'home'];
 export const ROUTINE_GRADIENTS: GradientName[] = ['sablier', 'routines', 'gommettes', 'veilleuse', 'histoires', 'des'];
 
-const DEFAULT_ROUTINES: Routine[] = [
+type DefaultStep = Omit<RoutineStep, 'label'> & { label: L };
+type DefaultRoutine = Omit<Routine, 'title' | 'steps'> & { title: L; steps: DefaultStep[] };
+
+/** Routines de départ, dans chaque langue. */
+const DEFAULT_ROUTINE_TEXTS: DefaultRoutine[] = [
   {
     id: 'matin',
-    title: 'Le matin',
+    title: { fr: 'Le matin', es: 'La mañana' },
     icon: 'sunny',
     gradient: 'sablier',
     steps: [
-      { id: 'm1', label: 'S’habiller', icon: 'shirt', minutes: 5 },
-      { id: 'm2', label: 'Petit-déjeuner', icon: 'cafe', minutes: 15 },
-      { id: 'm3', label: 'Se brosser les dents', icon: 'tk-brosse-a-dents', minutes: 2 },
-      { id: 'm4', label: 'Chaussures et manteau', icon: 'tk-bottes-manteau', minutes: 3 },
-      { id: 'm5', label: 'Prendre son cartable', icon: 'tk-cartable', minutes: 0 },
+      { id: 'm1', label: { fr: 'S’habiller', es: 'Vestirse' }, icon: 'shirt', minutes: 5 },
+      { id: 'm2', label: { fr: 'Petit-déjeuner', es: 'Desayunar' }, icon: 'cafe', minutes: 15 },
+      { id: 'm3', label: { fr: 'Se brosser les dents', es: 'Lavarse los dientes' }, icon: 'tk-brosse-a-dents', minutes: 2 },
+      { id: 'm4', label: { fr: 'Chaussures et manteau', es: 'Zapatos y abrigo' }, icon: 'tk-bottes-manteau', minutes: 3 },
+      { id: 'm5', label: { fr: 'Prendre son cartable', es: 'Coger la mochila' }, icon: 'tk-cartable', minutes: 0 },
     ],
   },
   {
     id: 'soir',
-    title: 'Le soir',
+    // « Le soir » : la routine du coucher, donc « La noche » plutôt que « La tarde »
+    title: { fr: 'Le soir', es: 'La noche' },
     icon: 'moon',
     gradient: 'veilleuse',
     steps: [
-      { id: 's1', label: 'Ranger ses jouets', icon: 'cube', minutes: 5 },
-      { id: 's2', label: 'Bain ou douche', icon: 'water', minutes: 10 },
-      { id: 's3', label: 'Mettre son pyjama', icon: 'shirt', minutes: 3 },
-      { id: 's4', label: 'Se brosser les dents', icon: 'tk-brosse-a-dents', minutes: 2 },
-      { id: 's5', label: 'Une histoire', icon: 'book', minutes: 10 },
-      { id: 's6', label: 'Au lit !', icon: 'bed', minutes: 0 },
+      { id: 's1', label: { fr: 'Ranger ses jouets', es: 'Recoger los juguetes' }, icon: 'cube', minutes: 5 },
+      { id: 's2', label: { fr: 'Bain ou douche', es: 'Baño o ducha' }, icon: 'water', minutes: 10 },
+      { id: 's3', label: { fr: 'Mettre son pyjama', es: 'Ponerse el pijama' }, icon: 'shirt', minutes: 3 },
+      { id: 's4', label: { fr: 'Se brosser les dents', es: 'Lavarse los dientes' }, icon: 'tk-brosse-a-dents', minutes: 2 },
+      { id: 's5', label: { fr: 'Une histoire', es: 'Un cuento' }, icon: 'book', minutes: 10 },
+      { id: 's6', label: { fr: 'Au lit !', es: '¡A la cama!' }, icon: 'bed', minutes: 0 },
     ],
   },
 ];
+
+/** Les routines de départ, écrites dans une langue (même format que les routines enregistrées). */
+export function defaultRoutines(lang: Lang): Routine[] {
+  return DEFAULT_ROUTINE_TEXTS.map((r) => ({
+    ...r,
+    title: r.title[lang],
+    steps: r.steps.map((s) => ({ ...s, label: s.label[lang] })),
+  }));
+}
+
+// valeur de départ enregistrée : en français, comme sur les téléphones existants (l'affichage suit la langue)
+const DEFAULT_ROUTINES = defaultRoutines('fr');
+
+/** Texte d'origine (dans une langue ou l'autre) → sa version dans `lang` ; sinon `undefined` (texte de l'utilisateur). */
+const translated = (text: unknown, def: L | undefined, lang: Lang) =>
+  def && LANGS.some((l) => def[l] === text) && def[lang] !== text ? def[lang] : undefined;
+
+/**
+ * Affiche une routine de départ dans la langue de l'appli : un titre ou une étape garde la version de la langue
+ * courante tant que son texte est encore celui d'origine (reconnu par son id et son texte, en français ou en espagnol).
+ * Dès que l'utilisateur l'a modifié, c'est son texte qui s'affiche. Rien n'est réécrit dans le stockage.
+ */
+export function localizeRoutine(r: Routine, lang: Lang): Routine {
+  const def = DEFAULT_ROUTINE_TEXTS.find((d) => d.id === r?.id);
+  if (!def) return r;
+  const title = translated(r.title, def.title, lang);
+  const steps = Array.isArray(r.steps)
+    ? r.steps.map((s) => {
+        const label = translated(s?.label, def.steps.find((d) => d.id === s?.id)?.label, lang);
+        return label === undefined ? s : { ...s, label };
+      })
+    : r.steps;
+  return { ...r, title: title ?? r.title, steps };
+}
 
 export function totalMinutes(r: Routine) {
   return r.steps.reduce((n, s) => n + s.minutes, 0);
@@ -69,8 +109,13 @@ const upgrade = (list: Routine[]) =>
   list.map((r) => (Array.isArray(r?.steps) ? { ...r, steps: r.steps.map(upgradeStepIcon) } : r));
 
 export function useRoutines() {
+  const lang = useLang();
   const [raw, setRoutines, loaded] = useStoredState<Routine[]>('routines.list', DEFAULT_ROUTINES);
-  const routines = useMemo(() => upgrade(Array.isArray(raw) ? raw : DEFAULT_ROUTINES), [raw]);
+  // routines de départ non modifiées : affichées (et proposées à la modification) dans la langue de l'appli
+  const routines = useMemo(
+    () => upgrade(Array.isArray(raw) ? raw : DEFAULT_ROUTINES).map((r) => localizeRoutine(r, lang)),
+    [raw, lang],
+  );
   const safe = (list: Routine[]) => (Array.isArray(list) ? list : DEFAULT_ROUTINES);
   return {
     routines,

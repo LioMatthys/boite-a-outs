@@ -9,29 +9,33 @@ import { Picto, PictoName } from '@/components/Picto';
 import { Button, Gradient, IconButton, Row, Screen, Stepper, T, formatTime } from '@/components/ui';
 import { useCountdown } from '@/hooks/useCountdown';
 import { useSfx } from '@/hooks/useSfx';
+import { L, tr, useT } from '@/i18n';
 import { useStoredState } from '@/storage/useStoredState';
 import { colors, fonts, radius, shadow, space } from '@/theme';
 
-const PRESETS: { sec: number; label: string; icon: PictoName }[] = [
-  { sec: 60, label: 'Rapide', icon: 'flash' },
-  { sec: 120, label: 'Brossage', icon: 'tk-brosse-a-dents' },
-  { sec: 180, label: 'Au calme', icon: 'leaf' },
-  { sec: 300, label: 'Rangement', icon: 'cube' },
-  { sec: 900, label: 'Devoirs', icon: 'book' },
-  { sec: 1200, label: 'Écran', icon: 'tv' },
+const PRESETS: { sec: number; label: L; icon: PictoName }[] = [
+  { sec: 60, label: { fr: 'Rapide', es: 'Rápido' }, icon: 'flash' },
+  { sec: 120, label: { fr: 'Brossage', es: 'Dientes' }, icon: 'tk-brosse-a-dents' },
+  { sec: 180, label: { fr: 'Au calme', es: 'Calma' }, icon: 'leaf' },
+  { sec: 300, label: { fr: 'Rangement', es: 'Recoger' }, icon: 'cube' },
+  { sec: 900, label: { fr: 'Devoirs', es: 'Deberes' }, icon: 'book' },
+  { sec: 1200, label: { fr: 'Écran', es: 'Pantalla' }, icon: 'tv' },
 ];
 
 /** Couleurs du sable, avec leur nom pour les lecteurs d'écran. */
-const SANDS: { color: string; name: string }[] = [
-  { color: '#FFB65C', name: 'orange' },
-  { color: '#FF7A6B', name: 'corail' },
-  { color: '#FF6A88', name: 'rose' },
-  { color: '#B57CF0', name: 'violet' },
-  { color: '#4FB3E8', name: 'bleu' },
-  { color: '#2FBF9B', name: 'vert' },
+const SANDS: { color: string; name: L }[] = [
+  { color: '#FFB65C', name: { fr: 'orange', es: 'naranja' } },
+  { color: '#FF7A6B', name: { fr: 'corail', es: 'coral' } },
+  { color: '#FF6A88', name: { fr: 'rose', es: 'rosa' } },
+  { color: '#B57CF0', name: { fr: 'violet', es: 'morada' } },
+  { color: '#4FB3E8', name: { fr: 'bleu', es: 'azul' } },
+  { color: '#2FBF9B', name: { fr: 'vert', es: 'verde' } },
 ];
 
-/** Notification de fin, datée sur la même échéance que le compte à rebours (pas « durée après l'autorisation »). */
+/**
+ * Notification de fin, datée sur la même échéance que le compte à rebours (pas « durée après l'autorisation »).
+ * Elle est écrite dans la langue affichée au moment où on la programme.
+ */
 async function scheduleEnd(endAt: number) {
   try {
     const perm = await Notifications.getPermissionsAsync();
@@ -42,7 +46,11 @@ async function scheduleEnd(endAt: number) {
     // déjà (presque) fini pendant la demande d'autorisation : l'app sonne elle-même
     if (endAt - Date.now() < 1000) return null;
     return await Notifications.scheduleNotificationAsync({
-      content: { title: '⏳ Le sablier est fini !', body: 'Le temps est écoulé.', sound: 'default' },
+      content: {
+        title: tr({ fr: '⏳ Le sablier est fini !', es: '⏳ ¡El reloj de arena ha terminado!' }),
+        body: tr({ fr: 'Le temps est écoulé.', es: 'Se acabó el tiempo.' }),
+        sound: 'default',
+      },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: endAt, channelId: 'sablier' },
     });
   } catch {
@@ -80,6 +88,7 @@ export default function Sablier() {
   const flip = useState(() => new Animated.Value(1))[0];
   const [customMin, setCustomMin] = useState(5);
   const [stageH, setStageH] = useState(0);
+  const t = useT();
 
   const cancelNotif = () => {
     const n = notif.current;
@@ -196,10 +205,10 @@ export default function Sablier() {
               <Text
                 style={[styles.time, { fontSize: timeSize, lineHeight: Math.round(timeSize * 1.2) }, done && { color: colors.success }]}
               >
-                {done ? 'Terminé !' : formatTime(timer.remainingSec)}
+                {done ? t({ fr: 'Terminé !', es: '¡Terminado!' }) : formatTime(timer.remainingSec)}
               </Text>
               <T variant="label" color={colors.textSoft} numberOfLines={1}>
-                {current ? `${current.label} · ${durationLabel(duration)}` : durationLabel(duration)}
+                {current ? `${t(current.label)} · ${durationLabel(duration)}` : durationLabel(duration)}
               </T>
             </>
           )}
@@ -208,10 +217,23 @@ export default function Sablier() {
 
       <Row>
         {running ? (
-          <Button title="Pause" icon="pause" size="lg" variant="secondary" onPress={pause} style={{ flex: 1 }} />
+          <Button
+            title={t({ fr: 'Pause', es: 'Pausa' })}
+            icon="pause"
+            size="lg"
+            variant="secondary"
+            onPress={pause}
+            style={{ flex: 1 }}
+          />
         ) : (
           <Button
-            title={timer.status === 'paused' ? 'Reprendre' : done ? 'Recommencer' : 'Démarrer'}
+            title={
+              timer.status === 'paused'
+                ? t({ fr: 'Reprendre', es: 'Seguir' })
+                : done
+                  ? t({ fr: 'Recommencer', es: 'Otra vez' })
+                  : t({ fr: 'Démarrer', es: 'Empezar' })
+            }
             icon="play"
             size="lg"
             gradient="sablier"
@@ -219,12 +241,12 @@ export default function Sablier() {
             style={{ flex: 1 }}
           />
         )}
-        <IconButton icon="refresh" size={58} onPress={reset} accessibilityLabel="Réinitialiser" />
+        <IconButton icon="refresh" size={58} onPress={reset} accessibilityLabel={t({ fr: 'Réinitialiser', es: 'Reiniciar' })} />
       </Row>
 
       {/* durées toutes prêtes : une rangée de tags qui défile de gauche à droite */}
       <View style={{ gap: space.xs }}>
-        <T variant="overline">Pour quoi faire ?</T>
+        <T variant="overline">{t({ fr: 'Pour quoi faire ?', es: '¿Para qué?' })}</T>
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -236,7 +258,7 @@ export default function Sablier() {
             const inner = (
               <>
                 <Picto name={p.icon} size={18} color={on ? colors.white : colors.primaryText} />
-                <Text style={[styles.tagLabel, on && { color: colors.white }]}>{p.label}</Text>
+                <Text style={[styles.tagLabel, on && { color: colors.white }]}>{t(p.label)}</Text>
                 <Text style={[styles.tagSub, on && { color: 'rgba(255,255,255,0.9)' }]}>{durationLabel(p.sec)}</Text>
               </>
             );
@@ -245,7 +267,7 @@ export default function Sablier() {
                 key={p.sec}
                 onPress={() => pick(p.sec)}
                 accessibilityRole="button"
-                accessibilityLabel={`${p.label}, ${durationLabel(p.sec)}`}
+                accessibilityLabel={`${t(p.label)}, ${durationLabel(p.sec)}`}
                 accessibilityState={{ selected: on }}
                 style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.95 : 1 }] })}
               >
@@ -264,20 +286,28 @@ export default function Sablier() {
 
       <View style={[styles.custom, shadow.card]}>
         <T variant="label" style={{ flex: 1 }} numberOfLines={1}>
-          Autre durée
+          {t({ fr: 'Autre durée', es: 'Otra duración' })}
         </T>
-        <Stepper value={customMin} onChange={setCustomMin} min={1} max={120} format={(v) => `${v} min`} label="la durée" size={34} />
+        <Stepper
+          value={customMin}
+          onChange={setCustomMin}
+          min={1}
+          max={120}
+          format={(v) => `${v} min`}
+          label={t({ fr: 'la durée', es: 'la duración' })}
+          size={34}
+        />
         <Button title="OK" variant="soft" size="sm" onPress={() => pick(customMin * 60)} />
       </View>
 
       <Row between>
-        <T variant="overline">Sable</T>
+        <T variant="overline">{t({ fr: 'Sable', es: 'Arena' })}</T>
         <Row gap={10}>
           {SANDS.map(({ color: c, name }) => (
             <Pressable
               key={c}
               accessibilityRole="button"
-              accessibilityLabel={`Sable ${name}`}
+              accessibilityLabel={t({ fr: `Sable ${name.fr}`, es: `Arena ${name.es}` })}
               accessibilityState={{ selected: sand === c }}
               hitSlop={4}
               onPress={() => setSand(c)}

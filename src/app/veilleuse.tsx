@@ -12,19 +12,21 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Starfield } from '@/components/Starfield';
 import { Gradient, IconName, formatTime } from '@/components/ui';
 import { SONGS } from '@/data/sounds';
+import { L, Lang, tr, useLang, useT } from '@/i18n';
 import { FEATURE_PITCH, FREE_LIMITS, isSongLocked } from '@/premium/features';
 import { openPremium } from '@/premium/PremiumGate';
 import { usePremium } from '@/premium/usePremium';
 import { useStoredState } from '@/storage/useStoredState';
 import { fonts, gradients } from '@/theme';
 
-const LIGHTS = [
-  { color: '#FFB36B', name: 'orange' },
-  { color: '#FFD27A', name: 'jaune' },
-  { color: '#FF8FA8', name: 'rose' },
-  { color: '#D9A3F5', name: 'lilas' },
-  { color: '#8EC9F5', name: 'bleue' },
-  { color: '#9EE0C0', name: 'verte' },
+/** Couleurs de la lumière, avec leur nom pour les lecteurs d'écran (accordé avec « lumière » / « luz »). */
+const LIGHTS: { color: string; name: L }[] = [
+  { color: '#FFB36B', name: { fr: 'orange', es: 'naranja' } },
+  { color: '#FFD27A', name: { fr: 'jaune', es: 'amarilla' } },
+  { color: '#FF8FA8', name: { fr: 'rose', es: 'rosa' } },
+  { color: '#D9A3F5', name: { fr: 'lilas', es: 'lila' } },
+  { color: '#8EC9F5', name: { fr: 'bleue', es: 'azul' } },
+  { color: '#9EE0C0', name: { fr: 'verte', es: 'verde' } },
 ];
 const TIMERS = [0, 15, 30, 45, 60, 90];
 const FADE_SEC = 45;
@@ -40,9 +42,17 @@ const NIGHT = {
   ink: '#2A1A47',
 };
 
-/** Heure (minutes depuis minuit) → « 7 h 00 ». */
-export function formatClock(min: number) {
-  return `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')}`;
+/** Heure (minutes depuis minuit) → « 7 h 00 » en français, « 7:00 » en espagnol. */
+export function formatClock(min: number, lang: Lang) {
+  const h = Math.floor(min / 60);
+  const m = String(min % 60).padStart(2, '0');
+  return lang === 'es' ? `${h}:${m}` : `${h} h ${m}`;
+}
+/** « à 7 h 00 » / « a las 7:00 » (« a la 1:00 » en espagnol). */
+function atClock(min: number, lang: Lang) {
+  const clock = formatClock(min, lang);
+  if (lang === 'fr') return `à ${clock}`;
+  return Math.floor(min / 60) === 1 ? `a la ${clock}` : `a las ${clock}`;
 }
 /** Prochain réveil à `min` (minutes depuis minuit) après l'instant `from`. */
 export function nextWake(from: number, min: number) {
@@ -51,6 +61,10 @@ export function nextWake(from: number, min: number) {
   return at(0) > from ? at(0) : at(1);
 }
 const DEFAULT_WAKE = 7 * 60;
+const WAKE_HINT: L = {
+  fr: 'À l’heure choisie, l’écran passe au vert : votre enfant sait qu’il peut se lever.',
+  es: 'A la hora elegida, la pantalla se pone verde: tu peque sabe que ya puede levantarse.',
+};
 
 // Dans Expo Go, le service Android des contrôles d'écran de verrouillage n'existe pas
 // (le config plugin expo-audio n'y est pas appliqué) : on ne l'active que dans un vrai build.
@@ -63,10 +77,12 @@ function applyLoop(p: AudioPlaylist, repeatOne: boolean) {
 function applyVolume(p: AudioPlaylist, v: number) {
   p.volume = Math.max(0, Math.min(1, v));
 }
+/** « Artiste » affiché sur l'écran de verrouillage. */
+const lockScreenArtist = () => tr({ fr: 'Veilleuse', es: 'Luz quitamiedos' });
 function setLockScreen(p: AudioPlaylist, active: boolean, title?: string) {
   if (!LOCK_SCREEN_AVAILABLE) return;
   try {
-    if (active) p.setActiveForLockScreen(true, { title, artist: 'Veilleuse' });
+    if (active) p.setActiveForLockScreen(true, { title, artist: lockScreenArtist() });
     else p.clearLockScreenControls();
   } catch {
     // service indisponible : la lecture continue au premier plan
@@ -75,7 +91,7 @@ function setLockScreen(p: AudioPlaylist, active: boolean, title?: string) {
 function updateLockScreen(p: AudioPlaylist, title: string) {
   if (!LOCK_SCREEN_AVAILABLE) return;
   try {
-    p.updateLockScreenMetadata({ title, artist: 'Veilleuse' });
+    p.updateLockScreenMetadata({ title, artist: lockScreenArtist() });
   } catch {
     // ignoré
   }
@@ -90,6 +106,8 @@ export default function VeilleuseScreen() {
 
 function Veilleuse({ premium }: { premium: boolean }) {
   useKeepAwake();
+  const t = useT();
+  const lang = useLang();
   const songCount = premium ? SONGS.length : FREE_LIMITS.songs;
   const [songId, setSongId, songLoaded] = useStoredState('veilleuse.sound', SONGS[0].id);
   const [repeatOne, setRepeatOne] = useStoredState('veilleuse.repeatOne', false);
@@ -130,6 +148,7 @@ function Veilleuse({ premium }: { premium: boolean }) {
   const playing = status.playing;
   const index = Math.min(Math.max(status.currentIndex ?? 0, 0), songCount - 1);
   const current = SONGS[index];
+  const currentLabel = t(current.label);
 
   // mode audio de la veilleuse (lecture en arrière-plan, sans mélange), rétabli en sortant
   // pour que les petits sons des jeux ne coupent pas la musique de la famille
@@ -157,8 +176,8 @@ function Veilleuse({ premium }: { premium: boolean }) {
   }, [playlist, volume, fade]);
   // le titre affiché sur l'écran de verrouillage suit le morceau en cours
   useEffect(() => {
-    if (playing) updateLockScreen(playlist, current.label);
-  }, [playlist, playing, current.label]);
+    if (playing) updateLockScreen(playlist, currentLabel);
+  }, [playlist, playing, currentLabel]);
 
   // luminosité de l'écran : basse pendant la veilleuse, restaurée en sortant
   useEffect(() => {
@@ -204,7 +223,7 @@ function Veilleuse({ premium }: { premium: boolean }) {
     const j = ((i % n) + n) % n;
     setSongId(SONGS[j].id);
     playlist.skipTo(j);
-    if (!playing) play(SONGS[j].label);
+    if (!playing) play(t(SONGS[j].label));
   };
 
   // Minuterie d'extinction avec fondu. Écran verrouillé, Android suspend les minuteries JS
@@ -239,17 +258,19 @@ function Veilleuse({ premium }: { premium: boolean }) {
 
   const leftSec = endAt ? Math.max(0, (endAt - now) / 1000) : 0;
   const statusLine = playing
-    ? `${repeatOne ? 'En boucle' : 'Enchaînement'}${endAt ? ` · arrêt dans ${formatTime(leftSec)}` : ''}`
+    ? `${repeatOne ? t({ fr: 'En boucle', es: 'En bucle' }) : t({ fr: 'Enchaînement', es: 'Una tras otra' })}${
+        endAt ? t({ fr: ` · arrêt dans ${formatTime(leftSec)}`, es: ` · se apaga en ${formatTime(leftSec)}` }) : ''
+      }`
     : timerMin > 0
-      ? `Arrêt automatique après ${timerMin} min`
-      : 'Prêt';
+      ? t({ fr: `Arrêt automatique après ${timerMin} min`, es: `Se apaga sola a los ${timerMin} min` })
+      : t({ fr: 'Prêt', es: 'Preparada' });
 
   return (
     <View style={{ flex: 1 }}>
       <Gradient name="night" style={StyleSheet.absoluteFill} />
       <StatusBar style="light" hidden={!controls} />
       {morning ? (
-        <MorningLight time={formatClock(wake ?? DEFAULT_WAKE)} />
+        <MorningLight time={formatClock(wake ?? DEFAULT_WAKE, lang)} />
       ) : (
         <Starfield color={light} glow={glow * (endAt ? Math.max(0.15, fade) : 1)} />
       )}
@@ -258,9 +279,9 @@ function Veilleuse({ premium }: { premium: boolean }) {
       {!controls && !morning && (
         <SafeAreaView style={styles.hiddenHint} pointerEvents="none">
           <Text style={{ fontFamily: fonts.semibold, color: NIGHT.faint, fontSize: 13 }}>
-            {[endAt ? `🌙 ${formatTime(leftSec)}` : null, wake != null ? `☀️ ${formatClock(wake)}` : null]
+            {[endAt ? `🌙 ${formatTime(leftSec)}` : null, wake != null ? `☀️ ${formatClock(wake, lang)}` : null]
               .filter(Boolean)
-              .join('   ') || 'Touchez pour afficher les réglages'}
+              .join('   ') || t({ fr: 'Touchez pour afficher les réglages', es: 'Toca para ver los ajustes' })}
           </Text>
         </SafeAreaView>
       )}
@@ -273,12 +294,17 @@ function Veilleuse({ premium }: { premium: boolean }) {
               onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
               hitSlop={12}
               style={styles.round}
-              accessibilityLabel="Retour"
+              accessibilityLabel={t({ fr: 'Retour', es: 'Atrás' })}
             >
               <Ionicons name="chevron-back" size={22} color={NIGHT.text} />
             </Pressable>
-            <Text style={styles.topTitle}>Veilleuse</Text>
-            <Pressable onPress={() => setControls(false)} hitSlop={12} style={styles.round} accessibilityLabel="Masquer les réglages">
+            <Text style={styles.topTitle}>{t({ fr: 'Veilleuse', es: 'Luz quitamiedos' })}</Text>
+            <Pressable
+              onPress={() => setControls(false)}
+              hitSlop={12}
+              style={styles.round}
+              accessibilityLabel={t({ fr: 'Masquer les réglages', es: 'Ocultar los ajustes' })}
+            >
               <Ionicons name="eye-off-outline" size={20} color={NIGHT.text} />
             </Pressable>
           </View>
@@ -289,25 +315,35 @@ function Veilleuse({ premium }: { premium: boolean }) {
             <View style={[styles.card, { gap: 16 }]}>
               <View style={{ alignItems: 'center', gap: 2 }}>
                 <Text style={styles.nowTitle} numberOfLines={1}>
-                  {current.label}
+                  {currentLabel}
                 </Text>
                 <Text style={styles.nowSub}>{statusLine}</Text>
               </View>
 
               <View style={styles.controls}>
-                <Pressable onPress={() => choose(index - 1)} hitSlop={8} style={styles.skip} accessibilityLabel="Berceuse précédente">
+                <Pressable
+                  onPress={() => choose(index - 1)}
+                  hitSlop={8}
+                  style={styles.skip}
+                  accessibilityLabel={t({ fr: 'Berceuse précédente', es: 'Nana anterior' })}
+                >
                   <Ionicons name="play-skip-back" size={20} color={NIGHT.text} />
                 </Pressable>
                 <Pressable
-                  onPress={playing ? stop : () => play(current.label)}
-                  accessibilityLabel={playing ? 'Arrêter' : 'Lancer'}
+                  onPress={playing ? stop : () => play(currentLabel)}
+                  accessibilityLabel={playing ? t({ fr: 'Arrêter', es: 'Parar' }) : t({ fr: 'Lancer', es: 'Reproducir' })}
                   style={({ pressed }) => [{ transform: [{ scale: pressed ? 0.94 : 1 }] }, styles.playShadow]}
                 >
                   <Gradient name="veilleuse" style={styles.play}>
                     <Ionicons name={playing ? 'pause' : 'play'} size={32} color="#fff" style={!playing && { marginLeft: 4 }} />
                   </Gradient>
                 </Pressable>
-                <Pressable onPress={() => choose(index + 1)} hitSlop={8} style={styles.skip} accessibilityLabel="Berceuse suivante">
+                <Pressable
+                  onPress={() => choose(index + 1)}
+                  hitSlop={8}
+                  style={styles.skip}
+                  accessibilityLabel={t({ fr: 'Berceuse suivante', es: 'Nana siguiente' })}
+                >
                   <Ionicons name="play-skip-forward" size={20} color={NIGHT.text} />
                 </Pressable>
               </View>
@@ -316,14 +352,14 @@ function Veilleuse({ premium }: { premium: boolean }) {
               <View style={styles.tabs}>
                 {(
                   [
-                    [false, 'Enchaîner', 'play-forward'],
-                    [true, 'Répéter ce morceau', 'repeat'],
+                    [false, t({ fr: 'Enchaîner', es: 'Una tras otra' }), 'play-forward'],
+                    [true, t({ fr: 'Répéter ce morceau', es: 'Repetir esta canción' }), 'repeat'],
                   ] as const
                 ).map(([value, label, icon]) => {
                   const on = repeatOne === value;
                   return (
                     <Pressable
-                      key={label}
+                      key={String(value)}
                       onPress={() => setRepeatOne(value)}
                       accessibilityRole="button"
                       accessibilityState={{ selected: on }}
@@ -338,17 +374,22 @@ function Veilleuse({ premium }: { premium: boolean }) {
             </View>
 
             {/* liste des berceuses */}
-            <Section icon="musical-notes" title="Berceuses">
+            <Section icon="musical-notes" title={t({ fr: 'Berceuses', es: 'Nanas' })}>
               <View style={{ gap: 6 }}>
                 {SONGS.map((s, i) => {
                   const on = i === index;
                   const locked = isSongLocked(i, premium);
+                  const label = t(s.label);
                   return (
                     <Pressable
                       key={s.id}
                       onPress={() => (locked ? openPremium() : choose(i))}
                       accessibilityRole="button"
-                      accessibilityLabel={locked ? `${s.label}, réservé à Tribukit Famille` : s.label}
+                      accessibilityLabel={
+                        locked
+                          ? t({ fr: `${label}, réservé à Tribukit Famille`, es: `${label}, solo con Tribukit Familia` })
+                          : label
+                      }
                       accessibilityState={{ selected: on }}
                       style={({ pressed }) => [styles.song, on && styles.songOn, { opacity: pressed ? 0.8 : locked ? 0.6 : 1 }]}
                     >
@@ -356,7 +397,7 @@ function Veilleuse({ premium }: { premium: boolean }) {
                         <Ionicons name={s.icon} size={16} color={on ? NIGHT.ink : NIGHT.accent} />
                       </View>
                       <Text style={[styles.songText, on && { color: NIGHT.ink }]} numberOfLines={1}>
-                        {s.label}
+                        {label}
                       </Text>
                       {locked && <Ionicons name="lock-closed" size={16} color={NIGHT.faint} />}
                       {on && playing && <Ionicons name={repeatOne ? 'repeat' : 'volume-medium'} size={18} color={NIGHT.ink} />}
@@ -366,11 +407,11 @@ function Veilleuse({ premium }: { premium: boolean }) {
               </View>
             </Section>
 
-            <Section icon="volume-medium" title="Volume">
-              <Steps value={volume} onChange={setVolume} label="Volume" />
+            <Section icon="volume-medium" title={t({ fr: 'Volume', es: 'Volumen' })}>
+              <Steps value={volume} onChange={setVolume} label={t({ fr: 'Volume', es: 'Volumen' })} />
             </Section>
 
-            <Section icon="timer-outline" title="Arrêt automatique">
+            <Section icon="timer-outline" title={t({ fr: 'Arrêt automatique', es: 'Apagado automático' })}>
               <View style={styles.wrap}>
                 {TIMERS.map((m) => (
                   <NightChip
@@ -383,66 +424,83 @@ function Veilleuse({ premium }: { premium: boolean }) {
                       if (playing) setEndAt(m > 0 ? Date.now() + m * 60_000 : null);
                     }}
                   >
-                    {m === 0 ? 'Jamais' : `${m} min`}
+                    {m === 0 ? t({ fr: 'Jamais', es: 'Nunca' }) : `${m} min`}
                   </NightChip>
                 ))}
               </View>
             </Section>
 
-            <Section icon="bulb-outline" title="Lumière">
+            <Section icon="bulb-outline" title={t({ fr: 'Lumière', es: 'Luz' })}>
               <View style={[styles.wrap, { gap: 12 }]}>
                 {LIGHTS.map((l) => (
                   <Pressable
                     key={l.color}
                     onPress={() => setLight(l.color)}
-                    accessibilityLabel={`Lumière ${l.name}`}
+                    accessibilityLabel={t({ fr: `Lumière ${l.name.fr}`, es: `Luz ${l.name.es}` })}
                     accessibilityState={{ selected: light === l.color }}
                     hitSlop={5}
                     style={[styles.swatch, { backgroundColor: l.color }, light === l.color && styles.swatchOn]}
                   />
                 ))}
               </View>
-              <Text style={styles.subLabel}>Intensité</Text>
-              <Steps value={glow} onChange={setGlow} label="Intensité de la lumière" />
+              <Text style={styles.subLabel}>{t({ fr: 'Intensité', es: 'Intensidad' })}</Text>
+              <Steps value={glow} onChange={setGlow} label={t({ fr: 'Intensité de la lumière', es: 'Intensidad de la luz' })} />
             </Section>
 
-            <Section icon="alarm-outline" title="Feu vert du réveil">
+            <Section icon="alarm-outline" title={t({ fr: 'Feu vert du réveil', es: 'Luz verde del despertar' })}>
               {!premium ? (
                 <>
                   <Text style={styles.hint}>
-                    À l’heure choisie, l’écran passe au vert : votre enfant sait qu’il peut se lever. {FEATURE_PITCH.wake}
+                    {t(WAKE_HINT)} {t(FEATURE_PITCH.wake)}
                   </Text>
                   <Pressable onPress={openPremium} accessibilityRole="button" style={[styles.chip, styles.songOn, styles.lockBtn]}>
                     <Ionicons name="lock-closed" size={14} color={NIGHT.ink} />
-                    <Text style={[styles.chipText, { color: NIGHT.ink }]}>Découvrir Tribukit Famille</Text>
+                    <Text style={[styles.chipText, { color: NIGHT.ink }]}>
+                      {t({ fr: 'Découvrir Tribukit Famille', es: 'Descubrir Tribukit Familia' })}
+                    </Text>
                   </Pressable>
                 </>
               ) : (
                 <>
                   <View style={[styles.wrap, { alignItems: 'center' }]}>
                     <NightChip active={wake == null} onPress={() => setWake(null)}>
-                      Non
+                      {t({ fr: 'Non', es: 'No' })}
                     </NightChip>
                     <View style={[styles.wakeBox, wake != null && styles.songOn]}>
-                      <Pressable onPress={() => changeWake(-15)} hitSlop={8} style={styles.wakeBtn} accessibilityLabel="Plus tôt">
+                      <Pressable
+                        onPress={() => changeWake(-15)}
+                        hitSlop={8}
+                        style={styles.wakeBtn}
+                        accessibilityLabel={t({ fr: 'Plus tôt', es: 'Más temprano' })}
+                      >
                         <Ionicons name="remove" size={16} color={wake != null ? NIGHT.ink : NIGHT.text} />
                       </Pressable>
                       <Pressable
                         onPress={() => changeWake(0)}
                         hitSlop={8}
-                        accessibilityLabel={`Réveil à ${formatClock(wake ?? DEFAULT_WAKE)}`}
+                        accessibilityLabel={t({ fr: 'Réveil ', es: 'Despertar ' }) + atClock(wake ?? DEFAULT_WAKE, lang)}
                       >
-                        <Text style={[styles.wakeText, wake != null && { color: NIGHT.ink }]}>{formatClock(wake ?? DEFAULT_WAKE)}</Text>
+                        <Text style={[styles.wakeText, wake != null && { color: NIGHT.ink }]}>
+                          {formatClock(wake ?? DEFAULT_WAKE, lang)}
+                        </Text>
                       </Pressable>
-                      <Pressable onPress={() => changeWake(15)} hitSlop={8} style={styles.wakeBtn} accessibilityLabel="Plus tard">
+                      <Pressable
+                        onPress={() => changeWake(15)}
+                        hitSlop={8}
+                        style={styles.wakeBtn}
+                        accessibilityLabel={t({ fr: 'Plus tard', es: 'Más tarde' })}
+                      >
                         <Ionicons name="add" size={16} color={wake != null ? NIGHT.ink : NIGHT.text} />
                       </Pressable>
                     </View>
                   </View>
                   <Text style={styles.hint}>
                     {wake != null
-                      ? `L’écran passe au vert à ${formatClock(wake)}. Laissez le téléphone branché.`
-                      : 'À l’heure choisie, l’écran passe au vert : votre enfant sait qu’il peut se lever.'}
+                      ? t({
+                          fr: `L’écran passe au vert ${atClock(wake, lang)}. Laissez le téléphone branché.`,
+                          es: `La pantalla se pondrá verde ${atClock(wake, lang)}. Deja el teléfono enchufado.`,
+                        })
+                      : t(WAKE_HINT)}
                   </Text>
                 </>
               )}
@@ -450,7 +508,10 @@ function Veilleuse({ premium }: { premium: boolean }) {
 
             {!LOCK_SCREEN_AVAILABLE && (
               <Text style={styles.hint}>
-                Mode test (Expo Go) : le son peut s’arrêter si l’écran se verrouille. Le build de développement corrige cela.
+                {t({
+                  fr: 'Mode test (Expo Go) : le son peut s’arrêter si l’écran se verrouille. Le build de développement corrige cela.',
+                  es: 'Modo de prueba (Expo Go): el sonido puede pararse si la pantalla se bloquea. La versión de desarrollo lo soluciona.',
+                })}
               </Text>
             )}
 
@@ -460,7 +521,7 @@ function Veilleuse({ premium }: { premium: boolean }) {
               style={({ pressed }) => [styles.hideBtn, { opacity: pressed ? 0.8 : 1 }]}
             >
               <Ionicons name="moon" size={18} color={NIGHT.ink} />
-              <Text style={styles.hideText}>Masquer les réglages</Text>
+              <Text style={styles.hideText}>{t({ fr: 'Masquer les réglages', es: 'Ocultar los ajustes' })}</Text>
             </Pressable>
           </ScrollView>
         </SafeAreaView>
@@ -471,6 +532,7 @@ function Veilleuse({ premium }: { premium: boolean }) {
 
 /** Écran du matin : grand soleil sur fond vert, « tu peux te lever ». */
 function MorningLight({ time }: { time: string }) {
+  const t = useT();
   const pulse = useState(() => new Animated.Value(0))[0];
   useEffect(() => {
     const anim = Animated.loop(
@@ -500,7 +562,7 @@ function MorningLight({ time }: { time: string }) {
             <Ionicons name="sunny" size={110} color="#fff" />
           </Gradient>
         </View>
-        <Text style={styles.morningTitle}>Tu peux te lever !</Text>
+        <Text style={styles.morningTitle}>{t({ fr: 'Tu peux te lever !', es: '¡Ya puedes levantarte!' })}</Text>
         <Text style={styles.morningTime}>{time}</Text>
       </View>
     </View>
@@ -541,6 +603,7 @@ function NightChip({ children, active, onPress }: { children: ReactNode; active:
 
 /** Réglage 0..1 en 5 crans (plus simple qu'un curseur dans le noir). */
 function Steps({ value, onChange, label }: { value: number; onChange: (v: number) => void; label: string }) {
+  const t = useT();
   const levels = [0.2, 0.4, 0.6, 0.8, 1];
   return (
     <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-end' }}>
@@ -551,7 +614,7 @@ function Steps({ value, onChange, label }: { value: number; onChange: (v: number
             key={l}
             onPress={() => onChange(l)}
             hitSlop={6}
-            accessibilityLabel={`${label} ${i + 1} sur ${levels.length}`}
+            accessibilityLabel={t({ fr: `${label} ${i + 1} sur ${levels.length}`, es: `${label} ${i + 1} de ${levels.length}` })}
             accessibilityState={{ selected: Math.abs(value - l) < 0.01 }}
             style={{ flex: 1 }}
           >

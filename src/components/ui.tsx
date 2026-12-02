@@ -2,11 +2,12 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
 import { HeaderHeightContext } from 'expo-router/react-navigation';
-import { ComponentProps, ReactNode, use, useState } from 'react';
+import { ComponentProps, ReactNode, Ref, use, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Pressable,
   ScrollView,
+  ScrollViewInstance,
   StyleProp,
   StyleSheet,
   Switch,
@@ -19,6 +20,7 @@ import {
   ViewStyle,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useT } from '@/i18n';
 import { GradientName, TypeVariant, colors, fonts, gradients, radius, shadow, space, type } from '@/theme';
 import { Picto, PictoName } from './Picto';
 
@@ -67,6 +69,7 @@ export function Screen({
   style,
   contentStyle,
   footer,
+  scrollRef,
 }: {
   children: ReactNode;
   scroll?: boolean;
@@ -74,6 +77,8 @@ export function Screen({
   contentStyle?: StyleProp<ViewStyle>;
   /** zone fixée en bas (bouton principal), hors du défilement */
   footer?: ReactNode;
+  /** pour faire défiler l'écran par le code (ex. jusqu'au tableau qui vient de gagner une gommette) */
+  scrollRef?: Ref<ScrollViewInstance>;
 }) {
   return (
     <SafeAreaView style={[styles.screen, style]} edges={['bottom', 'left', 'right']}>
@@ -81,6 +86,7 @@ export function Screen({
       <KeyboardAvoid>
         {scroll ? (
           <ScrollView
+            ref={scrollRef}
             style={{ flex: 1 }}
             contentContainerStyle={[styles.content, contentStyle]}
             keyboardShouldPersistTaps="handled"
@@ -467,11 +473,12 @@ export function Stepper({
   step?: number;
   format?: (v: number) => string;
   valueStyle?: StyleProp<TextStyle>;
-  /** ce que l'on règle, pour les lecteurs d'écran (« Diminuer les minutes ») */
+  /** ce que l'on règle, déjà traduit, pour les lecteurs d'écran (« Diminuer les minutes ») */
   label?: string;
   /** diamètre des boutons − et + */
   size?: number;
 }) {
+  const t = useT();
   return (
     <Row gap={space.sm}>
       <IconButton
@@ -479,7 +486,9 @@ export function Stepper({
         size={size}
         onPress={() => onChange(Math.max(min, value - step))}
         disabled={value <= min}
-        accessibilityLabel={label ? `Diminuer ${label}` : 'Moins'}
+        accessibilityLabel={
+          label ? t({ fr: `Diminuer ${label}`, es: `Disminuir ${label}` }) : t({ fr: 'Moins', es: 'Menos' })
+        }
       />
       <Text style={[type.h2, { minWidth: 56, textAlign: 'center', fontVariant: ['tabular-nums'] }, valueStyle]}>
         {format(value)}
@@ -489,7 +498,7 @@ export function Stepper({
         size={size}
         onPress={() => onChange(Math.min(max, value + step))}
         disabled={value >= max}
-        accessibilityLabel={label ? `Augmenter ${label}` : 'Plus'}
+        accessibilityLabel={label ? t({ fr: `Augmenter ${label}`, es: `Aumentar ${label}` }) : t({ fr: 'Plus', es: 'Más' })}
       />
     </Row>
   );

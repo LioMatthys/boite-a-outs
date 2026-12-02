@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useT } from '@/i18n';
 import { GradientName, colors, fonts } from '@/theme';
 import { Gradient } from './ui';
 
@@ -16,6 +17,7 @@ export function AppHeader({
   back?: boolean;
 }) {
   const insets = useSafeAreaInsets();
+  const t = useT();
   return (
     <View style={{ backgroundColor: colors.bg }}>
       <Gradient name={gradient} style={[styles.wrap, { paddingTop: insets.top + 10 }]}>
@@ -26,7 +28,7 @@ export function AppHeader({
           {back && (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Retour"
+              accessibilityLabel={t({ fr: 'Retour', es: 'Atrás' })}
               hitSlop={10}
               onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
               style={({ pressed }) => [styles.back, { opacity: pressed ? 0.7 : 1 }]}

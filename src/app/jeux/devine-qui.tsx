@@ -9,10 +9,11 @@ import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-na
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Card, Gradient, IconName, Row, Screen, Section, Segmented, T, formatTime } from '@/components/ui';
 import { drawOrder, markSeen, reshuffle } from '@/data/deck';
-import { GUESS_THEMES } from '@/data/games';
+import { GUESS_THEMES, GuessCard } from '@/data/games';
 import { useConfirmLeave } from '@/hooks/useConfirmLeave';
 import { useCountdown } from '@/hooks/useCountdown';
 import { useSfx } from '@/hooks/useSfx';
+import { L, useT } from '@/i18n';
 import { useStoredState } from '@/storage/useStoredState';
 import { GradientName, colors, fonts, radius, shadow, space } from '@/theme';
 
@@ -20,26 +21,35 @@ type Mode = 'front' | 'mime';
 type Phase = 'setup' | 'countdown' | 'play' | 'result';
 type Answer = { card: string; ok: boolean };
 
-const MODES: { key: Mode; title: string; desc: string; icon: IconName }[] = [
+const MODES: { key: Mode; title: L; desc: L; icon: IconName }[] = [
   {
     key: 'front',
-    title: 'Sur le front',
-    desc: 'Téléphone sur le front, écran vers les autres. Penchez la tête vers le bas si vous avez trouvé, vers le haut pour passer.',
+    title: { fr: 'Sur le front', es: 'En la frente' },
+    desc: {
+      fr: 'Téléphone sur le front, écran vers les autres. Penchez la tête vers le bas si vous avez trouvé, vers le haut pour passer.',
+      es: 'Móvil en la frente, con la pantalla hacia los demás. Inclina la cabeza hacia abajo si aciertas y hacia arriba para pasar.',
+    },
     icon: 'phone-landscape',
   },
   {
     key: 'mime',
-    title: 'Mimes',
-    desc: 'Celui qui mime lit la carte, les autres devinent. Idéal pour les petits.',
+    title: { fr: 'Mimes', es: 'Mímica' },
+    desc: {
+      fr: 'Celui qui mime lit la carte, les autres devinent. Idéal pour les petits.',
+      es: 'Quien hace la mímica lee la carta y los demás adivinan. Ideal para los peques.',
+    },
     icon: 'body',
   },
 ];
 
-/** Dessin (emoji) de chaque carte, retrouvé par son mot. */
-const EMOJI_OF = new Map(GUESS_THEMES.flatMap((t) => t.cards.map((c) => [c.word, c.emoji] as const)));
-/** Mots des thèmes choisis (sans doublon). */
+/**
+ * Cartes retrouvées par leur identifiant : le mot français, quelle que soit la langue affichée.
+ * Le paquet, les cartes vues ('devine.seen') et les réponses ne contiennent que ces identifiants.
+ */
+const CARD_OF = new Map<string, GuessCard>(GUESS_THEMES.flatMap((th) => th.cards.map((c) => [c.word.fr, c] as const)));
+/** Identifiants des cartes des thèmes choisis (sans doublon). */
 const poolOf = (themeIds: string[]) => [
-  ...new Set(GUESS_THEMES.filter((t) => themeIds.includes(t.id)).flatMap((t) => t.cards.map((c) => c.word))),
+  ...new Set(GUESS_THEMES.filter((th) => themeIds.includes(th.id)).flatMap((th) => th.cards.map((c) => c.word.fr))),
 ];
 
 // options d'en-tête stables (constantes) : setOptions n'est appelé qu'au changement de phase
@@ -48,6 +58,12 @@ const HEADER_HIDDEN = { headerShown: false } as const;
 
 export default function DevineQui() {
   useKeepAwake();
+  const t = useT();
+  /** Mot d'une carte dans la langue affichée. */
+  const wordOf = (id: string) => {
+    const c = CARD_OF.get(id);
+    return c ? t(c.word) : id;
+  };
   const [themeIds, setThemeIds] = useStoredState<string[]>('devine.themes', ['animaux']);
   const [mode, setMode] = useStoredState<Mode>('devine.mode', 'front');
   const [duration, setDuration] = useStoredState('devine.duration', 60);
@@ -170,8 +186,19 @@ export default function DevineQui() {
   // ---------- réglages ----------
   if (phase === 'setup') {
     body = (
-      <Screen footer={<Button title="Jouer" icon="play" size="lg" gradient="devine" onPress={start} disabled={themeIds.length === 0} />}>
-        <Section title="Mode de jeu">
+      <Screen
+        footer={
+          <Button
+            title={t({ fr: 'Jouer', es: 'Jugar' })}
+            icon="play"
+            size="lg"
+            gradient="devine"
+            onPress={start}
+            disabled={themeIds.length === 0}
+          />
+        }
+      >
+        <Section title={t({ fr: 'Mode de jeu', es: 'Modo de juego' })}>
           {MODES.map((m) => {
             const on = mode === m.key;
             return (
@@ -189,10 +216,10 @@ export default function DevineQui() {
                     )}
                     <View style={{ flex: 1 }}>
                       <Row between>
-                        <T variant="h3">{m.title}</T>
+                        <T variant="h3">{t(m.title)}</T>
                         <Ionicons name={on ? 'radio-button-on' : 'radio-button-off'} size={20} color={on ? colors.primaryText : colors.muted} />
                       </Row>
-                      <T variant="caption">{m.desc}</T>
+                      <T variant="caption">{t(m.desc)}</T>
                     </View>
                   </Row>
                 </Card>
@@ -201,19 +228,21 @@ export default function DevineQui() {
           })}
         </Section>
 
-        <Section title="Thèmes">
+        <Section title={t({ fr: 'Thèmes', es: 'Temas' })}>
           <View style={styles.grid}>
-            {GUESS_THEMES.map((t) => {
-              const on = themeIds.includes(t.id);
-              const toggle = () => setThemeIds(on ? themeIds.filter((x) => x !== t.id) : [...themeIds, t.id]);
+            {GUESS_THEMES.map((th) => {
+              const on = themeIds.includes(th.id);
+              const toggle = () => setThemeIds(on ? themeIds.filter((x) => x !== th.id) : [...themeIds, th.id]);
               return (
-                <Pressable key={t.id} onPress={toggle} style={({ pressed }) => [styles.themeCell, { transform: [{ scale: pressed ? 0.96 : 1 }] }]}>
+                <Pressable key={th.id} onPress={toggle} style={({ pressed }) => [styles.themeCell, { transform: [{ scale: pressed ? 0.96 : 1 }] }]}>
                   <View style={[styles.theme, on ? styles.themeOn : shadow.card]}>
-                    <Text style={{ fontSize: 28 }}>{t.emoji}</Text>
+                    <Text style={{ fontSize: 28 }}>{th.emoji}</Text>
                     <T variant="h3" center>
-                      {t.label}
+                      {t(th.label)}
                     </T>
-                    <T variant="caption">{t.cards.length} cartes</T>
+                    <T variant="caption">
+                      {th.cards.length} {t({ fr: 'cartes', es: 'cartas' })}
+                    </T>
                     {on && (
                       <View style={styles.check}>
                         <Ionicons name="checkmark" size={14} color={colors.white} />
@@ -226,7 +255,7 @@ export default function DevineQui() {
           </View>
         </Section>
 
-        <Section title="Durée">
+        <Section title={t({ fr: 'Durée', es: 'Duración' })}>
           <Segmented
             value={String(duration)}
             onChange={(v) => setDuration(Number(v))}
@@ -242,23 +271,31 @@ export default function DevineQui() {
       <Screen
         footer={
           <Row>
-            <Button title="Réglages" icon="options" variant="secondary" size="lg" onPress={() => setPhase('setup')} />
-            <Button title="Rejouer" icon="refresh" size="lg" gradient="devine" onPress={start} style={{ flex: 1 }} />
+            <Button
+              title={t({ fr: 'Réglages', es: 'Ajustes' })}
+              icon="options"
+              variant="secondary"
+              size="lg"
+              onPress={() => setPhase('setup')}
+            />
+            <Button title={t({ fr: 'Rejouer', es: 'Otra partida' })} icon="refresh" size="lg" gradient="devine" onPress={start} style={{ flex: 1 }} />
           </Row>
         }
       >
         <Gradient name="devine" style={[styles.scoreCard, shadow.raised]}>
           <Text style={styles.scoreNum}>{score}</Text>
-          <Text style={styles.scoreLabel}>carte{score > 1 ? 's' : ''} trouvée{score > 1 ? 's' : ''} 🎉</Text>
+          <Text style={styles.scoreLabel}>
+            {score > 1 ? t({ fr: 'cartes trouvées', es: 'cartas acertadas' }) : t({ fr: 'carte trouvée', es: 'carta acertada' })} 🎉
+          </Text>
         </Gradient>
         <Card>
-          {answers.length === 0 && <T variant="caption">Aucune carte jouée.</T>}
+          {answers.length === 0 && <T variant="caption">{t({ fr: 'Aucune carte jouée.', es: 'No se ha jugado ninguna carta.' })}</T>}
           {answers.map((a, i) => (
             <Row key={i} gap={10}>
               <Ionicons name={a.ok ? 'checkmark-circle' : 'close-circle'} size={20} color={a.ok ? colors.success : colors.muted} />
-              <Text style={styles.resultEmoji}>{EMOJI_OF.get(a.card) ?? ''}</Text>
+              <Text style={styles.resultEmoji}>{CARD_OF.get(a.card)?.emoji ?? ''}</Text>
               <T variant="h3" color={a.ok ? colors.text : colors.muted} style={{ flex: 1 }}>
-                {a.card}
+                {wordOf(a.card)}
               </T>
             </Row>
           ))}
@@ -286,7 +323,7 @@ export default function DevineQui() {
         ]}
       >
         {phase === 'countdown' ? (
-          <Text style={styles.big}>{count > 0 ? count : 'Go !'}</Text>
+          <Text style={styles.big}>{count > 0 ? count : t({ fr: 'Go !', es: '¡Ya!' })}</Text>
         ) : (
           <>
             <View style={[styles.timerPill, { top: 18 + insets.top }]}>
@@ -294,28 +331,32 @@ export default function DevineQui() {
               <Text style={styles.timer}>{formatTime(timer.remainingSec)}</Text>
             </View>
             {/* dessin au-dessus du mot : les petits qui ne lisent pas encore jouent aussi */}
-            {!flash && cards[0] && EMOJI_OF.get(cards[0]) ? (
+            {!flash && cards[0] && CARD_OF.get(cards[0]) ? (
               <Text style={{ fontSize: emojiSize, lineHeight: Math.round(emojiSize * 1.2) }} accessible={false}>
-                {EMOJI_OF.get(cards[0])}
+                {CARD_OF.get(cards[0])?.emoji}
               </Text>
             ) : null}
             <Text style={[styles.card, { fontSize: wordSize }]} adjustsFontSizeToFit numberOfLines={2}>
-              {flash === 'ok' ? 'Trouvé !' : flash === 'pass' ? 'Je passe' : cards[0]}
+              {flash === 'ok'
+                ? t({ fr: 'Trouvé !', es: '¡Acertada!' })
+                : flash === 'pass'
+                  ? t({ fr: 'Je passe', es: 'Paso' })
+                  : cards[0] && wordOf(cards[0])}
             </Text>
             <View style={[styles.zones, { bottom: insets.bottom, left: insets.left, right: insets.right }]}>
               <Pressable style={styles.zone} accessibilityRole="button" onPress={() => answer(false)}>
                 <Ionicons name="play-skip-forward" size={22} color="rgba(255,255,255,0.85)" />
-                <Text style={styles.zoneText}>Passer</Text>
+                <Text style={styles.zoneText}>{t({ fr: 'Passer', es: 'Pasar' })}</Text>
               </Pressable>
               <Pressable style={styles.zone} accessibilityRole="button" onPress={() => answer(true)}>
                 <Ionicons name="checkmark-circle" size={22} color="rgba(255,255,255,0.85)" />
-                <Text style={styles.zoneText}>Trouvé</Text>
+                <Text style={styles.zoneText}>{t({ fr: 'Trouvé', es: 'Acertada' })}</Text>
               </Pressable>
             </View>
             <Pressable
               style={[styles.stop, { top: 16 + insets.top, right: 24 + insets.right }]}
               accessibilityRole="button"
-              accessibilityLabel="Arrêter"
+              accessibilityLabel={t({ fr: 'Arrêter', es: 'Parar' })}
               onPress={() => {
                 timer.pause();
                 setPhase('result');

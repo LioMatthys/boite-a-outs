@@ -1,44 +1,89 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
+import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Animated, Easing, GestureResponderEvent, Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  Animated,
+  Easing,
+  GestureResponderEvent,
+  HostInstance,
+  Pressable,
+  ScrollViewInstance,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { celebrateBoard, celebrateSticker } from '@/components/Celebration';
 import { FamilyEditor } from '@/components/FamilyEditor';
 import { Avatar, Button, Card, EmptyState, Gradient, IconButton, Input, Row, Screen, Stepper, T } from '@/components/ui';
-import { FAMILY_ID, Member, useAgenda } from '@/data/agenda';
+import { Member, useAgenda } from '@/data/agenda';
 import { GOAL_MAX, GOAL_MIN, isComplete, seriesOf, stickerOf, useBoards } from '@/data/gommettes';
 import { useSfx } from '@/hooks/useSfx';
+import { useT } from '@/i18n';
 import { LockBadge, openPremium } from '@/premium/PremiumGate';
 import { FEATURE_PITCH, isBoardLocked } from '@/premium/features';
 import { usePremium } from '@/premium/usePremium';
 import { colors, fonts, radius, shadow, space } from '@/theme';
 
 const PER_ROW = 5;
+/** fin de routine : la nouvelle gommette se colle un instant après l'arrivée sur l'écran */
+const LAND_DELAY = 650;
+
+type Point = { x: number; y: number };
+/** gommette que l'enfant vient de gagner en finissant une routine */
+type Fresh = { kid: string; routine: string };
 
 export default function Gommettes() {
+  const t = useT();
   const { members, setMembers, loaded } = useAgenda();
   const boards = useBoards();
   const { premium, loaded: premiumLoaded } = usePremium();
   const [showFamily, setShowFamily] = useState(false);
-  const kids = members.filter((m) => m.id !== FAMILY_ID);
+  // arrivée depuis une routine terminée (gommette déjà ajoutée) : fêtée une seule fois, à l'ouverture
+  const params = useLocalSearchParams<{ gagnant?: string; routine?: string }>();
+  const [fresh] = useState<Fresh | null>(() =>
+    typeof params.gagnant === 'string' ? { kid: params.gagnant, routine: typeof params.routine === 'string' ? params.routine : '' } : null,
+  );
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const revealed = useRef(false);
+  const kids = members;
   // tout est lu avant d'afficher : pas de tableau vide ni de cadenas qui clignote
   if (!loaded || !boards.loaded || !premiumLoaded) return null;
 
+  // le tableau de l'enfant peut être plus bas (3 enfants et plus) : on le fait venir à l'écran
+  const reveal = (y: number) => {
+    if (revealed.current) return;
+    revealed.current = true;
+    if (y > space.md * 2) scrollRef.current?.scrollTo({ y: y - space.md, animated: true });
+  };
+
   return (
-    <Screen contentStyle={{ gap: space.md }}>
+    <Screen contentStyle={{ gap: space.md }} scrollRef={scrollRef}>
       {kids.length === 0 ? (
         <>
-          <EmptyState icon="star" title="Ajoutez les enfants" hint="Chacun aura son tableau de gommettes." />
+          <EmptyState
+            icon="star"
+            title={t({ fr: 'Ajoutez les enfants', es: 'Añade a los niños' })}
+            hint={t({ fr: 'Chacun aura son tableau de gommettes.', es: 'Cada uno tendrá su tabla de pegatinas.' })}
+          />
           <FamilyEditor members={members} onChange={setMembers} />
         </>
       ) : (
         <>
           {/* version gratuite : les premiers tableaux, puis une invitation au nom de l'enfant */}
           {kids.map((k, i) =>
-            isBoardLocked(i, premium) ? <LockedBoard key={k.id} kid={k} /> : <BoardCard key={k.id} kid={k} />,
+            isBoardLocked(i, premium) ? (
+              <LockedBoard key={k.id} kid={k} />
+            ) : fresh?.kid === k.id ? (
+              <View key={k.id} onLayout={(e) => reveal(e.nativeEvent.layout.y)}>
+                <BoardCard kid={k} fresh={fresh} />
+              </View>
+            ) : (
+              <BoardCard key={k.id} kid={k} />
+            ),
           )}
           <Button
-            title={showFamily ? 'Fermer' : 'Famille'}
+            title={showFamily ? t({ fr: 'Fermer', es: 'Cerrar' }) : t({ fr: 'Enfants', es: 'Niños' })}
             icon={showFamily ? 'close' : 'people'}
             variant="soft"
             size="sm"
@@ -52,14 +97,24 @@ export default function Gommettes() {
   );
 }
 
-function BoardCard({ kid }: { kid: Member }) {
+function BoardCard({ kid, fresh }: { kid: Member; fresh?: Fresh }) {
+  const t = useT();
   const boards = useBoards();
   const ding = useSfx('ding');
   const [editing, setEditing] = useState(false);
   const b = boards.board(kid.id);
   const full = isComplete(b);
+  // case de la gommette gagnée en fin de routine, le temps qu'elle se colle (-1 : aucune)
+  const [landing, setLanding] = useState(() => (fresh ? b.stickers.length - 1 : -1));
 
   const party = () => celebrateBoard({ name: kid.name, series: seriesOf(b), goal: b.goal, reward: b.reward });
+  const landed = (at?: Point) => {
+    setLanding(-1);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    ding();
+    celebrateSticker(at);
+    if (full) setTimeout(party, 900);
+  };
   const add = (e: GestureResponderEvent) => {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     const completes = b.stickers.length + 1 >= b.goal;
@@ -70,12 +125,31 @@ function BoardCard({ kid }: { kid: Member }) {
     if (completes) setTimeout(party, 900);
   };
 
+  const bravo = t({ fr: `Bravo ${kid.name} !`, es: `¡Bravo, ${kid.name}!` });
+
   // cases : gommettes collées, puis la prochaine case (« + »), puis les cases vides
   const cells = Array.from({ length: b.goal }, (_, i) => i);
   const rows = Array.from({ length: Math.ceil(b.goal / PER_ROW) }, (_, r) => cells.slice(r * PER_ROW, r * PER_ROW + PER_ROW));
 
   return (
     <Card style={full && { borderWidth: 2, borderColor: '#FFC2DA' }}>
+      {/* tableau rempli : le bandeau du bas dit déjà bravo */}
+      {fresh && !full && (
+        <Gradient name="gommettes" horizontal style={styles.done}>
+          <Ionicons name="trophy" size={24} color={colors.white} />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.doneTitle}>{bravo}</Text>
+            <Text style={styles.doneSub}>
+              {fresh.routine
+                ? t({
+                    fr: `Routine « ${fresh.routine} » terminée : une gommette de plus`,
+                    es: `Rutina «${fresh.routine}» terminada: una pegatina más`,
+                  })
+                : t({ fr: 'Routine terminée : une gommette de plus', es: 'Rutina terminada: una pegatina más' })}
+            </Text>
+          </View>
+        </Gradient>
+      )}
       <Row between>
         <Row gap={12} style={{ flex: 1 }}>
           <Avatar name={kid.name} color={kid.color} size={44} />
@@ -100,7 +174,11 @@ function BoardCard({ kid }: { kid: Member }) {
           icon={editing ? 'checkmark' : 'options-outline'}
           size={38}
           onPress={() => setEditing((e) => !e)}
-          accessibilityLabel={editing ? 'Terminer les réglages' : 'Réglages du tableau'}
+          accessibilityLabel={
+            editing
+              ? t({ fr: 'Terminer les réglages', es: 'Terminar los ajustes' })
+              : t({ fr: 'Réglages du tableau', es: 'Ajustes de la tabla' })
+          }
         />
       </Row>
 
@@ -115,19 +193,19 @@ function BoardCard({ kid }: { kid: Member }) {
 
       {editing && (
         <View style={{ gap: 10 }}>
-          <RewardInput value={b.reward} onCommit={(t) => boards.setReward(kid.id, t)} />
+          <RewardInput value={b.reward} onCommit={(text) => boards.setReward(kid.id, text)} />
           <Row between>
-            <T variant="label">Gommettes à gagner</T>
+            <T variant="label">{t({ fr: 'Gommettes à gagner', es: 'Pegatinas para ganar' })}</T>
             <Stepper
               value={b.goal}
               min={Math.max(GOAL_MIN, b.stickers.length)}
               max={GOAL_MAX}
               onChange={(v) => boards.setGoal(kid.id, v)}
-              label="le nombre de gommettes"
+              label={t({ fr: 'le nombre de gommettes', es: 'el número de pegatinas' })}
             />
           </Row>
           <Button
-            title="Retirer une gommette"
+            title={t({ fr: 'Retirer une gommette', es: 'Quitar una pegatina' })}
             icon="remove-circle-outline"
             variant="secondary"
             size="sm"
@@ -142,13 +220,21 @@ function BoardCard({ kid }: { kid: Member }) {
           <View key={r} style={styles.row}>
             {row.map((i) => {
               const sid = b.stickers[i];
-              if (sid) return <Sticker key={`${i}-${sid}`} id={sid} />;
+              if (sid)
+                return i === landing ? (
+                  <Sticker key={`${i}-${sid}`} id={sid} delay={LAND_DELAY} onLanded={landed} />
+                ) : (
+                  <Sticker key={`${i}-${sid}`} id={sid} />
+                );
               if (i === b.stickers.length)
                 return (
                   <Pressable
                     key={i}
                     onPress={add}
-                    accessibilityLabel={`Coller une gommette pour ${kid.name}`}
+                    accessibilityLabel={t({
+                      fr: `Coller une gommette pour ${kid.name}`,
+                      es: `Pegar una pegatina a ${kid.name}`,
+                    })}
                     style={({ pressed }) => [styles.cell, { transform: [{ scale: pressed ? 0.9 : 1 }] }]}
                   >
                     <Gradient name="gommettes" style={styles.slotNext}>
@@ -169,7 +255,7 @@ function BoardCard({ kid }: { kid: Member }) {
         <Gradient name="gommettes" style={styles.done}>
           <Ionicons name="gift" size={26} color={colors.white} />
           <View style={{ flex: 1 }}>
-            <Text style={styles.doneTitle}>Bravo {kid.name} !</Text>
+            <Text style={styles.doneTitle}>{bravo}</Text>
             {b.reward !== '' && <Text style={styles.doneSub}>{b.reward}</Text>}
           </View>
           <Pressable
@@ -177,12 +263,12 @@ function BoardCard({ kid }: { kid: Member }) {
             style={styles.dance}
             hitSlop={6}
             accessibilityRole="button"
-            accessibilityLabel="Revoir la danse des animaux"
+            accessibilityLabel={t({ fr: 'Revoir la danse des animaux', es: 'Ver otra vez el baile de los animales' })}
           >
             <Ionicons name="musical-notes" size={18} color={colors.primaryText} />
           </Pressable>
           <Pressable onPress={() => boards.claim(kid.id)} style={styles.claim} hitSlop={6} accessibilityRole="button">
-            <Text style={styles.claimText}>Recommencer</Text>
+            <Text style={styles.claimText}>{t({ fr: 'Recommencer', es: 'Reiniciar' })}</Text>
           </Pressable>
         </Gradient>
       )}
@@ -195,6 +281,7 @@ function BoardCard({ kid }: { kid: Member }) {
  * (et non à chaque lettre, qui réécrirait tous les tableaux).
  */
 function RewardInput({ value, onCommit }: { value: string; onCommit: (text: string) => void }) {
+  const t = useT();
   const [text, setText] = useState(value);
   const latest = useRef({ text, value, onCommit });
   useLayoutEffect(() => {
@@ -204,8 +291,8 @@ function RewardInput({ value, onCommit }: { value: string; onCommit: (text: stri
   useEffect(() => {
     const l = latest;
     return () => {
-      const { text: t, value: v, onCommit: commit } = l.current;
-      if (t.trim() !== v) commit(t.trim());
+      const { text: last, value: v, onCommit: commit } = l.current;
+      if (last.trim() !== v) commit(last.trim());
     };
   }, []);
   const commit = () => {
@@ -213,8 +300,8 @@ function RewardInput({ value, onCommit }: { value: string; onCommit: (text: stri
   };
   return (
     <Input
-      placeholder="Récompense (ex. sortie au parc)"
-      accessibilityLabel="Récompense"
+      placeholder={t({ fr: 'Récompense (ex. sortie au parc)', es: 'Premio (p. ej., ir al parque)' })}
+      accessibilityLabel={t({ fr: 'Récompense', es: 'Premio' })}
       value={text}
       onChangeText={setText}
       onBlur={commit}
@@ -226,6 +313,7 @@ function RewardInput({ value, onCommit }: { value: string; onCommit: (text: stri
 
 /** Tableau au-delà de la version gratuite : invitation compacte au nom de l'enfant. */
 function LockedBoard({ kid }: { kid: Member }) {
+  const t = useT();
   return (
     <Card>
       <Row gap={12}>
@@ -237,34 +325,73 @@ function LockedBoard({ kid }: { kid: Member }) {
           <T variant="h2" numberOfLines={1}>
             {kid.name}
           </T>
-          <T variant="caption">{FEATURE_PITCH.boards}</T>
+          <T variant="caption">{t(FEATURE_PITCH.boards)}</T>
         </View>
       </Row>
-      <Button title="Découvrir Tribukit Famille" icon="sparkles" variant="soft" size="sm" onPress={openPremium} />
+      <Button
+        title={t({ fr: 'Découvrir Tribukit Famille', es: 'Descubrir Tribukit Familia' })}
+        icon="sparkles"
+        variant="soft"
+        size="sm"
+        onPress={openPremium}
+      />
     </Card>
   );
 }
 
-/** Gommette collée : apparaît en rebondissant. */
-function Sticker({ id }: { id: string }) {
+/**
+ * Gommette collée : apparaît en rebondissant.
+ * Avec `onLanded` (gommette gagnée en fin de routine), elle attend `delay` puis arrive en grand et se plaque
+ * sur sa case ; `onLanded` reçoit alors sa position pour lancer les confettis de là.
+ */
+function Sticker({ id, delay = 0, onLanded }: { id: string; delay?: number; onLanded?: (at?: Point) => void }) {
   const s = stickerOf(id);
   const v = useState(() => new Animated.Value(0))[0];
+  const ref = useRef<HostInstance>(null);
+  // l'animation ne se joue qu'au montage, même si les props changent ensuite
+  const [slap] = useState(() => !!onLanded);
+  const [wait] = useState(delay);
+  const landedRef = useRef(onLanded);
+  useLayoutEffect(() => {
+    landedRef.current = onLanded;
+  });
   useEffect(() => {
-    const anim = Animated.timing(v, { toValue: 1, duration: 380, easing: Easing.out(Easing.back(2.2)), useNativeDriver: true });
+    const anim = Animated.sequence([
+      Animated.delay(wait),
+      slap
+        ? Animated.timing(v, { toValue: 1, duration: 420, easing: Easing.out(Easing.back(1.4)), useNativeDriver: true })
+        : Animated.timing(v, { toValue: 1, duration: 380, easing: Easing.out(Easing.back(2.2)), useNativeDriver: true }),
+    ]);
     anim.start();
-    return () => anim.stop();
-  }, [v]);
+    if (!slap) return () => anim.stop();
+    // au moment où elle touche la case
+    const t = setTimeout(() => {
+      const view = ref.current;
+      if (!view) return landedRef.current?.();
+      view.measureInWindow((x, y, w, h) => landedRef.current?.(w > 0 ? { x: x + w / 2, y: y + h / 2 } : undefined));
+    }, wait + 280);
+    return () => {
+      anim.stop();
+      clearTimeout(t);
+    };
+  }, [v, wait, slap]);
   return (
     <Animated.View
+      ref={ref}
       style={[
         styles.cell,
         styles.sticker,
-        { backgroundColor: s.color, opacity: v },
+        { backgroundColor: s.color, opacity: slap ? v.interpolate({ inputRange: [0, 0.15, 1], outputRange: [0, 1, 1] }) : v },
         {
-          transform: [
-            { scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.3, 1] }) },
-            { rotate: v.interpolate({ inputRange: [0, 1], outputRange: ['-25deg', '0deg'] }) },
-          ],
+          transform: slap
+            ? [
+                { scale: v.interpolate({ inputRange: [0, 1], outputRange: [2.6, 1] }) },
+                { rotate: v.interpolate({ inputRange: [0, 1], outputRange: ['-40deg', '0deg'] }) },
+              ]
+            : [
+                { scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.3, 1] }) },
+                { rotate: v.interpolate({ inputRange: [0, 1], outputRange: ['-25deg', '0deg'] }) },
+              ],
         },
       ]}
     >

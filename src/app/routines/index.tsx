@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Picto } from '@/components/Picto';
 import { Button, Gradient, Screen } from '@/components/ui';
 import { totalMinutes, useRoutines } from '@/data/routines';
+import { useT } from '@/i18n';
 import { LockBadge, openPremium } from '@/premium/PremiumGate';
 import { canAddRoutine } from '@/premium/features';
 import { usePremium } from '@/premium/usePremium';
@@ -13,10 +14,12 @@ import { colors, fonts, radius, shadow, space } from '@/theme';
 const MAX_STEP_ICONS = 5;
 
 export default function Routines() {
+  const t = useT();
   const { routines } = useRoutines();
   const { premium, loaded: premiumLoaded } = usePremium();
   // version gratuite : au-delà de la limite, le bouton mène à Tribukit Famille
   const locked = premiumLoaded && !canAddRoutine(routines.length, premium);
+  const newTitle = t({ fr: 'Nouvelle routine', es: 'Nueva rutina' });
 
   return (
     <Screen contentStyle={{ gap: space.md }}>
@@ -27,7 +30,7 @@ export default function Routines() {
           <Pressable
             key={r.id}
             accessibilityRole="button"
-            accessibilityLabel={`Lancer ${r.title}`}
+            accessibilityLabel={t({ fr: `Lancer ${r.title}`, es: `Empezar ${r.title}` })}
             onPress={() => router.push({ pathname: '/routines/run', params: { id: r.id } })}
             style={({ pressed }) => [styles.press, shadow.raised, { transform: [{ scale: pressed ? 0.98 : 1 }] }]}
           >
@@ -42,14 +45,15 @@ export default function Routines() {
                     {r.title}
                   </Text>
                   <Text style={styles.meta}>
-                    {r.steps.length} étape{r.steps.length > 1 ? 's' : ''}
+                    {r.steps.length}{' '}
+                    {r.steps.length > 1 ? t({ fr: 'étapes', es: 'pasos' }) : t({ fr: 'étape', es: 'paso' })}
                     {min > 0 ? ` · ${min} min` : ''}
                   </Text>
                 </View>
                 <Pressable
                   hitSlop={10}
                   accessibilityRole="button"
-                  accessibilityLabel={`Modifier ${r.title}`}
+                  accessibilityLabel={t({ fr: `Modifier ${r.title}`, es: `Editar ${r.title}` })}
                   onPress={() => router.push({ pathname: '/routines/edit', params: { id: r.id } })}
                   style={styles.edit}
                 >
@@ -79,11 +83,11 @@ export default function Routines() {
 
       {locked ? (
         <View>
-          <Button title="Nouvelle routine" icon="add" variant="soft" onPress={openPremium} />
+          <Button title={newTitle} icon="add" variant="soft" onPress={openPremium} />
           <LockBadge style={styles.lock} />
         </View>
       ) : (
-        <Button title="Nouvelle routine" icon="add" variant="soft" onPress={() => router.push('/routines/edit')} />
+        <Button title={newTitle} icon="add" variant="soft" onPress={() => router.push('/routines/edit')} />
       )}
     </Screen>
   );

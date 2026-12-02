@@ -21,6 +21,11 @@ export const gradients = {
   gommettes: ['#FF8FC0', '#EE5C93'],
   histoires: ['#7B8CF5', '#B07CF0'],
   voiture: ['#FFC65C', '#FF8A4C'],
+  /** calendrier de l'Avent : sapin de cases vertes, boules rouges, étoile dorée, tronc */
+  avent: ['#FF6B6B', '#D93A4E'],
+  sapin: ['#3CBF8C', '#1E8A62'],
+  noel: ['#FFD978', '#F5A524'],
+  tronc: ['#A86F4C', '#7A4B32'],
   night: ['#130E28', '#2A1A47', '#5A2E5E'],
   /** réveil jour/nuit : le « feu vert » du matin */
   morning: ['#FFE08A', '#8EDB8A', '#3CBF8C'],

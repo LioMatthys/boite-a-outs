@@ -58,6 +58,7 @@ export const CHECKS: Record<string, Check> = {
     return list && list.length > 0 ? list : undefined;
   },
   'routines.list': listOf(routine),
+  'routines.chrono': (v) => (v === 'anneau' || v === 'sablier' ? v : undefined),
   'gommettes.boards': boards,
   'bac.categories': strings,
   'bac.extra': strings,
@@ -67,6 +68,11 @@ export const CHECKS: Record<string, Check> = {
   'timesup.teams': strings,
   'timesup.custom': strings,
   'reglages.lastBackup': (v) => (v === null || isStr(v) ? v : undefined),
+  'reglages.langue': (v) => (v === 'auto' || v === 'fr' || v === 'es' ? v : undefined),
+  'avent.opened': (v) =>
+    isObj(v) && isNum(v.year) && Array.isArray(v.days)
+      ? { year: v.year, days: v.days.filter((d) => Number.isInteger(d) && (d as number) >= 1 && (d as number) <= 25) }
+      : undefined,
 };
 
 const isSimple = (v: unknown): boolean =>

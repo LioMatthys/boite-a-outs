@@ -1,6 +1,6 @@
 import { describe, expect, jest, test } from '@jest/globals';
-import { fromKey } from '../agenda';
-import { hasReminders, reminderDate, reminderOptions } from '../reminders';
+import { AgendaEvent, fromKey } from '../agenda';
+import { REMINDERS, hasReminders, reminderContent, reminderDate, reminderOptions } from '../reminders';
 
 jest.mock('expo-notifications', () => ({}));
 
@@ -29,6 +29,48 @@ describe('reminderDate', () => {
   test('1 h avant et le matin à 7 h 30', () => {
     expect(at(reminderDate(fromKey('2026-11-04'), '18:00', '1h'))).toBe('2026-11-04 17:00');
     expect(at(reminderDate(fromKey('2026-11-04'), '18:00', 'matin'))).toBe('2026-11-04 07:30');
+  });
+});
+
+describe('textes des rappels', () => {
+  const members = [
+    { id: 'tom', name: 'Tom', color: '#000' },
+    { id: 'lea', name: 'Léa', color: '#111' },
+  ];
+  const ev = (over: Partial<AgendaEvent>): AgendaEvent => ({
+    id: 'e1',
+    title: 'Piscine',
+    date: '2026-11-04',
+    time: '18:00',
+    // un identifiant inconnu (ancien « Toute la famille ») n'ajoute aucun prénom
+    memberIds: ['famille', 'tom', 'lea'],
+    weekly: false,
+    reminder: 'veille',
+    ...over,
+  });
+
+  test('libellés des options dans les deux langues', () => {
+    for (const r of REMINDERS) {
+      expect(r.label.fr).toBeTruthy();
+      expect(r.label.es).toBeTruthy();
+    }
+    expect(reminderOptions(undefined).map((r) => r.label.es)).toEqual(['Por la mañana (7:30)', 'La víspera (19:00)']);
+  });
+
+  test('notification en français', () => {
+    const c = reminderContent(ev({ note: 'Bonnet' }), members, 'fr');
+    expect(c.title).toBe('Piscine');
+    expect(c.body).toBe('Tom, Léa · Demain à 18:00 · Bonnet');
+    expect(c.data).toEqual({ kind: 'agenda-reminder', eventId: 'e1' });
+    expect(reminderContent(ev({ reminder: '15min' }), members, 'fr').body).toBe('Tom, Léa · Dans 15 min · 18:00');
+  });
+
+  test('notification en espagnol (le titre saisi n’est pas traduit)', () => {
+    const c = reminderContent(ev({}), members, 'es');
+    expect(c.title).toBe('Piscine');
+    expect(c.body).toBe('Tom, Léa · Mañana a las 18:00');
+    expect(reminderContent(ev({ reminder: 'matin', time: '01:30' }), members, 'es').body).toBe('Tom, Léa · Hoy a la 01:30');
+    expect(reminderContent(ev({ reminder: 'matin', time: undefined, memberIds: [] }), members, 'es').body).toBe('Hoy');
   });
 });
 

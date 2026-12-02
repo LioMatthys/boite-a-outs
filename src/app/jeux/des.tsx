@@ -5,12 +5,14 @@ import { Die } from '@/components/Dice';
 import { PlayersEditor, usePlayers } from '@/components/PlayersEditor';
 import { Button, Card, Gradient, Row, Screen, Segmented, Stepper, T } from '@/components/ui';
 import { useWheel } from '@/components/Wheel';
+import { L, LANGS, useLang, useT } from '@/i18n';
 import { useStoredState } from '@/storage/useStoredState';
 import { colors, fonts, personColor, radius, space } from '@/theme';
 
 type Tab = 'des' | 'doigts' | 'roue';
 
 export default function DesEtTirage() {
+  const t = useT();
   const [tab, setTab] = useState<Tab>('des');
   return (
     <Screen scroll={tab !== 'doigts'}>
@@ -18,9 +20,9 @@ export default function DesEtTirage() {
         value={tab}
         onChange={setTab}
         options={[
-          { key: 'des', label: 'Dés', icon: 'dice' },
-          { key: 'doigts', label: 'Qui commence', icon: 'hand-left' },
-          { key: 'roue', label: 'Roue', icon: 'sync' },
+          { key: 'des', label: t({ fr: 'Dés', es: 'Dados' }), icon: 'dice' },
+          { key: 'doigts', label: t({ fr: 'Qui commence', es: 'Quién empieza' }), icon: 'hand-left' },
+          { key: 'roue', label: t({ fr: 'Roue', es: 'Ruleta' }), icon: 'sync' },
         ]}
       />
       {tab === 'des' && <Dice />}
@@ -32,6 +34,7 @@ export default function DesEtTirage() {
 
 // ---------------- Dés ----------------
 function Dice() {
+  const t = useT();
   const [count, setCount] = useStoredState('des.count', 2);
   const [values, setValues] = useState<number[]>([6, 5, 4, 3, 2, 1]);
   const [rolling, setRolling] = useState(false);
@@ -63,8 +66,11 @@ function Dice() {
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => {});
         // annonce du résultat pour les lecteurs d'écran
         const res = next.slice(0, count);
+        const sum = res.reduce((a, b) => a + b, 0);
         AccessibilityInfo.announceForAccessibility(
-          res.length > 1 ? `Dés : ${res.join(', ')}. Total : ${res.reduce((a, b) => a + b, 0)}` : `Dé : ${res[0]}`,
+          res.length > 1
+            ? t({ fr: `Dés : ${res.join(', ')}. Total : ${sum}`, es: `Dados: ${res.join(', ')}. Total: ${sum}` })
+            : t({ fr: `Dé : ${res[0]}`, es: `Dado: ${res[0]}` }),
         );
       }
     }, 85);
@@ -87,7 +93,7 @@ function Dice() {
         {count > 1 && (
           <View
             accessible
-            accessibilityLabel={`Total : ${total}`}
+            accessibilityLabel={t({ fr: `Total : ${total}`, es: `Total: ${total}` })}
             style={{ alignItems: 'center', marginTop: space.md, opacity: rolling ? 0.3 : 1 }}
           >
             <T variant="overline">Total</T>
@@ -95,10 +101,10 @@ function Dice() {
           </View>
         )}
       </Card>
-      <Button title="Lancer les dés" icon="dice" size="lg" gradient="des" onPress={roll} />
+      <Button title={t({ fr: 'Lancer les dés', es: 'Tirar los dados' })} icon="dice" size="lg" gradient="des" onPress={roll} />
       <Card>
         <Row between>
-          <T variant="h3">Nombre de dés</T>
+          <T variant="h3">{t({ fr: 'Nombre de dés', es: 'Número de dados' })}</T>
           <Stepper value={count} onChange={setCount} min={1} max={6} />
         </Row>
       </Card>
@@ -110,6 +116,7 @@ function Dice() {
 type Finger = { id: string; x: number; y: number; color: string };
 
 function FingerChooser() {
+  const t = useT();
   const [fingers, setFingers] = useState<Finger[]>([]);
   // gagnant figé au moment du tirage (position, couleur) : il reste affiché s'il lève le doigt
   const [winner, setWinner] = useState<Finger | null>(null);
@@ -195,23 +202,26 @@ function FingerChooser() {
         <View style={{ alignItems: 'center', gap: 8, paddingHorizontal: 32 }} pointerEvents="none">
           <Text style={{ fontSize: 44 }}>☝️</Text>
           <T variant="h2" center>
-            Chacun pose un doigt sur l’écran
+            {t({ fr: 'Chacun pose un doigt sur l’écran', es: 'Cada uno pone un dedo en la pantalla' })}
           </T>
           <T variant="body" center>
-            Ne bougez plus… l’appli choisit qui commence !
+            {t({
+              fr: 'Ne bougez plus… l’appli choisit qui commence !',
+              es: 'Sin mover el dedo… ¡la app elige quién empieza!',
+            })}
           </T>
         </View>
       )}
       {winner && fingers.length === 0 && (
         <View style={{ position: 'absolute', top: 20 }} pointerEvents="none">
           <T variant="label" color={colors.white}>
-            Reposez vos doigts pour rejouer
+            {t({ fr: 'Reposez vos doigts pour rejouer', es: 'Dedos en la pantalla para volver a jugar' })}
           </T>
         </View>
       )}
       {fingers.length === 1 && !winner && (
         <View style={{ position: 'absolute', top: 20 }} pointerEvents="none">
-          <T variant="label">Il faut au moins 2 doigts</T>
+          <T variant="label">{t({ fr: 'Il faut au moins 2 doigts', es: 'Hacen falta al menos 2 dedos' })}</T>
         </View>
       )}
       {dots.map((f) => {
@@ -239,7 +249,7 @@ function FingerChooser() {
       {winner && (
         <View style={{ position: 'absolute', bottom: 28 }} pointerEvents="none">
           <Text style={[styles.winText, { color: winner.color }]} accessibilityLiveRegion="polite">
-            C’est toi qui commences !
+            {t({ fr: 'C’est toi qui commences !', es: '¡Empiezas tú!' })}
           </Text>
         </View>
       )}
@@ -248,8 +258,22 @@ function FingerChooser() {
 }
 
 // ---------------- Roue ----------------
+/** Cases de départ de la roue. */
+const WHEEL_DEFAULT: L<string[]> = { fr: ['Papa', 'Maman', 'Léa', 'Tom'], es: ['Papá', 'Mamá', 'Lucía', 'Hugo'] };
+
+/** La roue n'a pas été modifiée (cases de départ, dans l'une ou l'autre langue). */
+const isWheelDefault = (entries: string[]) =>
+  LANGS.some((l) => {
+    const d = WHEEL_DEFAULT[l];
+    return Array.isArray(entries) && entries.length === d.length && entries.every((e, i) => e === d[i]);
+  });
+
 function WheelTab() {
-  const [entries, setEntries] = usePlayers('roue.entries', ['Papa', 'Maman', 'Léa', 'Tom']);
+  const t = useT();
+  const lang = useLang();
+  const [stored, setEntries] = usePlayers('roue.entries', WHEEL_DEFAULT.fr);
+  // cases de départ jamais modifiées : affichées dans la langue courante
+  const entries = isWheelDefault(stored) ? WHEEL_DEFAULT[lang] : stored;
   const [result, setResult] = useState<string | null>(null);
   const wheel = useWheel(entries, (r) => {
     setResult(r);
@@ -262,7 +286,7 @@ function WheelTab() {
         {result && !wheel.spinning && <Text style={styles.result}>🎉 {result}</Text>}
       </View>
       <Button
-        title={wheel.spinning ? 'Ça tourne…' : 'Tourner la roue'}
+        title={wheel.spinning ? t({ fr: 'Ça tourne…', es: 'Girando…' }) : t({ fr: 'Tourner la roue', es: 'Girar la ruleta' })}
         icon="sync"
         size="lg"
         gradient="des"
@@ -275,8 +299,8 @@ function WheelTab() {
       <PlayersEditor
         players={entries}
         onChange={setEntries}
-        title="Cases de la roue"
-        placeholder="Prénom, gage, dessert…"
+        title={t({ fr: 'Cases de la roue', es: 'Casillas de la ruleta' })}
+        placeholder={t({ fr: 'Prénom, gage, dessert…', es: 'Nombre, prenda, postre…' })}
         min={2}
         disabled={wheel.spinning}
       />

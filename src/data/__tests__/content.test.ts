@@ -1,10 +1,24 @@
 import { describe, expect, jest, test } from '@jest/globals';
-import { GAMES, GUESS_THEMES, TIMESUP_WORDS } from '../games';
+import type { Lang } from '@/i18n';
+import {
+  BAC_CATEGORIES,
+  BAC_DEFAULT,
+  GAMES,
+  GUESS_THEMES,
+  HARD_LETTERS,
+  LETTERS,
+  TIMESUP_WORDS,
+  bacKey,
+  bacLabel,
+} from '../games';
 import { Board, isComplete, withSticker } from '../gommettes';
 import { totalMinutes } from '../routines';
 import { BINGO, RIDDLES, TRAP_QUESTIONS, bingoLines } from '../voiture';
 
 jest.mock('@/storage/useStoredState', () => ({ useStoredState: jest.fn() }));
+
+const LANGS: Lang[] = ['fr', 'es'];
+const dup = (l: string[]) => l.filter((x, i) => l.indexOf(x) !== i);
 
 describe('bingo', () => {
   test('3 × 3 : 3 lignes, 3 colonnes, 2 diagonales', () => {
@@ -22,15 +36,49 @@ describe('bingo', () => {
 });
 
 describe('contenus', () => {
-  test('pas de doublons dans les listes de mots', () => {
-    const dup = (l: string[]) => l.filter((x, i) => l.indexOf(x) !== i);
-    expect(dup(TIMESUP_WORDS)).toEqual([]);
-    for (const t of GUESS_THEMES) expect(dup(t.cards.map((c) => c.word))).toEqual([]);
-    expect(dup(RIDDLES.map((r) => r.q))).toEqual([]);
-    expect(dup(TRAP_QUESTIONS)).toEqual([]);
+  test.each(LANGS)('pas de doublons dans les listes de mots (%s)', (lang) => {
+    expect(dup(TIMESUP_WORDS[lang])).toEqual([]);
+    for (const t of GUESS_THEMES) expect(dup(t.cards.map((c) => c.word[lang]))).toEqual([]);
+    expect(dup(RIDDLES[lang].map((r) => r.q))).toEqual([]);
+    expect(dup(TRAP_QUESTIONS[lang])).toEqual([]);
   });
-  test('la marque « Time’s Up » n’apparaît plus dans l’app', () => {
-    for (const g of GAMES) expect(`${g.title} ${g.desc}`).not.toMatch(/time.?s up/i);
+  test.each(LANGS)('la marque « Time’s Up » n’apparaît plus dans l’app (%s)', (lang) => {
+    for (const g of GAMES) expect(`${g.title[lang]} ${g.short?.[lang] ?? ''} ${g.desc[lang]}`).not.toMatch(/time.?s up/i);
+  });
+  test('chaque contenu existe en espagnol, en quantité comparable au français', () => {
+    const close = (fr: number, es: number) => {
+      expect(es).toBeGreaterThanOrEqual(Math.floor(fr * 0.8));
+      expect(es).toBeLessThanOrEqual(Math.ceil(fr * 1.25));
+    };
+    close(TIMESUP_WORDS.fr.length, TIMESUP_WORDS.es.length);
+    close(LETTERS.fr.length, LETTERS.es.length);
+    for (const t of GUESS_THEMES) for (const c of t.cards) expect(c.word.es.trim()).not.toBe('');
+    for (const g of GAMES) for (const l of [g.title, g.desc, g.age, g.players, g.duration]) expect(l.es.trim()).not.toBe('');
+  });
+});
+
+describe('petit bac', () => {
+  test('les catégories enregistrées se lisent dans les deux langues', () => {
+    // le nom français sert d'identifiant ; le nom espagnol est reconnu aussi
+    expect(bacLabel('Prénom', 'es')).toBe('Nombre');
+    expect(bacLabel('Nombre', 'fr')).toBe('Prénom');
+    expect(bacKey('Fruta o verdura')).toBe('Fruit ou légume');
+    // une catégorie ajoutée par l'utilisateur reste telle quelle
+    expect(bacLabel('Super-héros', 'es')).toBe('Super-héros');
+    expect(bacKey('Super-héros')).toBe('Super-héros');
+  });
+  test.each(LANGS)('catégories distinctes et lettres cohérentes (%s)', (lang) => {
+    expect(dup(BAC_CATEGORIES.map((c) => c[lang]))).toEqual([]);
+    for (const id of BAC_DEFAULT) expect(BAC_CATEGORIES.map((c) => c.fr)).toContain(id);
+    for (const l of HARD_LETTERS[lang]) expect(LETTERS[lang]).toContain(l);
+    // il reste assez de lettres faciles pour une partie
+    expect(LETTERS[lang].length - HARD_LETTERS[lang].length).toBeGreaterThanOrEqual(18);
+  });
+  test('chaque nom, français ou espagnol, désigne sa propre catégorie', () => {
+    for (const c of BAC_CATEGORIES) {
+      expect(bacKey(c.fr)).toBe(c.fr);
+      expect(bacKey(c.es)).toBe(c.fr);
+    }
   });
 });
 
@@ -38,21 +86,22 @@ describe('devine qui', () => {
   const cards = GUESS_THEMES.flatMap((t) => t.cards);
   test('chaque carte a un mot et un dessin', () => {
     for (const c of cards) {
-      expect(c.word.trim()).not.toBe('');
+      for (const lang of LANGS) expect(c.word[lang].trim()).not.toBe('');
       expect(c.emoji.trim()).not.toBe('');
       // un dessin, pas du texte ; teinte de peau par défaut (pas de modificateur)
       expect(c.emoji).not.toMatch(/[a-zA-Z0-9]/);
       expect(c.emoji).not.toMatch(/[\u{1F3FB}-\u{1F3FF}]/u);
     }
   });
-  test('un mot n’apparaît que dans un seul thème', () => {
-    const words = cards.map((c) => c.word.toLowerCase());
+  test.each(LANGS)('un mot n’apparaît que dans un seul thème (%s)', (lang) => {
+    const words = cards.map((c) => c.word[lang].toLowerCase());
     expect(words.filter((w, i) => words.indexOf(w) !== i)).toEqual([]);
   });
   test('au moins 40 cartes par thème, identifiants simples', () => {
     for (const t of GUESS_THEMES) {
       expect(t.cards.length).toBeGreaterThanOrEqual(40);
       expect(t.id).toMatch(/^[a-z]+$/);
+      expect(t.label.es.trim()).not.toBe('');
     }
     expect(new Set(GUESS_THEMES.map((t) => t.id)).size).toBe(GUESS_THEMES.length);
   });

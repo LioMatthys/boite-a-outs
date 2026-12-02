@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Button, Card, IconBadge, Screen, T } from '@/components/ui';
+import { useT } from '@/i18n';
 import { colors, space } from '@/theme';
 import { FEATURE_PITCH, PremiumFeature } from './features';
 import { usePremium } from './usePremium';
@@ -11,10 +12,11 @@ export const openPremium = () => router.push('/premium');
 
 /** Petit cadenas posé sur une tuile ou un élément verrouillé. */
 export function LockBadge({ size = 22, style }: { size?: number; style?: object }) {
+  const t = useT();
   return (
     <View
       style={[styles.badge, { width: size, height: size, borderRadius: size / 2 }, style]}
-      accessibilityLabel="Réservé à Tribukit Famille"
+      accessibilityLabel={t({ fr: 'Réservé à Tribukit Famille', es: 'Solo con Tribukit Familia' })}
     >
       <Ionicons name="lock-closed" size={size * 0.55} color={colors.white} />
     </View>
@@ -23,6 +25,7 @@ export function LockBadge({ size = 22, style }: { size?: number; style?: object 
 
 /** Encart « réservé à Tribukit Famille » avec un bouton vers l'écran d'achat. */
 export function LockedCard({ feature, title }: { feature: PremiumFeature; title?: string }) {
+  const t = useT();
   return (
     <Card style={{ alignItems: 'center', gap: space.sm }}>
       <IconBadge icon="lock-closed" gradient="brand" size={52} />
@@ -32,9 +35,9 @@ export function LockedCard({ feature, title }: { feature: PremiumFeature; title?
         </T>
       )}
       <T variant="body" center>
-        {FEATURE_PITCH[feature]}
+        {t(FEATURE_PITCH[feature])}
       </T>
-      <Button title="Découvrir Tribukit Famille" icon="sparkles" onPress={openPremium} />
+      <Button title={t({ fr: 'Découvrir Tribukit Famille', es: 'Descubrir Tribukit Familia' })} icon="sparkles" onPress={openPremium} />
     </Card>
   );
 }

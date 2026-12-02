@@ -8,7 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Tribukit: an Android-first Expo app (SDK 58, React Native 0.88, Expo Router, typed routes) that bundles small family tools: agenda, routines, sticker charts, hourglass timer, party games and a night light. It has no backend and no accounts. All data lives on the device in AsyncStorage.
 
-Everything user-facing is in French: UI strings, code comments, docs and commit messages. Keep it that way. Commits use a short French title, then a bulleted body. The roadmap and current status (store release, billing, open issues) are in [docs/PRODUCTISATION.md](docs/PRODUCTISATION.md).
+The app speaks French and Spanish (see Languages below). Code comments, docs and commit messages are in French. Keep it that way. Commits use a short French title, then a bulleted body. The roadmap and current status (store release, billing, open issues) are in [docs/PRODUCTISATION.md](docs/PRODUCTISATION.md).
 
 ## Commands
 
@@ -34,24 +34,36 @@ Expo Go is enough for most work. The night light's background or lock-screen aud
 - `useStoredState(key, initial)` is the only persistence primitive. Each key is stored as JSON under the prefix `boite:v1:`, in a module-level store that every component using that key shares through `useSyncExternalStore`. Hooks that use the same key stay in sync with no context provider.
 - A write that arrives before its key has finished loading waits for the load (`writeStored`). This guarantees a functional update applies to the real stored value, not to `initial`, and keeps startup from overwriting user data. Do not bypass this by writing to AsyncStorage directly.
 - Domain hooks in `src/data/` wrap it: `useAgenda`, `useRoutines`, `useBoards`. They read defensively (`Array.isArray` and similar checks, with fallbacks to defaults) because stored data may be corrupt or come from a restored backup. Keep that pattern in new hooks.
-- Backup and restore in Réglages use `exportAll` / `importAll`. Import runs every value through `sanitizeBackupData` in `validate.ts`:
+- The family (`agenda.members`, read through `useAgenda().members`) holds only children; agenda, routines and sticker boards all use it. `readMembers` drops the `famille` member that early versions created by default. An event with no child is for the whole family.
+- Backup and restore ("Partager famille" / "Charger famille", in Réglages and on the welcome screen) go through `useFamilyBackup()` in `src/hooks/`, which calls `exportAll` / `importAll`. Import runs every value through `sanitizeBackupData` in `validate.ts`:
   - A new key holding structured data needs a validator in `CHECKS`. Without one, only plain JSON values pass.
   - Key names must match `^[a-zA-Z]+(\.[a-zA-Z]+)*$`, i.e. dot-separated letters only. A key with a digit, hyphen or underscore is silently dropped on restore.
   - The `premium` key is in `PRIVATE_KEYS` and is never exported or imported.
 - `clearAll()` is the last resort offered by the root `ErrorBoundary`.
+
+### Languages: `src/i18n/`
+
+- Every user-facing string is written in place in both languages: `const t = useT(); t({ fr: '…', es: '…' })`. The type `L<T> = Record<'fr' | 'es', T>` makes TypeScript reject a text that lacks a language. This includes accessibility labels, alerts and notifications.
+- Module-level constants with text are typed `L` (for example the `title` and `desc` fields of `GAMES`). Game content that differs between languages (word lists, riddles, categories) is `L<string[]>`, adapted for Spain rather than translated word for word.
+- Outside React (notifications, defaults created at first launch), use `tr({ fr, es })` or `currentLang()`.
+- The setting `reglages.langue` is `auto`, `fr` or `es`. `auto` follows the phone through `expo-localization` and falls back to French. The root layout keeps the splash screen up until the setting is loaded.
+- Dates go through `DAYS[lang]`, `MONTHS[lang]`, `formatDay` and `dayLabel` in `src/data/agenda.ts`.
+- Data the app creates by default, such as the starter routines, is displayed in the current language as long as the user has not edited it. User input is never translated.
+- Spanish is Spain Spanish, addressing the user as *tú*. Keep to the established vocabulary, for example *pegatinas*, *luz quitamiedos* and *Tribukit Familia*.
 
 ### Free vs paid: `src/premium/`
 
 - `features.ts` is the single source of truth: limits (`FREE_LIMITS`), paid games (`PREMIUM_GAMES`, using ids from `src/data/games.ts`), copy, price, and pure rule functions (`isGameLocked`, `canAddRoutine`, `isBoardLocked`, `isSongLocked`, `isWakeLocked`). Screens call these rules and never hard-code limits.
 - `isSongLocked` works by index, so the order of `SONGS` in `src/data/sounds.ts` decides which lullabies are free.
 - Paid-only screens wrap their content in `<PremiumGate>`. Partially locked screens use `LockBadge`, `LockedCard` and `openPremium()`.
-- Billing is not wired up yet. `BILLING_READY = false` and `billing.ts` is a stub that returns `unavailable`. Until then, `/premium` offers a "mode test" unlock. The integration plan (expo-iap) is in the `billing.ts` header and in docs/PRODUCTISATION.md, step D.
+- Billing is not wired up yet. `BILLING_READY = false` and `billing.ts` is a stub that returns `unavailable`. Until then, `/premium` offers a "mode test" unlock. The integration plan is in the `billing.ts` header and in docs/PRODUCTISATION.md, step D. It uses RevenueCat rather than expo-iap, so that one purchase can follow the family account (step G: Google sign-in, Firestore sync between both parents' phones).
 
 ### Navigation and screens: `src/app/`
 
 - The root `_layout.tsx` defines a single `Stack` with a custom `AppHeader`. A new screen needs a `<Stack.Screen>` entry for its title and an entry in `HEADER_GRADIENT`, keyed by route name, for its tool-colored header. Without that entry the header falls back to `brand`.
+- Two `Stack.Protected` groups split the app on "at least one child is saved". Without a child, only `/bienvenue` is reachable: it asks for the children's first names, or loads a family file. Once one is saved, the guards switch and the app opens on the home screen. A new screen goes in the first group.
 - The root layout also:
-  - loads the Nunito fonts and holds the splash screen until they are ready;
+  - loads the Nunito fonts, the language setting and the family, and holds the splash screen until they are ready;
   - sets the notification handler;
   - creates the `sablier` Android channel;
   - mounts `useReminderSync()`;

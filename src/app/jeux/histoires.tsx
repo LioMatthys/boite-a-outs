@@ -5,23 +5,28 @@ import { ReactNode, useEffect, useState } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Button, Gradient, Screen, T } from '@/components/ui';
 import { STORY_PARTS, StoryPart, drawCard, drawStory } from '@/data/histoires';
+import { Lang, useLang, useT } from '@/i18n';
 import { PremiumGate } from '@/premium/PremiumGate';
 import { colors, fonts, radius, shadow, space } from '@/theme';
 
 export default function Histoires() {
+  const t = useT();
+  const lang = useLang();
   return (
-    <PremiumGate feature="game" title="Histoires du soir">
-      <HistoiresGame />
+    <PremiumGate feature="game" title={t({ fr: 'Histoires du soir', es: 'Cuentos' })}>
+      {/* langue changée : on retire des cartes dans la nouvelle langue */}
+      <HistoiresGame key={lang} lang={lang} />
     </PremiumGate>
   );
 }
 
-function HistoiresGame() {
-  const [story, setStory] = useState(drawStory);
+function HistoiresGame({ lang }: { lang: Lang }) {
+  const t = useT();
+  const [story, setStory] = useState(() => drawStory(lang));
 
   const redraw = (part?: StoryPart) => {
     Haptics.selectionAsync().catch(() => {});
-    setStory((s) => (part ? { ...s, [part]: drawCard(part, s[part]) } : drawStory()));
+    setStory((s) => (part ? { ...s, [part]: drawCard(part, lang, s[part]) } : drawStory(lang)));
   };
 
   return (
@@ -29,13 +34,27 @@ function HistoiresGame() {
       contentStyle={{ gap: space.md }}
       footer={
         <View style={{ gap: space.sm }}>
-          <Button title="Nouvelle histoire" icon="shuffle" size="lg" gradient="histoires" onPress={() => redraw()} />
-          <Button title="Lancer la veilleuse" icon="moon" variant="secondary" onPress={() => router.push('/veilleuse')} />
+          <Button
+            title={t({ fr: 'Nouvelle histoire', es: 'Nuevo cuento' })}
+            icon="shuffle"
+            size="lg"
+            gradient="histoires"
+            onPress={() => redraw()}
+          />
+          <Button
+            title={t({ fr: 'Lancer la veilleuse', es: 'Encender la luz quitamiedos' })}
+            icon="moon"
+            variant="secondary"
+            onPress={() => router.push('/veilleuse')}
+          />
         </View>
       }
     >
       <T variant="caption" center>
-        Il était une fois… Chacun ajoute une phrase à son tour. Touchez une carte pour la changer.
+        {t({
+          fr: 'Il était une fois… Chacun ajoute une phrase à son tour. Touchez une carte pour la changer.',
+          es: 'Érase una vez… Cada uno añade una frase por turnos. Toca una carta para cambiarla.',
+        })}
       </T>
       {STORY_PARTS.map((p) => (
         <Pressable
@@ -49,7 +68,7 @@ function HistoiresGame() {
               <Ionicons name={p.icon} size={22} color={colors.white} />
             </View>
             <View style={{ flex: 1, gap: 2 }}>
-              <Text style={styles.label}>{p.label}</Text>
+              <Text style={styles.label}>{t(p.label)}</Text>
               <Flip key={story[p.key]}>
                 <Text style={styles.text}>{story[p.key]}</Text>
               </Flip>

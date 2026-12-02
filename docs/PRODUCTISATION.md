@@ -1,6 +1,6 @@
 # Tribukit : plan de productisation
 
-*État au 30 novembre 2026.*
+*État au 1er décembre 2026.*
 
 Tribukit est une appli Android qui regroupe les petits outils de la vie de famille : agenda, routines, gommettes, sablier, jeux, veilleuse.
 
@@ -16,7 +16,7 @@ Ce document fixe :
 
 **Principe.** Les outils du quotidien restent gratuits, pour que l'appli devienne une habitude et récolte de bonnes notes. Un **achat unique** débloque le reste : contenus en plus et usage sans limite.
 
-**Pourquoi pas d'abonnement.** Les données restent sur le téléphone. Il n'y a donc pas de serveur ni de coût récurrent à couvrir, et les parents rejettent volontiers les abonnements pour ce type d'outil.
+**Pourquoi pas d'abonnement.** Sans compte famille, les données restent sur le téléphone, sans serveur ni coût récurrent. Le compte famille (étape G) ajoute un serveur, mais il ne stocke que quelques documents par famille : son coût par famille doit rester très faible (à chiffrer au prototype). Un achat unique reste donc tenable, et les parents rejettent volontiers les abonnements pour ce type d'outil.
 
 **Pourquoi pas de publicité.** Les enfants utilisent l'appli. La publicité y serait malvenue et imposerait les contraintes Google sur les annonces pour les familles.
 
@@ -29,7 +29,8 @@ Ce document fixe :
 | Gommettes | 2 tableaux (2 enfants) | un par enfant, sans limite |
 | Veilleuse | lumière + 2 berceuses + minuterie | toutes les berceuses + feu vert du réveil |
 | Trois manches, Histoires du soir, En voiture | — | ✅ |
-| Sauvegarde / restauration | ✅ | — |
+| Compte famille : les deux parents connectés, données synchronisées, un seul achat pour la famille (étape G) | — | ✅ |
+| Sauvegarde / restauration en fichier | ✅ | — |
 
 ### Prix proposé
 
@@ -53,7 +54,7 @@ Le partage gratuit / payant est défini à un seul endroit : [src/premium/featur
 | Domaine | Fait |
 | --- | --- |
 | **Marque** | Nom Tribukit. Jeu de logos complet dans `assets/brand/`, généré par `npm run brand` : symbole, logo avec et sans le nom, horizontal et vertical, clair et sombre, monochrome, icône Play 512 px, bannière 1024 × 500. Icônes de l'appli : adaptative, à thème, notification, démarrage. |
-| **Configuration** | `app.json` passé à Tribukit (identifiant `life.overture.tribukit`, schéma `tribukit://`). |
+| **Configuration** | `app.json` passé à Tribukit (identifiant `com.tribukit.app`, schéma `tribukit://`). |
 | **Payant** | Module `src/premium/` : règles, état d'achat, écran « Tribukit Famille » (`/premium`), cadenas sur les jeux, routines, gommettes, berceuses et feu vert. La facturation reste à brancher (étape D). D'ici là, un bouton « Débloquer en mode test » permet de tout essayer. |
 | **Fiabilité des données** | Une écriture au démarrage ne peut plus effacer des données. Une sauvegarde est vérifiée clé par clé avant import. L'import est sûr : on écrit d'abord, on nettoie ensuite. Un écran de secours propose de réessayer ou de repartir de zéro. L'achat n'est pas transmis par une sauvegarde. |
 | **Rappels** | Resynchronisés à chaque retour dans l'appli. Masqués sur l'écran de verrouillage. Toucher un rappel ouvre l'agenda. L'autorisation des notifications est redemandée après une restauration. |
@@ -63,6 +64,9 @@ Le partage gratuit / payant est défini à un seul endroit : [src/premium/featur
 | **Accessibilité** | Libellés pour TalkBack sur les boutons à icône, les crans, les pastilles de couleur et les dés. Zones tactiles agrandies. Contraste du texte secondaire conforme AA. |
 | **Qualité** | Tests unitaires (`npm test`) sur : dates et récurrence, rappels, stockage, sauvegarde, règles gratuit/payant, contenus. Vérification des types et lint au vert. |
 | **Expérience (30 nov.)** | Accueil sur un seul écran, sans défiler. Routines : on choisit l'enfant puis « Commencer », chrono en pause, pictos brosse à dents / bottes et manteau / cartable. Gommettes : confettis, et « danse des animaux » en musique quand le tableau est rempli (un animal de plus à chaque série, son coupable). Sablier : grains de sable animés, durées en tags qui défilent, tout sur un écran. Devine qui : 350 cartes illustrées sur 8 thèmes, toutes vues avant de remélanger. « Quitter la partie » : fenêtre au style de l'appli, et le bouton Quitter fonctionne. |
+| **Décembre** | Routines : la gommette est collée d'office à la fin, et on choisit entre l'anneau et le sablier pendant la routine. Sablier : les grains tombent en continu. Calendrier de l'Avent en forme de sapin, du 1er au 25 décembre (gratuit). |
+| **Espagnol** | Toute l'appli en espagnol d'Espagne, contenus des jeux adaptés compris. Choix dans Réglages › Langue : automatique (langue du téléphone), français ou espagnol. |
+| **Bienvenue** | Au premier lancement, on saisit les prénoms des enfants (au moins un) avant d'ouvrir l'appli, ou on charge le fichier « Partager famille » de l'autre parent. La famille ne compte que les enfants : plus de membre « Toute la famille ». Un seul enfant : il est choisi d'office dans les routines. Sauvegarde renommée « Partager famille » / « Charger famille ». |
 
 ---
 
@@ -107,9 +111,9 @@ Checklist :
    - icône : `assets/brand/play-store-icone-512.png` ;
    - bannière : `assets/brand/play-store-banniere-1024x500.png` ;
    - captures d'écran, à faire sur le téléphone ;
-   - description courte et longue.
+   - description courte et longue, en français et en espagnol (ajouter la traduction « espagnol – es-ES » de la fiche, avec des captures en espagnol).
 4. Mettre en ligne la politique de confidentialité, dont le texte est prêt dans [politique-confidentialite.md](politique-confidentialite.md). Il suffit par exemple d'activer GitHub Pages sur le dépôt.
-5. Remplir le formulaire « Sécurité des données » : **aucune donnée collectée ni partagée**. Tout reste sur l'appareil, sans compte ni analytics.
+5. Remplir le formulaire « Sécurité des données » : **aucune donnée collectée ni partagée**. Tout reste sur l'appareil, sans compte ni analytics. C'est vrai jusqu'à la sortie du compte famille, qui demandera de mettre ce formulaire à jour (G.4).
 6. Faire la classification du contenu (questionnaire IARC).
 7. Choisir le public cible : les parents. Si des enfants sont visés, les règles « Familles » de Google s'appliquent. C'est compatible, puisqu'il n'y a ni pub ni SDK tiers, mais c'est à déclarer honnêtement.
 8. Déclarer le **service de premier plan « lecture multimédia »**, utilisé par la veilleuse pour jouer en arrière-plan. Google demande une courte vidéo qui montre l'usage.
@@ -117,12 +121,20 @@ Checklist :
 
 ### D. Facturation (développeur + 🧑 pour la Play Console)
 
+L'achat doit pouvoir valoir pour toute la famille (étape G). Google Play le rattache à un seul compte Google : on passe donc par **RevenueCat** dès maintenant, pour ne pas avoir à migrer les achats quand le compte famille arrivera.
+
 1. 🧑 Dans la Play Console, créer le produit intégré `tribukit_famille`, non consommable, à 4,99 €.
-2. Installer la bibliothèque recommandée par la doc Expo : `npx expo install expo-iap`. Il n'y a pas de serveur tiers ; RevenueCat est l'alternative si l'on veut des statistiques d'achat.
-3. Implémenter `purchase()` et `restore()` dans [src/premium/billing.ts](../src/premium/billing.ts) et passer `BILLING_READY` à `true` : le bouton « mode test » disparaît alors.
-4. Appeler `restore()` au lancement, pour retrouver un achat après une réinstallation.
-5. 🧑 Ajouter des « testeurs de licence » dans la Play Console, pour acheter sans payer pendant les tests.
-6. Construire un build de production : `npx eas-cli@latest build -p android --profile production`.
+2. 🧑 Créer le compte RevenueCat. Il est gratuit jusqu'à 2 500 $ de revenus mensuels suivis, puis prend 1 %. Y créer :
+   - l'appli Android ;
+   - l'accès `famille`, relié au produit `tribukit_famille` ;
+   - le compte de service Google Play, qui permet à RevenueCat de vérifier les achats.
+3. Installer le SDK : `npx expo install react-native-purchases`, puis refaire le build de développement. Vérifier la configuration sur la page de la doc Expo consacrée aux achats intégrés.
+4. Implémenter `purchase()` et `restore()` dans [src/premium/billing.ts](../src/premium/billing.ts) et passer `BILLING_READY` à `true` : le bouton « mode test » disparaît alors.
+5. Au lancement, lire l'accès `famille` pour retrouver un achat après une réinstallation. Avant le compte famille, l'utilisateur RevenueCat est anonyme. Ensuite, c'est l'identifiant de la famille (G).
+6. 🧑 Ajouter des « testeurs de licence » dans la Play Console, pour acheter sans payer pendant les tests.
+7. Construire un build de production : `npx eas-cli@latest build -p android --profile production`.
+
+Alternative sans service tiers : `expo-iap`. Mais pour que l'achat vaille sur les deux téléphones, il faudrait alors écrire un serveur qui vérifie l'achat (voir G).
 
 ### E. Lancement
 
@@ -137,81 +149,130 @@ Checklist :
 
 ### F. Après le lancement
 
-- Traduire l'appli en anglais et en espagnol. Le nom est déjà prévu pour.
+- Traduire l'appli en anglais (l'espagnol est fait : il suffit d'ajouter `en` au type `Lang` de `src/i18n/`, et TypeScript signale chaque texte à compléter).
 - Ajouter du contenu pour Tribukit Famille : nouvelles berceuses, packs de mots, nouvelles histoires.
 - Option : une alarme exacte pour des rappels à la minute près (permission `SCHEDULE_EXACT_ALARM`, que l'utilisateur doit accorder ; à justifier auprès de Google).
 
-### G. Connexion avec Google et sauvegarde sur Drive (développeur + 🧑)
+### G. Compte famille : les deux parents connectés, données synchronisées (développeur + 🧑)
 
-**Décision.** On ajoute « Se connecter avec Google » : l'appli fait plus pro et les familles retrouvent leurs données sur un nouveau téléphone. La connexion sert à **sauvegarder automatiquement dans le Google Drive de la famille**, dans le dossier caché propre à l'appli (`appDataFolder`). Il n'y a toujours **ni serveur ni compte Tribukit**, et le développeur n'a pas accès aux données. Cette étape ne bloque pas le lancement (E) : elle peut se faire avant ou juste après.
+**Décision.** Le compte famille fait partie de **Tribukit Famille**. Les deux parents se connectent avec Google et partagent un même compte famille :
 
-Hors périmètre :
+- l'agenda, les enfants, les routines et les tableaux de gommettes sont **synchronisés entre leurs téléphones**, en direct. Une modification faite hors ligne part au retour du réseau ;
+- **un seul achat vaut pour toute la famille** : l'autre parent est débloqué en rejoignant le compte ;
+- sur un nouveau téléphone, on retrouve tout en se reconnectant. Cela remplace la sauvegarde Drive prévue jusqu'ici.
 
-- l'achat Tribukit Famille, que Google Play rattache déjà au compte Play (`restore()` de l'étape D) ;
-- l'agenda partagé entre les deux parents, qui demanderait un serveur (Firebase ou Supabase). C'est un chantier distinct, de 2 à 4 semaines.
+Sans compte famille, rien ne change : l'appli s'utilise entièrement sans connexion, les données restent sur le téléphone, et la sauvegarde en fichier JSON reste disponible.
 
-**1. Choisir la bibliothèque.** D'après la doc Expo (novembre 2026), deux bibliothèques existent. Toutes deux demandent un **build de développement** : Expo Go ne suffit pas.
+Cette étape peut sortir après le lancement (E), dans une mise à jour. En revanche, RevenueCat est à brancher dès l'étape D : les achats faits avant le compte famille y seront alors rattachés sans migration.
 
-| Bibliothèque | Pour | Contre |
+**Ce qui change par rapport au plan précédent.**
+
+- **Il faut un serveur.** Le dossier Drive caché de l'appli (`appDataFolder`) appartient à un seul compte Google : deux parents ne peuvent pas le partager. Le plan « sauvegarde sur Drive » est abandonné.
+- **Google Play ne partage pas un achat intégré entre deux comptes.** La bibliothèque familiale de Google Play exclut les achats intégrés. C'est donc l'appli qui rattache l'achat au compte famille.
+- **Des données quittent le téléphone** : prénoms des enfants, agenda, routines. La politique de confidentialité, le formulaire « Sécurité des données », la suppression de compte et le RGPD sont à reprendre (point 4).
+
+**Choix techniques recommandés.**
+
+| Besoin | Choix | Pourquoi |
 | --- | --- | --- |
-| `@react-native-google-signin/google-signin`, version gratuite (« Original ») | Gratuite | Repose sur l'ancien SDK Android de connexion Google, **déprécié** par Google (il fonctionne encore) |
-| La même, version payante (« Universal ») | Repose sur Credential Manager, la méthode recommandée par Google | Licence payante |
-| `react-native-nitro-google-signin` | Gère Credential Manager d'après la doc Expo | Licence et compatibilité avec RN 0.88 **à vérifier** |
+| Connexion | Firebase Authentication, avec « Se connecter avec Google » | Le même compte Google retrouve sa famille sur un nouveau téléphone |
+| Données partagées | Cloud Firestore, hébergé dans l'UE | Synchronisation en direct, cache hors ligne, règles d'accès par famille, quotas gratuits au démarrage |
+| Bibliothèque | React Native Firebase (`@react-native-firebase/app`, `/auth`, `/firestore`) | S'appuie sur les SDK natifs Android, donc une persistance hors ligne fiable. Demande un build de développement, déjà en place |
+| Achat partagé | RevenueCat, avec l'identifiant de la famille comme identifiant d'utilisateur | Vérifie l'achat côté serveur et le rend valable sur tous les téléphones de la famille, sans écrire de serveur |
 
-Critère décisif : la bibliothèque doit fournir un **jeton d'accès avec le droit `drive.appdata`**, et pas seulement l'identité de l'utilisateur.
+Sans RevenueCat, il faudrait garder `expo-iap` et écrire une Cloud Function qui vérifie l'achat auprès de l'API Google Play, puis marque la famille comme payante : plus de code à maintenir.
 
-**2. 🧑 Console Google Cloud (1 à 2 h).**
+**Parcours.**
 
-1. Créer un projet et activer l'**API Google Drive**.
-2. Configurer l'écran de consentement OAuth :
-   - nom Tribukit, e-mail d'assistance, lien vers la politique de confidentialité en ligne (voir C.4) ;
-   - droit d'accès `https://www.googleapis.com/auth/drive.appdata`. Google le classe **non sensible** : la vérification de l'appli n'est pas obligatoire. Seule la vérification de marque est nécessaire pour afficher le nom et le logo sur l'écran d'autorisation.
-3. Créer les identifiants OAuth :
-   - un client **Android** pour `life.overture.tribukit`, avec l'empreinte SHA-1 de chaque clé de signature : la clé du build de développement EAS, et la clé de signature Play (Play Console › Release › Setup › App integrity) ;
-   - un client **Web**, nécessaire à certains jetons.
-4. En test, seuls les comptes testeurs déclarés peuvent se connecter. Passer l'écran de consentement « En production » avant la sortie.
+1. Le parent A a acheté Tribukit Famille. Dans Réglages › Compte famille, il choisit « Créer le compte famille » et se connecte avec Google. Ses données actuelles deviennent celles de la famille.
+2. « Inviter l'autre parent » crée un code de 6 caractères, valable 48 h et à usage unique. Il part par le menu de partage Android (SMS, WhatsApp…), avec un lien `tribukit://rejoindre/<code>` qui ouvre l'appli si elle est installée.
+3. Le parent B installe l'appli gratuite, choisit « Rejoindre une famille », se connecte avec Google et saisit le code. S'il a déjà des données, l'appli propose d'abord de les sauvegarder en fichier, puis les remplace par celles de la famille. Tribukit Famille est alors débloqué chez lui aussi.
+4. Sur un nouveau téléphone, il suffit de se reconnecter avec Google.
+5. « Quitter la famille » garde une copie sur le téléphone et arrête la synchronisation. « Supprimer mon compte » efface le compte, et les données de la famille quand le dernier membre part.
 
-**3. Prototype (1 jour) : lever les risques avant de construire.**
+**Ce qui est synchronisé.**
 
-- Installer la bibliothèque avec `npx expo install`, ajouter son plugin dans `app.json`, refaire le build de développement.
-- Sur le téléphone, vérifier :
-  - la connexion, puis un jeton d'accès `drive.appdata` ;
-  - l'envoi, la liste et le téléchargement d'un fichier dans `appDataFolder` (API REST Drive v3, avec un simple `fetch`) ;
-  - le cas le plus important : **désinstaller puis réinstaller l'appli, et retrouver la sauvegarde**. La doc Google dit que le dossier est supprimé quand l'utilisateur « désinstalle l'appli ». Il s'agit probablement de la déconnexion de l'appli dans les réglages de Drive, et non de la désinstallation sur le téléphone : à confirmer ;
-  - le jeton expiré (erreur 401 → vider le jeton en cache puis réessayer), l'annulation de la connexion, le mode hors ligne.
+- Synchronisé : les membres de la famille (enfants, couleurs), l'agenda, les routines, les tableaux de gommettes.
+- Reste sur chaque téléphone : les réglages des jeux et les cartes déjà vues, la veilleuse, le sablier, l'affichage du chrono des routines, le son de la danse des animaux.
+- Rappels de l'agenda : chaque téléphone programme ses propres notifications à partir de l'agenda partagé. `useReminderSync` refait déjà tout le calendrier à chaque changement, il n'y a rien à modifier.
 
-**4. Intégration (2 à 3 jours).**
+**🧑 Points à décider.**
 
-- **Module `src/cloud/`** :
-  - connexion, déconnexion, jeton toujours valide ;
-  - sauvegarde Drive qui réutilise `exportAll()` / `importAll()`. L'import valide déjà chaque clé.
-- **Stockage** : clés `cloud.account`, `cloud.auto` et `cloud.lastSync`, ajoutées aux clés privées (jamais exportées dans un fichier de sauvegarde) et validées dans `validate.ts`.
-- **Réglages**, section « Sauvegarde Google Drive » :
-  - bouton « Se connecter avec Google », conforme aux règles de présentation de Google ;
-  - compte connecté et date de la dernière sauvegarde ;
-  - « Sauvegarder maintenant », « Restaurer depuis Drive », interrupteur « Sauvegarde automatique » ;
-  - « Se déconnecter » et « Supprimer ma sauvegarde Drive ».
-- **Sauvegarde automatique** quand l'appli passe en arrière-plan, si une donnée a changé depuis la dernière sauvegarde. Pas de tâche de fond pour commencer.
-- **Nouveau téléphone** : après la connexion, si une sauvegarde existe et que l'appli est vide, proposer de la restaurer. L'autorisation des notifications est ensuite redemandée.
-- La sauvegarde manuelle en fichier JSON reste disponible.
+- **Nombre de comptes par famille** : 2 adultes au lancement. La limite porte sur les comptes, pas sur les appareils : chaque parent peut se connecter sur un téléphone et une tablette. Ouvrir plus tard à d'autres proches (grands-parents, nounou) ?
+- **Prix** : l'achat couvre désormais les deux parents et un service en ligne. Garder 4,99 € ou passer à 6,99 € ?
+- **Départ du parent qui a payé** : avec le réglage par défaut de RevenueCat, l'achat le suit s'il restaure ses achats ailleurs, et la famille repasse en gratuit. À confirmer, puis à expliquer dans l'aide.
 
-**5. 🧑 Conformité.**
+**1. 🧑 Console Firebase et RevenueCat (2 à 3 h).**
 
-- **Politique de confidentialité** à mettre à jour :
-  - l'e-mail Google sert uniquement à se connecter ;
-  - la sauvegarde est dans le Drive de l'utilisateur, sans accès pour le développeur ;
-  - expliquer comment la supprimer.
-- **« Sécurité des données » (C.5)** : aujourd'hui « aucune donnée collectée ». La sauvegarde fait sortir des données du téléphone : relire la définition de Google pour savoir si elle compte comme une collecte, et ce qu'il faut déclarer.
-- Le message « tout reste sur le téléphone » devient « vos données restent chez vous, et dans votre Drive si vous le souhaitez ».
+1. Créer le projet Firebase « Tribukit ».
+2. Ajouter l'appli Android `com.tribukit.app` avec les empreintes SHA-1 de chaque clé de signature : celle du build de développement EAS et celle de la signature Play (Play Console › Intégrité de l'appli). Télécharger `google-services.json`.
+3. Authentication : activer le fournisseur Google. Firebase crée le client OAuth Web dont la connexion a besoin. Écran de consentement : nom, logo, e-mail d'assistance, lien vers la politique de confidentialité. Seuls l'e-mail et le nom sont demandés, des droits de base qui n'exigent pas de vérification de l'appli.
+4. Firestore : créer la base dans une **région de l'UE**. Ce choix est définitif.
+5. Accepter l'avenant sur le traitement des données (RGPD) dans les réglages du projet.
+6. Côté RevenueCat, voir l'étape D.
 
-**6. Tests.**
+**2. Prototype (2 à 3 jours) : lever les risques avant de construire.**
 
-- Tests unitaires de la sauvegarde Drive, avec un faux `fetch`.
-- Sur le téléphone :
-  - sauvegarder ;
-  - désinstaller, réinstaller, restaurer ;
-  - restaurer sur un deuxième téléphone ;
-  - mode avion, jeton expiré, déconnexion.
+- Vérifier que React Native Firebase et la bibliothèque de connexion Google fonctionnent avec Expo SDK 58 et RN 0.88 : plugins dans `app.json`, `google-services.json`, nouveau build de développement. Pour la connexion Google, les bibliothèques et leurs limites sont celles déjà relevées : version gratuite de `@react-native-google-signin/google-signin` sur l'ancien SDK déprécié, version payante sur Credential Manager, ou `react-native-nitro-google-signin`. Il suffit cette fois d'un jeton d'identité, sans droit Drive.
+- Sur deux téléphones, avec deux comptes Google :
+  - connexion, création de la famille, invitation, adhésion ;
+  - un événement créé sur l'un apparaît sur l'autre en quelques secondes ;
+  - des modifications faites en mode avion partent au retour du réseau ;
+  - achat de test (testeur de licence) sur le premier, `logIn(familleId)` sur les deux : Tribukit Famille est débloqué sur le second sans rien acheter.
+- Compter les lectures et écritures d'une semaine d'usage type, et en déduire le coût par famille.
+
+**3. Intégration (2 à 3 semaines).**
+
+- **Données dans Firestore** :
+  - `familles/{id}` : membres, créateur, date ;
+  - une sous-collection par domaine (`evenements`, `personnes`, `routines`, `tableaux`), avec **un document par élément**. Deux parents qui modifient deux événements différents ne s'écrasent pas. Sur un même élément, la dernière modification gagne ;
+  - `invitations/{code}` pour les invitations.
+- **Synchronisation « local d'abord »** dans `src/cloud/sync.ts`. Les écrans continuent de lire `useStoredState` et ne changent pas.
+  - Envoi : à chaque changement d'une clé synchronisée, comparer avec le dernier état reçu et n'écrire que les éléments ajoutés, modifiés ou supprimés.
+  - Réception : l'écoute en direct de Firestore réécrit la clé locale sans la renvoyer, pour éviter les boucles.
+  - Ajouter au store de `useStoredState` un abonnement à une clé utilisable hors de React.
+  - Conserver l'ordre des listes avec un champ `ordre`.
+  - Coller une gommette dans une transaction, pour que deux ajouts simultanés ne s'écrasent pas.
+- **Règles de sécurité Firestore** :
+  - seuls les membres lisent et écrivent les données de leur famille ;
+  - une invitation se lit par son code, jamais en liste ;
+  - pour rejoindre, on ne peut ajouter que soi-même, avec une invitation valide, et s'il reste une place.
+
+  Les règles sont testées avec l'émulateur Firebase.
+- **Achat** (voir D) : `Purchases.logIn(familleId)` à la création ou à l'adhésion, `logOut()` en quittant la famille. Un achat fait avant la création du compte famille y est rattaché.
+- **Réglages › Compte famille** : créer, inviter, rejoindre, membres connectés, dernière synchronisation, quitter, supprimer le compte. Le bouton Google suit les règles de présentation de Google.
+- **Lien d'invitation** : route `rejoindre/[code]`. Le schéma `tribukit://` existe déjà.
+- **Stockage local** : clés `cloud.*` (compte, famille, dernière synchronisation), parmi les clés privées : elles ne sont jamais exportées dans un fichier de sauvegarde.
+
+**4. 🧑 Conformité.**
+
+- **Politique de confidentialité** à réécrire :
+  - quelles données partent sur le serveur : l'e-mail et le nom du compte, les prénoms des enfants, l'agenda, les routines, les gommettes ;
+  - où : Firebase, dans l'UE ;
+  - pourquoi : la synchronisation entre les membres de la famille ;
+  - combien de temps elles sont gardées, et comment les supprimer ;
+  - sans compte famille, rien ne sort du téléphone.
+- **« Sécurité des données » (C.5)** : déclarer ces données, collectées pour le fonctionnement de l'appli, chiffrées pendant le transfert, non partagées, avec suppression possible.
+- **Suppression de compte** : Google Play impose un chemin dans l'appli **et** une page web (ou un formulaire) pour demander la suppression. Elle doit aussi effacer les données liées au compte.
+- **RGPD** :
+  - tenir le registre des traitements ;
+  - base légale : l'exécution du service ;
+  - minimisation : les prénoms seulement, ni photo ni date de naissance ;
+  - hébergement dans l'UE, avenant accepté (point 1.5).
+
+  À faire relire si possible.
+- Le message « tout reste sur le téléphone » devient « sans compte famille, tout reste sur le téléphone ».
+
+**5. Tests.**
+
+- Unitaires :
+  - comparaison des listes (éléments ajoutés, modifiés, supprimés) ;
+  - application d'un changement reçu sans le renvoyer ;
+  - règles Firestore sur l'émulateur.
+- Sur deux téléphones :
+  - création, invitation, adhésion avec et sans données locales ;
+  - modifications croisées, mode avion des deux côtés ;
+  - achat partagé, départ de la famille, suppression de compte, réinstallation.
 
 ---
 
@@ -223,6 +284,10 @@ Critère décisif : la bibliothèque doit fournir un **jeton d'accès avec le dr
   - « Petit bac » est un nom générique ;
   - « Devine qui » est une expression courante, mais le visuel ne doit pas évoquer le jeu de société d'Hasbro.
 - **Rappels approximatifs :** Android peut décaler une notification de quelques minutes sans alarme exacte (voir F).
+- **Compte famille (G) :**
+  - un coût serveur récurrent, payé par un achat unique : poser une alerte de budget dans Google Cloud dès la création du projet ;
+  - une dépendance à deux services, Firebase et RevenueCat ;
+  - des données d'enfants hébergées hors du téléphone, ce qui demande un soin particulier pour le RGPD.
 - **Points de revue non traités, mineurs :**
   - pas de son quand une étape de routine se termine appli en arrière-plan ;
   - le sablier s'arrête si l'on quitte l'écran, ce qui est voulu mais pas signalé ;

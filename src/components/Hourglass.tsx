@@ -6,95 +6,144 @@ import Svg, { ClipPath, Defs, G, LinearGradient, Path, Rect, Stop } from 'react-
  * Sablier dessiné en SVG. progress : 0 (plein en haut) → 1 (tout en bas).
  * Repère interne : 100 x 160 (le goulot est en 50, 80).
  * Pendant l'écoulement : creux en entonnoir en haut, grains qui tombent autour du filet
- * et petits rebonds sur le tas (vues animées par-dessus le dessin, pilote natif).
+ * et petits rebonds sur le tas (vues animées par-dessus le dessin).
  */
 
-/** Grains autour du filet : écart au départ, dérive en tombant (unités du dessin), durée et décalage (ms). */
+/**
+ * Grains autour du filet : écart au départ et dérive en tombant (unités du dessin),
+ * nombre de chutes par tour d'horloge (leur vitesse) et décalage dans le tour.
+ */
 const FALLING = [
-  { dx: -0.6, drift: -2.6, dur: 640, delay: 0 },
-  { dx: 0.8, drift: 2.2, dur: 720, delay: 170 },
-  { dx: -0.3, drift: -1.2, dur: 560, delay: 330 },
-  { dx: 0.4, drift: 3.4, dur: 800, delay: 90 },
-  { dx: -0.9, drift: -3.6, dur: 760, delay: 420 },
-  { dx: 0.2, drift: 1.1, dur: 600, delay: 260 },
-  { dx: -0.5, drift: 0.4, dur: 680, delay: 510 },
+  { dx: -0.6, drift: -2.6, n: 6, phase: 0 },
+  { dx: 0.8, drift: 2.2, n: 5, phase: 0.37 },
+  { dx: -0.3, drift: -1.2, n: 7, phase: 0.71 },
+  { dx: 0.4, drift: 3.4, n: 5, phase: 0.18 },
+  { dx: -0.9, drift: -3.6, n: 6, phase: 0.53 },
+  { dx: 0.2, drift: 1.1, n: 7, phase: 0.86 },
+  { dx: -0.5, drift: 0.4, n: 6, phase: 0.29 },
 ];
 /** Petits rebonds sur le tas, à l'arrivée du filet. */
 const SPLASH = [
-  { dx: -5.5, up: 3.2, dur: 520, delay: 0 },
-  { dx: 4.6, up: 2.6, dur: 480, delay: 160 },
-  { dx: -2.8, up: 4, dur: 560, delay: 300 },
-  { dx: 6.2, up: 2.2, dur: 500, delay: 420 },
+  { dx: -5.5, up: 3.2, n: 6, phase: 0 },
+  { dx: 4.6, up: 2.6, n: 7, phase: 0.4 },
+  { dx: -2.8, up: 4, n: 5, phase: 0.65 },
+  { dx: 6.2, up: 2.2, n: 6, phase: 0.2 },
 ];
 
-function useLoop(dur: number, delay: number, easing: (t: number) => number) {
-  const v = useState(() => new Animated.Value(0))[0];
+/** Durée d'un tour d'horloge (ms). Chaque grain y fait un nombre entier de cycles : le tour suivant se raccorde sans saut. */
+const CLOCK_MS = 4000;
+
+/**
+ * Horloge 0 → 1 qui tourne en boucle sur le pilote natif : une seule animation, lancée une fois, que le
+ * téléphone répète tout seul. Les grains en déduisent leur position. Rien ne repasse par le JavaScript
+ * entre deux chutes : des boucles relancées depuis le JS à chaque chute finissaient par se figer.
+ */
+function useClock() {
+  const clock = useState(() => new Animated.Value(0))[0];
   useEffect(() => {
     const anim = Animated.loop(
-      Animated.sequence([
-        Animated.delay(delay),
-        Animated.timing(v, { toValue: 1, duration: dur, easing, useNativeDriver: true }),
-      ]),
+      Animated.timing(clock, { toValue: 1, duration: CLOCK_MS, easing: Easing.linear, useNativeDriver: true }),
     );
     anim.start();
     return () => anim.stop();
-  }, [v, dur, delay, easing]);
-  return v;
+  }, [clock]);
+  return clock;
 }
 
-const fallEasing = Easing.in(Easing.quad); // la gravité accélère le grain
+/** Avancement 0 → 1 d'un grain : `n` cycles par tour d'horloge, décalés de `phase`. */
+const cycle = (clock: Animated.Value, n: number, phase: number) =>
+  Animated.modulo(Animated.add(Animated.multiply(clock, n), phase), 1);
 
-function FallingGrain({ k, fall, color, g }: { k: number; fall: number; color: string; g: (typeof FALLING)[number] }) {
-  const v = useLoop(g.dur, g.delay, fallEasing);
-  const d = Math.max(2.4, 1.8 * k);
-  const style = useMemo(
-    () => ({
-      position: 'absolute' as const,
-      left: (50 + g.dx) * k - d / 2,
-      top: 80 * k,
-      width: d,
-      height: d,
-      borderRadius: d / 2,
-      backgroundColor: color,
-      opacity: v.interpolate({ inputRange: [0, 0.08, 0.85, 1], outputRange: [0, 1, 1, 0] }),
-      transform: [
-        { translateY: v.interpolate({ inputRange: [0, 1], outputRange: [0, fall * k] }) },
-        { translateX: v.interpolate({ inputRange: [0, 1], outputRange: [0, g.drift * k] }) },
-      ],
-    }),
-    [v, k, d, fall, color, g],
+/** Hauteur de chute la plus longue : du goulot (80) au fond du verre (148). */
+const MAX_FALL = 68;
+/** La gravité accélère le grain (t²), en quelques points pour l'interpolation native. */
+const GRAVITY_IN = [0, 0.25, 0.5, 0.75, 1];
+
+/**
+ * Grains qui tombent du goulot, toujours jusqu'au fond du verre : le cadre parent, haut comme la chute
+ * réelle, les coupe en arrivant sur le tas.
+ * Mémoïsé, avec des props simples : l'avancée du sablier ne redessine pas les grains.
+ */
+const FallingGrains = memo(function FallingGrains({ k, color }: { k: number; color: string }) {
+  const clock = useClock();
+  const styles = useMemo(() => {
+    const d = Math.max(2.4, 1.8 * k);
+    return FALLING.map((g) => {
+      const t = cycle(clock, g.n, g.phase);
+      return {
+        position: 'absolute' as const,
+        left: (50 + g.dx) * k - d / 2,
+        top: 0,
+        width: d,
+        height: d,
+        borderRadius: d / 2,
+        backgroundColor: color,
+        opacity: t.interpolate({ inputRange: [0, 0.06, 0.9, 1], outputRange: [0, 1, 1, 0] }),
+        transform: [
+          { translateY: t.interpolate({ inputRange: GRAVITY_IN, outputRange: GRAVITY_IN.map((x) => x * x * MAX_FALL * k) }) },
+          { translateX: t.interpolate({ inputRange: [0, 1], outputRange: [0, g.drift * k] }) },
+        ],
+      };
+    });
+  }, [clock, k, color]);
+  return (
+    <>
+      {styles.map((s, i) => (
+        <Animated.View key={i} style={s} />
+      ))}
+    </>
   );
-  return <Animated.View style={style} />;
-}
+});
 
-function SplashGrain({ k, apex, color, g }: { k: number; apex: number; color: string; g: (typeof SPLASH)[number] }) {
-  const v = useLoop(g.dur, g.delay, Easing.linear);
-  const d = Math.max(2.2, 1.6 * k);
-  const style = useMemo(
-    () => ({
-      position: 'absolute' as const,
-      left: 50 * k - d / 2,
-      top: apex * k - d,
-      width: d,
-      height: d,
-      borderRadius: d / 2,
-      backgroundColor: color,
-      opacity: v.interpolate({ inputRange: [0, 0.1, 0.75, 1], outputRange: [0, 1, 1, 0] }),
-      transform: [
-        { translateX: v.interpolate({ inputRange: [0, 1], outputRange: [0, g.dx * k] }) },
-        // petit arc : monte puis retombe un peu plus bas, sur la pente du tas
-        { translateY: v.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, -g.up * k, 1.6 * k] }) },
-      ],
-    }),
-    [v, k, d, apex, color, g],
+/** Marge au-dessus du sommet du tas, dans le cadre des rebonds (unités du dessin). */
+const SPLASH_ROOM = 8;
+
+/** Petits rebonds au sommet du tas : le cadre parent suit le sommet. Mémoïsé comme les chutes. */
+const SplashGrains = memo(function SplashGrains({ k, color }: { k: number; color: string }) {
+  const clock = useClock();
+  const styles = useMemo(() => {
+    const d = Math.max(2.2, 1.6 * k);
+    return SPLASH.map((g) => {
+      const t = cycle(clock, g.n, g.phase);
+      // rebond sur les 70 premiers % du cycle, puis une pause (grain invisible)
+      return {
+        position: 'absolute' as const,
+        left: 50 * k - d / 2,
+        top: SPLASH_ROOM * k - d,
+        width: d,
+        height: d,
+        borderRadius: d / 2,
+        backgroundColor: color,
+        opacity: t.interpolate({ inputRange: [0, 0.07, 0.52, 0.7, 1], outputRange: [0, 1, 1, 0, 0] }),
+        transform: [
+          { translateX: t.interpolate({ inputRange: [0, 0.7, 1], outputRange: [0, g.dx * k, g.dx * k] }) },
+          // petit arc : monte puis retombe un peu plus bas, sur la pente
+          {
+            translateY: t.interpolate({
+              inputRange: [0, 0.28, 0.7, 1],
+              outputRange: [0, -g.up * k, 1.6 * k, 1.6 * k],
+            }),
+          },
+        ],
+      };
+    });
+  }, [clock, k, color]);
+  return (
+    <>
+      {styles.map((s, i) => (
+        <Animated.View key={i} style={s} />
+      ))}
+    </>
   );
-  return <Animated.View style={style} />;
-}
+});
+
+/** Sable orange : couleur par défaut, aussi la première proposée sur l'écran Sablier. */
+export const SAND_DEFAULT = '#FFB65C';
 
 function HourglassBase({
   progress,
   size = 220,
-  sand = '#FFB65C',
+  sand = SAND_DEFAULT,
   running = false,
 }: {
   progress: number;
@@ -112,9 +161,6 @@ function HourglassBase({
   const dip = flowing ? Math.min(7, 80 - topLevel) : 0;
   const topSand = `M0 ${topLevel} H34 Q50 ${topLevel + dip * 2} 66 ${topLevel} H100 V80 H0 Z`;
   const k = size / 160; // pixels par unité du dessin
-  // hauteur de chute arrondie : les animations ne sont recalculées qu'au fil du remplissage
-  const fall = Math.max(4, Math.round(bottomLevel - 80));
-  const apex = 80 + fall;
 
   return (
     <View style={{ width: size * 0.625, height: size }}>
@@ -145,14 +191,21 @@ function HourglassBase({
         <Rect x={6} y={146} width={88} height={11} rx={5.5} fill="url(#wood)" />
       </Svg>
       {flowing && (
-        <View style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }} pointerEvents="none">
-          {FALLING.map((g, i) => (
-            <FallingGrain key={`f${i}`} k={k} fall={fall} color={sand} g={g} />
-          ))}
-          {SPLASH.map((g, i) => (
-            <SplashGrain key={`s${i}`} k={k} apex={apex} color={sand} g={g} />
-          ))}
-        </View>
+        <>
+          {/* du goulot au sommet du tas : les grains disparaissent en touchant le sable */}
+          <View
+            pointerEvents="none"
+            style={{ position: 'absolute', left: 0, right: 0, top: 80 * k, height: (bottomLevel - 80) * k, overflow: 'hidden' }}
+          >
+            <FallingGrains k={k} color={sand} />
+          </View>
+          <View
+            pointerEvents="none"
+            style={{ position: 'absolute', left: 0, right: 0, top: (bottomLevel - SPLASH_ROOM) * k, height: (SPLASH_ROOM + 4) * k }}
+          >
+            <SplashGrains k={k} color={sand} />
+          </View>
+        </>
       )}
     </View>
   );

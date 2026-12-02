@@ -4,6 +4,7 @@
  * Voir docs/PRODUCTISATION.md pour le raisonnement.
  */
 import type { IconName } from '@/components/ui';
+import type { L } from '@/i18n';
 
 /** Produit Google Play (achat intégré « non consommable »), à créer dans la Play Console. */
 export const PRODUCT_ID = 'tribukit_famille';
@@ -33,21 +34,50 @@ export const PREMIUM_GAMES: readonly string[] = ['times-up', 'histoires', 'voitu
 export type PremiumFeature = 'game' | 'routines' | 'boards' | 'songs' | 'wake';
 
 /** Ce que l'on gagne, affiché sur l'écran Tribukit Famille. */
-export const PERKS: { icon: IconName; title: string; desc: string }[] = [
-  { icon: 'game-controller', title: 'Tous les jeux', desc: 'Trois manches, Histoires du soir et En voiture.' },
-  { icon: 'moon', title: 'Toute la veilleuse', desc: 'Toutes les berceuses et le feu vert du réveil.' },
-  { icon: 'checkmark-done', title: 'Routines illimitées', desc: 'Matin, soir, bain, devoirs… autant que vous voulez.' },
-  { icon: 'star', title: 'Gommettes pour toute la tribu', desc: 'Un tableau pour chaque enfant, sans limite.' },
-  { icon: 'heart', title: 'Un seul paiement', desc: 'Pas d’abonnement, pas de publicité, vos données restent sur le téléphone.' },
+export const PERKS: { icon: IconName; title: L; desc: L }[] = [
+  {
+    icon: 'game-controller',
+    title: { fr: 'Tous les jeux', es: 'Todos los juegos' },
+    desc: { fr: 'Trois manches, Histoires du soir et En voiture.', es: 'Tres rondas, Cuentos y En el coche.' },
+  },
+  {
+    icon: 'moon',
+    title: { fr: 'Toute la veilleuse', es: 'Toda la luz quitamiedos' },
+    desc: { fr: 'Toutes les berceuses et le feu vert du réveil.', es: 'Todas las nanas y la luz verde del despertar.' },
+  },
+  {
+    icon: 'checkmark-done',
+    title: { fr: 'Routines illimitées', es: 'Rutinas ilimitadas' },
+    desc: { fr: 'Matin, soir, bain, devoirs… autant que vous voulez.', es: 'Mañana, noche, baño, deberes… todas las que quieras.' },
+  },
+  {
+    icon: 'star',
+    title: { fr: 'Gommettes pour toute la tribu', es: 'Pegatinas para toda la tribu' },
+    desc: { fr: 'Un tableau pour chaque enfant, sans limite.', es: 'Una tabla para cada peque, sin límite.' },
+  },
+  {
+    icon: 'heart',
+    title: { fr: 'Un seul paiement', es: 'Un solo pago' },
+    desc: {
+      fr: 'Pas d’abonnement, pas de publicité, vos données restent sur le téléphone.',
+      es: 'Sin suscripción ni publicidad, y tus datos se quedan en el teléfono.',
+    },
+  },
 ];
 
-/** Message d'accroche quand on touche une fonction verrouillée. */
-export const FEATURE_PITCH: Record<PremiumFeature, string> = {
-  game: 'Ce jeu fait partie de Tribukit Famille.',
-  routines: `La version gratuite garde ${FREE_LIMITS.routines} routines. Créez-en autant que vous voulez avec Tribukit Famille.`,
-  boards: `La version gratuite propose ${FREE_LIMITS.boards} tableaux de gommettes. Un tableau pour chaque enfant avec Tribukit Famille.`,
-  songs: 'Cette berceuse fait partie de Tribukit Famille.',
-  wake: 'Le feu vert du réveil fait partie de Tribukit Famille.',
+/** Message d'accroche quand on touche une fonction verrouillée : `t(FEATURE_PITCH.boards)`. */
+export const FEATURE_PITCH: Record<PremiumFeature, L> = {
+  game: { fr: 'Ce jeu fait partie de Tribukit Famille.', es: 'Este juego forma parte de Tribukit Familia.' },
+  routines: {
+    fr: `La version gratuite garde ${FREE_LIMITS.routines} routines. Créez-en autant que vous voulez avec Tribukit Famille.`,
+    es: `La versión gratuita incluye ${FREE_LIMITS.routines} rutinas. Crea todas las que quieras con Tribukit Familia.`,
+  },
+  boards: {
+    fr: `La version gratuite propose ${FREE_LIMITS.boards} tableaux de gommettes. Un tableau pour chaque enfant avec Tribukit Famille.`,
+    es: `La versión gratuita ofrece ${FREE_LIMITS.boards} tablas de pegatinas. Una tabla para cada peque con Tribukit Familia.`,
+  },
+  songs: { fr: 'Cette berceuse fait partie de Tribukit Famille.', es: 'Esta nana forma parte de Tribukit Familia.' },
+  wake: { fr: 'Le feu vert du réveil fait partie de Tribukit Famille.', es: 'La luz verde del despertar forma parte de Tribukit Familia.' },
 };
 
 // ---------- règles (fonctions pures, testées) ----------

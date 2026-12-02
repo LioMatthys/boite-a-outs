@@ -1,6 +1,7 @@
 import * as Notifications from 'expo-notifications';
 import { useEffect, useState } from 'react';
 import { AppState, Platform } from 'react-native';
+import { L, Lang, currentLang, resolveLang, useLangSetting } from '@/i18n';
 import { AgendaEvent, Member, Reminder, addDays, fromKey, useAgenda } from './agenda';
 
 export const REMINDER_KIND = 'agenda-reminder';
@@ -9,11 +10,11 @@ const CHANNEL = 'agenda';
 /** Événement hebdomadaire qui n'a pas encore commencé : rappels datés sur ce nombre de semaines. */
 const FUTURE_WEEKS = 8;
 
-export const REMINDERS: { key: Reminder; label: string }[] = [
-  { key: '15min', label: '15 min avant' },
-  { key: '1h', label: '1 h avant' },
-  { key: 'matin', label: 'Le matin (7 h 30)' },
-  { key: 'veille', label: 'La veille (19 h)' },
+export const REMINDERS: { key: Reminder; label: L }[] = [
+  { key: '15min', label: { fr: '15 min avant', es: '15 min antes' } },
+  { key: '1h', label: { fr: '1 h avant', es: '1 h antes' } },
+  { key: 'matin', label: { fr: 'Le matin (7 h 30)', es: 'Por la mañana (7:30)' } },
+  { key: 'veille', label: { fr: 'La veille (19 h)', es: 'La víspera (19:00)' } },
 ];
 
 /** Rappels qui ont un sens pour cet horaire (pas de « 15 min avant » sur une journée entière). */
@@ -43,13 +44,26 @@ export function reminderDate(day: Date, time: string | undefined, r: Reminder) {
   }
 }
 
-function content(e: AgendaEvent, members: Member[]): Notifications.NotificationContentInput {
-  const when = {
-    '15min': `Dans 15 min · ${e.time}`,
-    '1h': `Dans 1 h · ${e.time}`,
-    matin: e.time ? `Aujourd’hui à ${e.time}` : 'Aujourd’hui',
-    veille: e.time ? `Demain à ${e.time}` : 'Demain',
-  }[e.reminder!];
+/** « a las 18:00 », mais « a la 01:30 » (une heure). */
+const aLas = (time: string) => (time.startsWith('01:') ? `a la ${time}` : `a las ${time}`);
+
+/** Contenu de la notification d'un rappel, dans la langue `lang`. */
+export function reminderContent(e: AgendaEvent, members: Member[], lang: Lang): Notifications.NotificationContentInput {
+  const when = (
+    lang === 'es'
+      ? {
+          '15min': `En 15 min · ${e.time}`,
+          '1h': `En 1 h · ${e.time}`,
+          matin: e.time ? `Hoy ${aLas(e.time)}` : 'Hoy',
+          veille: e.time ? `Mañana ${aLas(e.time)}` : 'Mañana',
+        }
+      : {
+          '15min': `Dans 15 min · ${e.time}`,
+          '1h': `Dans 1 h · ${e.time}`,
+          matin: e.time ? `Aujourd’hui à ${e.time}` : 'Aujourd’hui',
+          veille: e.time ? `Demain à ${e.time}` : 'Demain',
+        }
+  )[e.reminder!];
   const who = members.filter((m) => e.memberIds.includes(m.id)).map((m) => m.name);
   return {
     title: e.title,
@@ -70,7 +84,7 @@ export async function ensureNotificationPermission() {
   }
 }
 
-async function doSync(events: AgendaEvent[], members: Member[]) {
+async function doSync(events: AgendaEvent[], members: Member[], lang: Lang) {
   // on repart de zéro : plus simple et sûr que de suivre chaque modification
   const scheduled = await Notifications.getAllScheduledNotificationsAsync();
   // allSettled : une annulation qui échoue n'empêche pas de reprogrammer les autres
@@ -86,7 +100,7 @@ async function doSync(events: AgendaEvent[], members: Member[]) {
 
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync(CHANNEL, {
-      name: 'Rappels de l’agenda',
+      name: lang === 'es' ? 'Recordatorios de la agenda' : 'Rappels de l’agenda',
       // eslint-disable-next-line import/namespace -- enum ré-exporté, présent à l'exécution
       importance: Notifications.AndroidImportance.HIGH,
       // prénoms et notes masqués sur l'écran de verrouillage
@@ -105,7 +119,7 @@ async function doSync(events: AgendaEvent[], members: Member[]) {
       if (e.weekly && first <= now) {
         // déjà commencé : un rappel hebdomadaire (1 = dimanche pour expo-notifications)
         await Notifications.scheduleNotificationAsync({
-          content: content(e, members),
+          content: reminderContent(e, members, lang),
           trigger: {
             type: Notifications.SchedulableTriggerInputTypes.WEEKLY,
             weekday: first.getDay() + 1,
@@ -120,7 +134,7 @@ async function doSync(events: AgendaEvent[], members: Member[]) {
           const at = reminderDate(addDays(start, 7 * k), e.time, r);
           if (at <= now) continue;
           await Notifications.scheduleNotificationAsync({
-            content: content(e, members),
+            content: reminderContent(e, members, lang),
             trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: at, channelId: CHANNEL },
           });
         }
@@ -132,19 +146,26 @@ async function doSync(events: AgendaEvent[], members: Member[]) {
 }
 
 let queue: Promise<void> = Promise.resolve();
-/** Reprogramme tous les rappels de l'agenda (appels mis en file pour ne jamais se chevaucher). */
-export function syncReminders(events: AgendaEvent[], members: Member[]) {
-  queue = queue.then(() => doSync(events, members)).catch(() => {});
+/**
+ * Reprogramme tous les rappels de l'agenda (appels mis en file pour ne jamais se chevaucher).
+ * Les textes des notifications sont écrits dans `lang` (par défaut, la langue affichée).
+ */
+export function syncReminders(events: AgendaEvent[], members: Member[], lang: Lang = currentLang()) {
+  queue = queue.then(() => doSync(events, members, lang)).catch(() => {});
   return queue;
 }
 
 /**
- * À monter une fois (layout racine) : garde les rappels à jour à chaque modification de l'agenda
+ * À monter une fois (layout racine) : garde les rappels à jour à chaque modification de l'agenda,
+ * à chaque changement de langue (les notifications déjà programmées passent dans la nouvelle langue)
  * et à chaque retour au premier plan (les rappels datés des événements hebdomadaires à venir
  * ne couvrent que quelques semaines ; une autorisation retirée puis redonnée est aussi rattrapée).
  */
 export function useReminderSync() {
   const { events, members, loaded } = useAgenda();
+  // on attend le réglage de langue : pas de rappels programmés dans la mauvaise langue au démarrage
+  const [langSetting, , langLoaded] = useLangSetting();
+  const lang = resolveLang(langSetting);
   const [wakeups, setWakeups] = useState(0);
   useEffect(() => {
     const sub = AppState.addEventListener('change', (s) => {
@@ -152,11 +173,11 @@ export function useReminderSync() {
     });
     return () => sub.remove();
   }, []);
-  const payload = loaded ? JSON.stringify({ events: events.filter((e) => e.reminder), members }) : null;
+  const payload = loaded && langLoaded ? JSON.stringify({ events: events.filter((e) => e.reminder), members, lang }) : null;
   useEffect(() => {
     if (!payload) return;
-    const p = JSON.parse(payload) as { events: AgendaEvent[]; members: Member[] };
-    syncReminders(p.events, p.members);
+    const p = JSON.parse(payload) as { events: AgendaEvent[]; members: Member[]; lang: Lang };
+    syncReminders(p.events, p.members, p.lang);
   }, [payload, wakeups]);
 }
 

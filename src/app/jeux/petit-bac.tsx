@@ -20,25 +20,32 @@ import {
   ToggleRow,
   formatTime,
 } from '@/components/ui';
-import { BAC_CATEGORIES, BAC_DEFAULT, HARD_LETTERS, LETTERS } from '@/data/games';
+import { BAC_CATEGORIES, BAC_DEFAULT, HARD_LETTERS, LETTERS, bacKey, bacLabel } from '@/data/games';
 import { useConfirmLeave } from '@/hooks/useConfirmLeave';
 import { useCountdown } from '@/hooks/useCountdown';
 import { useSfx } from '@/hooks/useSfx';
+import { L, useLang, useT } from '@/i18n';
 import { useStoredState } from '@/storage/useStoredState';
 import { colors, fonts, personColor, radius, shadow } from '@/theme';
 
 type Phase = 'setup' | 'draw' | 'play' | 'score';
 const MEDALS = ['🥇', '🥈', '🥉'];
 
-const RULES: { icon: IconName; text: string }[] = [
-  { icon: 'text', text: 'Une lettre est tirée au sort.' },
-  { icon: 'create', text: 'Chacun écrit sur papier un mot par catégorie.' },
-  { icon: 'hand-left', text: 'Le premier qui a fini crie STOP… ou le chrono s’en charge !' },
+const RULES: { icon: IconName; text: L }[] = [
+  { icon: 'text', text: { fr: 'Une lettre est tirée au sort.', es: 'Se sortea una letra.' } },
+  { icon: 'create', text: { fr: 'Chacun écrit sur papier un mot par catégorie.', es: 'Cada uno escribe en un papel una palabra por categoría.' } },
+  {
+    icon: 'hand-left',
+    text: { fr: 'Le premier qui a fini crie STOP… ou le chrono s’en charge !', es: '¡El primero que acaba grita STOP… o lo hace el cronómetro!' },
+  },
 ];
 
 export default function PetitBac() {
   useKeepAwake();
+  const t = useT();
+  const lang = useLang();
   const [players, setPlayers] = usePlayers();
+  // catégories enregistrées par leur nom : nom français pour une catégorie intégrée (voir bacKey)
   const [cats, setCats] = useStoredState<string[]>('bac.categories', BAC_DEFAULT);
   const [extraCats, setExtraCats] = useStoredState<string[]>('bac.extra', []);
   const [duration, setDuration] = useStoredState('bac.duration', 120);
@@ -70,18 +77,22 @@ export default function PetitBac() {
     setPhase('score');
   });
 
-  const allCats = [...BAC_CATEGORIES, ...extraCats];
+  // identifiants des catégories proposées (intégrées puis ajoutées), sans doublon
+  const allCats = [...new Set([...BAC_CATEGORIES.map((c) => c.fr), ...extraCats.map(bacKey)])];
+  const selected = new Set(cats.map(bacKey));
+  const letters = LETTERS[lang];
+  const hardLetters = HARD_LETTERS[lang];
 
   const draw = () => {
-    const pool = LETTERS.filter((l) => !used.includes(l) && (!easy || !HARD_LETTERS.includes(l)));
-    const source = pool.length ? pool : LETTERS;
+    const pool = letters.filter((l) => !used.includes(l) && (!easy || !hardLetters.includes(l)));
+    const source = pool.length ? pool : letters;
     const final = source[Math.floor(Math.random() * source.length)];
     if (drawTimer.current) clearInterval(drawTimer.current);
     setPhase('draw');
     setDrawing(true);
     let n = 0;
     drawTimer.current = setInterval(() => {
-      setLetter(LETTERS[Math.floor(Math.random() * LETTERS.length)]);
+      setLetter(letters[Math.floor(Math.random() * letters.length)]);
       Haptics.selectionAsync().catch(() => {});
       if (++n >= 14) {
         if (drawTimer.current) clearInterval(drawTimer.current);
@@ -112,27 +123,34 @@ export default function PetitBac() {
   };
 
   const newGame = () => {
-    Alert.alert('Nouvelle partie ?', 'Les scores seront remis à zéro.', [
-      { text: 'Annuler', style: 'cancel' },
-      {
-        text: 'Nouvelle partie',
-        onPress: () => {
-          if (drawTimer.current) clearInterval(drawTimer.current);
-          drawTimer.current = null;
-          setDrawing(false);
-          setScores({});
-          setUsed([]);
-          setRound(0);
-          timer.reset(duration);
-          setPhase('setup');
+    Alert.alert(
+      t({ fr: 'Nouvelle partie ?', es: '¿Nueva partida?' }),
+      t({ fr: 'Les scores seront remis à zéro.', es: 'Los puntos volverán a cero.' }),
+      [
+        { text: t({ fr: 'Annuler', es: 'Cancelar' }), style: 'cancel' },
+        {
+          text: t({ fr: 'Nouvelle partie', es: 'Nueva partida' }),
+          onPress: () => {
+            if (drawTimer.current) clearInterval(drawTimer.current);
+            drawTimer.current = null;
+            setDrawing(false);
+            setScores({});
+            setUsed([]);
+            setRound(0);
+            timer.reset(duration);
+            setPhase('setup');
+          },
         },
-      },
-    ]);
+      ],
+    );
   };
+
+  const toggleCat = (key: string) => setCats(selected.has(key) ? cats.filter((x) => bacKey(x) !== key) : [...cats, key]);
 
   const addCat = () => {
     const c = newCat.trim();
-    if (!c || allCats.includes(c)) return;
+    // une catégorie intégrée est reconnue dans les deux langues
+    if (!c || allCats.includes(bacKey(c))) return;
     setExtraCats([...extraCats, c]);
     setCats([...cats, c]);
     setNewCat('');
@@ -141,7 +159,7 @@ export default function PetitBac() {
   // ---------- réglages ----------
   if (phase === 'setup') {
     return (
-      <Screen footer={<Button title="Tirer une lettre" icon="shuffle" size="lg" gradient="petitBac" onPress={draw} disabled={cats.length === 0} />}>
+      <Screen footer={<Button title={t({ fr: 'Tirer une lettre', es: 'Sacar una letra' })} icon="shuffle" size="lg" gradient="petitBac" onPress={draw} disabled={cats.length === 0} />}>
         <Card>
           {RULES.map((r, i) => (
             <Row key={i} gap={12}>
@@ -149,7 +167,7 @@ export default function PetitBac() {
                 <Text style={styles.ruleNumText}>{i + 1}</Text>
               </View>
               <T variant="body" style={{ flex: 1 }}>
-                {r.text}
+                {t(r.text)}
               </T>
             </Row>
           ))}
@@ -157,28 +175,27 @@ export default function PetitBac() {
 
         <PlayersEditor players={players} onChange={setPlayers} />
 
-        <Section title={`Catégories · ${cats.length}`}>
+        <Section title={`${t({ fr: 'Catégories', es: 'Categorías' })} · ${cats.length}`}>
           <Row wrap gap={6}>
             {allCats.map((c) => (
-              <Chip
-                key={c}
-                label={c}
-                gradient="petitBac"
-                selected={cats.includes(c)}
-                onPress={() => setCats(cats.includes(c) ? cats.filter((x) => x !== c) : [...cats, c])}
-              />
+              <Chip key={c} label={bacLabel(c, lang)} gradient="petitBac" selected={selected.has(c)} onPress={() => toggleCat(c)} />
             ))}
           </Row>
-          <Input placeholder="+ Ajouter une catégorie" value={newCat} onChangeText={setNewCat} onSubmitEditing={addCat} returnKeyType="done" />
+          <Input placeholder={t({ fr: '+ Ajouter une catégorie', es: '+ Añadir una categoría' })} value={newCat} onChangeText={setNewCat} onSubmitEditing={addCat} returnKeyType="done" />
         </Section>
 
-        <Section title="Réglages">
+        <Section title={t({ fr: 'Réglages', es: 'Ajustes' })}>
           <Card>
             <Row between>
-              <T variant="h3">Temps par manche</T>
+              <T variant="h3">{t({ fr: 'Temps par manche', es: 'Tiempo por ronda' })}</T>
               <Stepper value={duration} onChange={setDuration} min={30} max={600} step={30} format={formatTime} />
             </Row>
-            <ToggleRow label="Lettres faciles" hint="Sans K, Q, W, X, Y, Z" value={easy} onChange={setEasy} />
+            <ToggleRow
+              label={t({ fr: 'Lettres faciles', es: 'Letras fáciles' })}
+              hint={`${t({ fr: 'Sans', es: 'Sin' })} ${hardLetters.join(', ')}`}
+              value={easy}
+              onChange={setEasy}
+            />
           </Card>
         </Section>
       </Screen>
@@ -189,9 +206,9 @@ export default function PetitBac() {
   const footer =
     phase === 'draw' ? (
       <Row>
-        <Button title="Autre" icon="shuffle" variant="secondary" size="lg" onPress={draw} disabled={drawing} />
+        <Button title={t({ fr: 'Autre', es: 'Otra' })} icon="shuffle" variant="secondary" size="lg" onPress={draw} disabled={drawing} />
         <Button
-          title="C’est parti !"
+          title={t({ fr: 'C’est parti !', es: '¡Vamos!' })}
           icon="play"
           size="lg"
           gradient="petitBac"
@@ -202,7 +219,7 @@ export default function PetitBac() {
       </Row>
     ) : phase === 'play' ? (
       <Button
-        title="STOP ! J’ai fini"
+        title={t({ fr: 'STOP ! J’ai fini', es: '¡STOP! He acabado' })}
         icon="hand-left"
         size="lg"
         variant="danger"
@@ -213,13 +230,21 @@ export default function PetitBac() {
         }}
       />
     ) : (
-      <Button title="Valider · manche suivante" icon="checkmark" size="lg" gradient="petitBac" onPress={validateScores} />
+      <Button
+        title={t({ fr: 'Valider · manche suivante', es: 'Aceptar · siguiente ronda' })}
+        icon="checkmark"
+        size="lg"
+        gradient="petitBac"
+        onPress={validateScores}
+      />
     );
 
   return (
     <Screen footer={footer}>
       <View style={{ alignItems: 'center', gap: 6 }}>
-        <T variant="overline">Manche {Math.max(1, round + (phase === 'draw' ? 1 : 0))}</T>
+        <T variant="overline">
+          {t({ fr: 'Manche', es: 'Ronda' })} {Math.max(1, round + (phase === 'draw' ? 1 : 0))}
+        </T>
         <TimerRing
           progress={phase === 'play' || phase === 'score' ? timer.progress : 0}
           size={210}
@@ -233,7 +258,7 @@ export default function PetitBac() {
         {phase === 'play' && (
           <Text style={[styles.time, timer.remainingSec < 10 && { color: colors.danger }]}>{formatTime(timer.remainingSec)}</Text>
         )}
-        {phase === 'draw' && <T variant="body">Prêts ? Sortez vos crayons ✏️</T>}
+        {phase === 'draw' && <T variant="body">{t({ fr: 'Prêts ? Sortez vos crayons ✏️', es: '¿Listos? ¡Lápiz en mano! ✏️' })}</T>}
       </View>
 
       {phase === 'play' && (
@@ -244,7 +269,7 @@ export default function PetitBac() {
                 <Text style={styles.ruleNumText}>{i + 1}</Text>
               </View>
               <T variant="h3" style={{ flex: 1 }}>
-                {c}
+                {bacLabel(c, lang)}
               </T>
               <Text style={styles.catLetter}>{letter}…</Text>
             </Row>
@@ -253,9 +278,14 @@ export default function PetitBac() {
       )}
 
       {phase === 'score' && (
-        <Section title="Points de la manche">
+        <Section title={t({ fr: 'Points de la manche', es: 'Puntos de la ronda' })}>
           <Card>
-            <T variant="caption">10 pts par mot unique · 5 si quelqu’un a le même · 0 si vide.</T>
+            <T variant="caption">
+              {t({
+                fr: '10 pts par mot unique · 5 si quelqu’un a le même · 0 si vide.',
+                es: '10 pts por palabra única · 5 si alguien tiene la misma · 0 si está vacía.',
+              })}
+            </T>
             {players.map((p, i) => (
               <Row key={p} between>
                 <Row gap={10}>
@@ -270,7 +300,11 @@ export default function PetitBac() {
       )}
 
       {round > 0 && (
-        <Section title="Classement" action="Nouvelle partie" onAction={newGame}>
+        <Section
+          title={t({ fr: 'Classement', es: 'Clasificación' })}
+          action={t({ fr: 'Nouvelle partie', es: 'Nueva partida' })}
+          onAction={newGame}
+        >
           <Card>
             {ranking.map((p, i) => (
               <Row key={p} between>

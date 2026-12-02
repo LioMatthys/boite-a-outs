@@ -94,6 +94,20 @@ describe('sanitizeBackupData', () => {
       sanitizeBackupData({ 'gommettes.boards': { lea: { goal: 10, stickers: ['star'] }, tom: { goal: 'dix' } } }),
     ).toEqual({ 'gommettes.boards': { lea: { goal: 10, stickers: ['star'] } } });
   });
+  test('chrono des routines : seulement « anneau » ou « sablier »', () => {
+    expect(sanitizeBackupData({ 'routines.chrono': 'sablier' })).toEqual({ 'routines.chrono': 'sablier' });
+    expect(sanitizeBackupData({ 'routines.chrono': 'horloge' })).toEqual({});
+  });
+  test('langue : « auto », « fr » ou « es »', () => {
+    expect(sanitizeBackupData({ 'reglages.langue': 'es' })).toEqual({ 'reglages.langue': 'es' });
+    expect(sanitizeBackupData({ 'reglages.langue': 'de' })).toEqual({});
+  });
+  test('calendrier de l’Avent : seules les cases 1 à 25 sont gardées', () => {
+    expect(sanitizeBackupData({ 'avent.opened': { year: 2026, days: [1, 2, 26, 'trois'] } })).toEqual({
+      'avent.opened': { year: 2026, days: [1, 2] },
+    });
+    expect(sanitizeBackupData({ 'avent.opened': [1, 2] })).toEqual({});
+  });
   test('clés inconnues : valeurs simples acceptées, noms de clé suspects refusés', () => {
     expect(sanitizeBackupData({ 'voiture.tab': 'bingo', '../x': 1, 'a b': 2 })).toEqual({ 'voiture.tab': 'bingo' });
   });

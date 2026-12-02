@@ -5,23 +5,26 @@ import { Button, Card, Chip, Gradient, IconButton, Input, Row, Screen, Section, 
 import {
   AgendaEvent,
   DAYS,
-  DAYS_SHORT,
-  MONTHS,
+  DAY_LETTERS,
   Reminder,
   addDays,
+  dayLabel,
   fromKey,
   mondayOf,
   toKey,
   uid,
   useAgenda,
-  weekdayIndex,
 } from '@/data/agenda';
 import { ensureNotificationPermission, reminderOptions } from '@/data/reminders';
 import { useConfirmLeave } from '@/hooks/useConfirmLeave';
 import { useToday } from '@/hooks/useToday';
+import { L, useLang, useT } from '@/i18n';
 import { colors, fonts, radius } from '@/theme';
 
-const SUGGESTIONS = ['École', 'Sport', 'Piscine', 'Musique', 'Anniversaire', 'Médecin', 'Goûter chez…', 'Courses'];
+const SUGGESTIONS: L<string[]> = {
+  fr: ['École', 'Sport', 'Piscine', 'Musique', 'Anniversaire', 'Médecin', 'Goûter chez…', 'Courses'],
+  es: ['Cole', 'Deporte', 'Piscina', 'Música', 'Cumpleaños', 'Médico', 'Merienda en casa de…', 'Compras'],
+};
 const QUICK_TIMES: [number, number][] = [[8, 30], [12, 0], [16, 30], [18, 0]];
 
 export default function EditEvent() {
@@ -35,6 +38,8 @@ export default function EditEvent() {
 
 function EventForm({ existing: found, defaultDate }: { existing?: AgendaEvent; defaultDate?: string }) {
   const { members, saveEvent, deleteEvent } = useAgenda();
+  const t = useT();
+  const lang = useLang();
   const today = useToday();
   // figé à l'ouverture : l'écran ne change pas pendant sa fermeture après une suppression
   const [existing] = useState(found);
@@ -54,7 +59,11 @@ function EventForm({ existing: found, defaultDate }: { existing?: AgendaEvent; d
   const draft = JSON.stringify([title, date, allDay, hour, minute, memberIds, weekly, note, reminder]);
   const [initialDraft] = useState(draft);
   const [leaving, setLeaving] = useState(false);
-  useConfirmLeave(!leaving && draft !== initialDraft, 'Quitter sans enregistrer ?', 'Vos modifications seront perdues.');
+  useConfirmLeave(
+    !leaving && draft !== initialDraft,
+    t({ fr: 'Quitter sans enregistrer ?', es: '¿Salir sin guardar?' }),
+    t({ fr: 'Vos modifications seront perdues.', es: 'Se perderán los cambios.' }),
+  );
   // on ne quitte qu'une fois la protection levée (après le rendu), sinon la confirmation s'afficherait
   useEffect(() => {
     if (leaving) router.back();
@@ -67,7 +76,13 @@ function EventForm({ existing: found, defaultDate }: { existing?: AgendaEvent; d
 
   const pickReminder = async (r: Reminder | undefined) => {
     if (r && !(await ensureNotificationPermission())) {
-      Alert.alert('Notifications désactivées', 'Autorisez les notifications de l’app dans les réglages du téléphone pour recevoir les rappels.');
+      Alert.alert(
+        t({ fr: 'Notifications désactivées', es: 'Notificaciones desactivadas' }),
+        t({
+          fr: 'Autorisez les notifications de l’app dans les réglages du téléphone pour recevoir les rappels.',
+          es: 'Permite las notificaciones de la app en los ajustes del teléfono para recibir los recordatorios.',
+        }),
+      );
       return;
     }
     setReminder(r);
@@ -80,7 +95,10 @@ function EventForm({ existing: found, defaultDate }: { existing?: AgendaEvent; d
 
   const save = () => {
     if (!title.trim()) {
-      Alert.alert('Il manque un titre', 'Par exemple « Piscine » ou « Anniversaire de Tom ».');
+      Alert.alert(
+        t({ fr: 'Il manque un titre', es: 'Falta un título' }),
+        t({ fr: 'Par exemple « Piscine » ou « Anniversaire de Tom ».', es: 'Por ejemplo, «Piscina» o «Cumpleaños de Hugo».' }),
+      );
       return;
     }
     saveEvent({
@@ -98,17 +116,21 @@ function EventForm({ existing: found, defaultDate }: { existing?: AgendaEvent; d
 
   const remove = () => {
     if (!existing) return;
-    Alert.alert('Supprimer cet événement ?', existing.weekly ? 'Il sera retiré de toutes les semaines.' : undefined, [
-      { text: 'Annuler', style: 'cancel' },
-      {
-        text: 'Supprimer',
-        style: 'destructive',
-        onPress: () => {
-          deleteEvent(existing.id);
-          setLeaving(true);
+    Alert.alert(
+      t({ fr: 'Supprimer cet événement ?', es: '¿Eliminar este evento?' }),
+      existing.weekly ? t({ fr: 'Il sera retiré de toutes les semaines.', es: 'Se quitará de todas las semanas.' }) : undefined,
+      [
+        { text: t({ fr: 'Annuler', es: 'Cancelar' }), style: 'cancel' },
+        {
+          text: t({ fr: 'Supprimer', es: 'Eliminar' }),
+          style: 'destructive',
+          onPress: () => {
+            deleteEvent(existing.id);
+            setLeaving(true);
+          },
         },
-      },
-    ]);
+      ],
+    );
   };
 
   return (
@@ -116,40 +138,56 @@ function EventForm({ existing: found, defaultDate }: { existing?: AgendaEvent; d
       footer={
         <Row>
           {existing && (
-            <IconButton icon="trash-outline" color={colors.danger} size={54} onPress={remove} accessibilityLabel="Supprimer" />
+            <IconButton
+              icon="trash-outline"
+              color={colors.danger}
+              size={54}
+              onPress={remove}
+              accessibilityLabel={t({ fr: 'Supprimer', es: 'Eliminar' })}
+            />
           )}
-          <Button title="Enregistrer" icon="checkmark" size="lg" onPress={save} style={{ flex: 1 }} />
+          <Button title={t({ fr: 'Enregistrer', es: 'Guardar' })} icon="checkmark" size="lg" onPress={save} style={{ flex: 1 }} />
         </Row>
       }
     >
-      <Stack.Screen options={{ title: existing ? 'Modifier' : 'Nouvel événement' }} />
+      <Stack.Screen
+        options={{ title: existing ? t({ fr: 'Modifier', es: 'Editar' }) : t({ fr: 'Nouvel événement', es: 'Nuevo evento' }) }}
+      />
 
-      <Section title="Quoi ?">
+      <Section title={t({ fr: 'Quoi ?', es: '¿Qué?' })}>
         <Input
-          placeholder="Judo, dentiste, goûter…"
+          placeholder={t({ fr: 'Judo, dentiste, goûter…', es: 'Judo, dentista, merienda…' })}
           value={title}
           onChangeText={setTitle}
           autoFocus={!existing}
-          accessibilityLabel="Titre de l’événement"
+          accessibilityLabel={t({ fr: 'Titre de l’événement', es: 'Título del evento' })}
           style={{ fontSize: 20, fontFamily: fonts.bold, paddingVertical: 14 }}
         />
         {!existing && (
           <Row wrap gap={6}>
-            {SUGGESTIONS.map((s) => (
+            {SUGGESTIONS[lang].map((s) => (
               <Chip key={s} label={s} selected={title === s} gradient="agenda" onPress={() => setTitle(s)} />
             ))}
           </Row>
         )}
       </Section>
 
-      <Section title="Quand ?">
+      <Section title={t({ fr: 'Quand ?', es: '¿Cuándo?' })}>
         <Card>
           <Row between>
-            <IconButton icon="chevron-back" size={36} onPress={() => setDate(toKey(addDays(d, -7)))} accessibilityLabel="Semaine précédente" />
-            <T variant="h3">
-              {DAYS[weekdayIndex(d)]} {d.getDate()} {MONTHS[d.getMonth()]}
-            </T>
-            <IconButton icon="chevron-forward" size={36} onPress={() => setDate(toKey(addDays(d, 7)))} accessibilityLabel="Semaine suivante" />
+            <IconButton
+              icon="chevron-back"
+              size={36}
+              onPress={() => setDate(toKey(addDays(d, -7)))}
+              accessibilityLabel={t({ fr: 'Semaine précédente', es: 'Semana anterior' })}
+            />
+            <T variant="h3">{dayLabel(d, lang)}</T>
+            <IconButton
+              icon="chevron-forward"
+              size={36}
+              onPress={() => setDate(toKey(addDays(d, 7)))}
+              accessibilityLabel={t({ fr: 'Semaine suivante', es: 'Semana siguiente' })}
+            />
           </Row>
           <Row gap={6}>
             {week.map((wd, i) => {
@@ -157,7 +195,7 @@ function EventForm({ existing: found, defaultDate }: { existing?: AgendaEvent; d
               const on = key === date;
               const inner = (
                 <>
-                  <Text style={[styles.wdLetter, on && { color: 'rgba(255,255,255,0.9)' }]}>{DAYS_SHORT[i].charAt(0)}</Text>
+                  <Text style={[styles.wdLetter, on && { color: 'rgba(255,255,255,0.9)' }]}>{DAY_LETTERS[lang][i]}</Text>
                   <Text style={[styles.wdNum, on && { color: colors.white }, key === todayKey && !on && { color: colors.primaryText }]}>
                     {wd.getDate()}
                   </Text>
@@ -169,7 +207,7 @@ function EventForm({ existing: found, defaultDate }: { existing?: AgendaEvent; d
                   onPress={() => setDate(key)}
                   style={{ flex: 1 }}
                   accessibilityRole="button"
-                  accessibilityLabel={`${DAYS[i]} ${wd.getDate()}`}
+                  accessibilityLabel={`${DAYS[lang][i]} ${wd.getDate()}`}
                   accessibilityState={{ selected: on }}
                 >
                   {on ? (
@@ -183,17 +221,34 @@ function EventForm({ existing: found, defaultDate }: { existing?: AgendaEvent; d
               );
             })}
           </Row>
-          <ToggleRow icon="repeat" label="Toutes les semaines" value={weekly} onChange={setWeekly} />
+          <ToggleRow
+            icon="repeat"
+            label={t({ fr: 'Toutes les semaines', es: 'Cada semana' })}
+            value={weekly}
+            onChange={setWeekly}
+          />
         </Card>
       </Section>
 
-      <Section title="À quelle heure ?">
+      <Section title={t({ fr: 'À quelle heure ?', es: '¿A qué hora?' })}>
         <Card>
-          <ToggleRow icon="sunny-outline" label="Toute la journée" value={allDay} onChange={setAllDay} />
+          <ToggleRow
+            icon="sunny-outline"
+            label={t({ fr: 'Toute la journée', es: 'Todo el día' })}
+            value={allDay}
+            onChange={setAllDay}
+          />
           {!allDay && (
             <>
               <Row style={{ justifyContent: 'space-around' }}>
-                <Stepper value={hour} onChange={setHour} min={0} max={23} format={(v) => `${v} h`} label="l’heure" />
+                <Stepper
+                  value={hour}
+                  onChange={setHour}
+                  min={0}
+                  max={23}
+                  format={(v) => `${v} h`}
+                  label={t({ fr: 'l’heure', es: 'la hora' })}
+                />
                 <Stepper
                   value={minute}
                   onChange={setMinute}
@@ -201,7 +256,7 @@ function EventForm({ existing: found, defaultDate }: { existing?: AgendaEvent; d
                   max={55}
                   step={5}
                   format={(v) => String(v).padStart(2, '0')}
-                  label="les minutes"
+                  label={t({ fr: 'les minutes', es: 'los minutos' })}
                 />
               </Row>
               <Row gap={6} style={{ justifyContent: 'center' }}>
@@ -223,13 +278,19 @@ function EventForm({ existing: found, defaultDate }: { existing?: AgendaEvent; d
         </Card>
       </Section>
 
-      <Section title="Rappel">
+      <Section title={t({ fr: 'Rappel', es: 'Recordatorio' })}>
         <Row wrap gap={6}>
-          <Chip label="Aucun" icon="notifications-off-outline" selected={!activeReminder} gradient="agenda" onPress={() => pickReminder(undefined)} />
+          <Chip
+            label={t({ fr: 'Aucun', es: 'Ninguno' })}
+            icon="notifications-off-outline"
+            selected={!activeReminder}
+            gradient="agenda"
+            onPress={() => pickReminder(undefined)}
+          />
           {reminders.map((r) => (
             <Chip
               key={r.key}
-              label={r.label}
+              label={t(r.label)}
               icon="notifications-outline"
               selected={activeReminder === r.key}
               gradient="agenda"
@@ -239,7 +300,7 @@ function EventForm({ existing: found, defaultDate }: { existing?: AgendaEvent; d
         </Row>
       </Section>
 
-      <Section title="Pour qui ?">
+      <Section title={t({ fr: 'Pour qui ?', es: '¿Para quién?' })}>
         <Row wrap gap={6}>
           {members.map((m) => (
             <Chip
@@ -253,13 +314,13 @@ function EventForm({ existing: found, defaultDate }: { existing?: AgendaEvent; d
         </Row>
       </Section>
 
-      <Section title="Note">
+      <Section title={t({ fr: 'Note', es: 'Nota' })}>
         <Input
-          placeholder="Apporter le maillot, adresse…"
+          placeholder={t({ fr: 'Apporter le maillot, adresse…', es: 'Llevar el bañador, dirección…' })}
           value={note}
           onChangeText={setNote}
           multiline
-          accessibilityLabel="Note"
+          accessibilityLabel={t({ fr: 'Note', es: 'Nota' })}
           style={{ minHeight: 70 }}
         />
       </Section>

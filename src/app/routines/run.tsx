@@ -2,22 +2,25 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useKeepAwake } from 'expo-keep-awake';
 import { type NativeStackNavigationOptions, Stack, router, useLocalSearchParams } from 'expo-router';
-import { ReactNode, useEffect, useMemo, useState } from 'react';
+import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, Text, Vibration, View, useWindowDimensions } from 'react-native';
 import { AppHeader } from '@/components/AppHeader';
-import { celebrateBoard, celebrateSticker } from '@/components/Celebration';
+import { Hourglass, SAND_DEFAULT } from '@/components/Hourglass';
 import { TimerRing } from '@/components/TimerRing';
 import { Avatar, Button, EmptyState, Gradient, IconBadge, IconButton, Row, Screen, T, formatTime } from '@/components/ui';
-import { FAMILY_ID, Member, useAgenda } from '@/data/agenda';
-import { isComplete, seriesOf, stickerOf, useBoards } from '@/data/gommettes';
+import { Member, useAgenda } from '@/data/agenda';
+import { isComplete, useBoards } from '@/data/gommettes';
 import { Routine, useRoutines } from '@/data/routines';
 import { useCountdown } from '@/hooks/useCountdown';
 import { useSfx } from '@/hooks/useSfx';
+import { useT } from '@/i18n';
 import { isBoardLocked } from '@/premium/features';
 import { usePremium } from '@/premium/usePremium';
+import { useStoredState } from '@/storage/useStoredState';
 import { colors, fonts, radius, shadow, space } from '@/theme';
 
 export default function RunRoutine() {
+  const t = useT();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { routines, loaded } = useRoutines();
   const agenda = useAgenda();
@@ -30,19 +33,27 @@ export default function RunRoutine() {
       <Screen contentStyle={{ flexGrow: 1, justifyContent: 'center' }}>
         <EmptyState
           icon="alert-circle-outline"
-          title={routine ? 'Cette routine n’a pas d’étape' : 'Routine introuvable'}
-          hint={routine ? 'Ajoutez au moins une étape pour la lancer.' : 'Elle a peut-être été supprimée.'}
+          title={
+            routine
+              ? t({ fr: 'Cette routine n’a pas d’étape', es: 'Esta rutina no tiene pasos' })
+              : t({ fr: 'Routine introuvable', es: 'Rutina no encontrada' })
+          }
+          hint={
+            routine
+              ? t({ fr: 'Ajoutez au moins une étape pour la lancer.', es: 'Añade al menos un paso para empezarla.' })
+              : t({ fr: 'Elle a peut-être été supprimée.', es: 'Puede que se haya eliminado.' })
+          }
         />
         {routine && (
           <Button
-            title="Modifier la routine"
+            title={t({ fr: 'Modifier la routine', es: 'Editar la rutina' })}
             icon="pencil"
             gradient="routines"
             onPress={() => router.replace({ pathname: '/routines/edit', params: { id: routine.id } })}
           />
         )}
         <Button
-          title="Retour"
+          title={t({ fr: 'Retour', es: 'Volver' })}
           icon="arrow-back"
           variant="secondary"
           onPress={() => (router.canGoBack() ? router.back() : router.replace('/routines'))}
@@ -50,22 +61,28 @@ export default function RunRoutine() {
       </Screen>
     );
   }
-  const kids = agenda.members.filter((m) => m.id !== FAMILY_ID);
-  return <Run routine={routine} kids={kids} />;
+  return <Run routine={routine} kids={agenda.members} />;
 }
 
 type Phase = 'who' | 'steps' | 'done';
 
 function Run({ routine, kids }: { routine: Routine; kids: Member[] }) {
   useKeepAwake();
+  const t = useT();
   const boards = useBoards();
   const { premium } = usePremium();
   const ding = useSfx('ding');
   const [phase, setPhase] = useState<Phase>('who');
-  const [kid, setKid] = useState<Member | null>(null);
+  // un seul enfant : il est choisi d'office, sa gommette sera donnée sans rien demander
+  const [kid, setKid] = useState<Member | null>(() => (kids.length === 1 ? kids[0] : null));
   const [index, setIndex] = useState(0);
-  const [stuck, setStuck] = useState<string | null>(null); // gommette collée à la fin
+  const finished = useRef(false);
   const { width, height } = useWindowDimensions();
+  // chrono des étapes : cercle ou sablier (choix gardé d'une routine à l'autre), sable de la couleur du Sablier
+  const [chrono, setChrono] = useStoredState<'anneau' | 'sablier'>('routines.chrono', 'anneau');
+  const hourglass = chrono === 'sablier';
+  const [sand] = useStoredState('sablier.sand', SAND_DEFAULT);
+  const sandColor = typeof sand === 'string' ? sand : SAND_DEFAULT;
 
   // la routine a pu raccourcir pendant qu'on la suit : on reste dans les bornes
   const step = routine.steps[Math.min(index, routine.steps.length - 1)];
@@ -95,25 +112,35 @@ function Run({ routine, kids }: { routine: Routine; kids: Member[] }) {
       goTo(index + 1);
       return;
     }
+    // l'écran reste affiché pendant la transition : un double appui ne colle pas deux gommettes
+    if (finished.current) return;
+    finished.current = true;
     timer.reset(0);
-    ding();
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-    if (kid && canStick(kid)) giveSticker(kid);
+    if (kid && canStick(kid)) {
+      // dernière étape faite = routine finie : la gommette est collée tout de suite, et on file la voir
+      // arriver sur le tableau (confettis, danse si le tableau est rempli), sans écran de fin à valider
+      boards.addSticker(kid.id);
+      router.replace({ pathname: '/gommettes', params: { gagnant: kid.id, routine: routine.title } });
+      return;
+    }
+    ding();
     setPhase('done');
   };
 
   // la routine est pour tout le monde ; la gommette va seulement sur un tableau débloqué et pas encore rempli
-  const canStick = (k: Member) =>
-    !isBoardLocked(kids.findIndex((x) => x.id === k.id), premium) && !isComplete(boards.board(k.id));
-  const giveSticker = (k: Member) => {
-    const b = boards.board(k.id);
-    const completes = b.stickers.length + 1 >= b.goal;
-    boards.addSticker(k.id);
-    setKid(k);
-    setStuck(k.id);
-    celebrateSticker();
-    if (completes) setTimeout(() => celebrateBoard({ name: k.name, series: seriesOf(b), goal: b.goal, reward: b.reward }), 900);
-  };
+  const lockedBoard = (k: Member) => isBoardLocked(kids.findIndex((x) => x.id === k.id), premium);
+  const canStick = (k: Member) => !lockedBoard(k) && !isComplete(boards.board(k.id));
+  const noSticker = (k: Member) =>
+    lockedBoard(k)
+      ? t({
+          fr: `Le tableau de gommettes de ${k.name} fait partie de Tribukit Famille.`,
+          es: `La tabla de pegatinas de ${k.name} es parte de Tribukit Familia.`,
+        })
+      : t({
+          fr: `Le tableau de gommettes de ${k.name} est déjà complet.`,
+          es: `La tabla de pegatinas de ${k.name} ya está completa.`,
+        });
 
   const togglePause = () => {
     Haptics.selectionAsync().catch(() => {});
@@ -134,17 +161,34 @@ function Run({ routine, kids }: { routine: Routine; kids: Member[] }) {
     return (
       <Screen
         contentStyle={{ gap: space.md }}
-        footer={<Button title="Commencer" icon="play" size="lg" gradient={routine.gradient} onPress={() => begin(kid)} />}
+        footer={
+          <Button
+            title={t({ fr: 'Commencer', es: 'Empezar' })}
+            icon="play"
+            size="lg"
+            gradient={routine.gradient}
+            // il faut savoir à qui donner la gommette à la fin
+            disabled={kids.length > 0 && !kid}
+            onPress={() => begin(kid)}
+          />
+        }
       >
         {header}
         {kids.length > 0 && (
           <>
             <View style={{ gap: 4 }}>
               <T variant="title" center>
-                C’est la routine de qui ?
+                {t({ fr: 'C’est la routine de qui ?', es: '¿De quién es la rutina?' })}
               </T>
               <T variant="caption" center>
-                {kid ? `${kid.name} gagnera une gommette à la fin.` : 'Touchez un prénom : il gagnera une gommette à la fin.'}
+                {!kid
+                  ? t({
+                      fr: 'Touchez un prénom pour commencer : il gagnera une gommette à la fin.',
+                      es: 'Toca un nombre para empezar: ganará una pegatina al final.',
+                    })
+                  : canStick(kid)
+                    ? t({ fr: `${kid.name} gagnera une gommette à la fin.`, es: `${kid.name} ganará una pegatina al final.` })
+                    : `${noSticker(kid)} ${t({ fr: 'Pas de gommette cette fois.', es: 'Esta vez no hay pegatina.' })}`}
               </T>
             </View>
             <View style={styles.kids}>
@@ -155,7 +199,7 @@ function Run({ routine, kids }: { routine: Routine; kids: Member[] }) {
                     key={k.id}
                     onPress={() => {
                       Haptics.selectionAsync().catch(() => {});
-                      setKid(on ? null : k);
+                      setKid(k);
                     }}
                     accessibilityRole="button"
                     accessibilityState={{ selected: on }}
@@ -196,20 +240,28 @@ function Run({ routine, kids }: { routine: Routine; kids: Member[] }) {
     );
   }
 
-  // ---------- bravo ----------
+  // ---------- bravo (sans gommette : pas d'enfant, ou tableau complet / réservé à Tribukit Famille) ----------
   if (phase === 'done') {
-    const b = stuck ? boards.board(stuck) : null;
-    const last = b && b.stickers.length > 0 ? stickerOf(b.stickers[b.stickers.length - 1]) : null;
-    // personne choisi au départ : on peut encore donner la gommette
-    const winners = !stuck && !kid ? kids.filter(canStick) : [];
     return (
       <Screen
         footer={
           <View style={{ gap: space.sm }}>
             {kid && (
-              <Button title="Voir les gommettes" icon="star" size="lg" gradient="gommettes" onPress={() => router.replace('/gommettes')} />
+              <Button
+                title={t({ fr: 'Voir les gommettes', es: 'Ver las pegatinas' })}
+                icon="star"
+                size="lg"
+                gradient="gommettes"
+                onPress={() => router.replace('/gommettes')}
+              />
             )}
-            <Button title="Terminer" variant={kid ? 'secondary' : 'primary'} gradient={routine.gradient} size="lg" onPress={() => router.back()} />
+            <Button
+              title={t({ fr: 'Terminer', es: 'Terminar' })}
+              variant={kid ? 'secondary' : 'primary'}
+              gradient={routine.gradient}
+              size="lg"
+              onPress={() => router.back()}
+            />
           </View>
         }
       >
@@ -219,48 +271,12 @@ function Run({ routine, kids }: { routine: Routine; kids: Member[] }) {
             <IconBadge icon="trophy" gradient={routine.gradient} size={140} />
           </Pop>
           <T variant="display" center>
-            {kid ? `Bravo ${kid.name} !` : 'Bravo !'}
+            {kid ? t({ fr: `Bravo ${kid.name} !`, es: `¡Bravo, ${kid.name}!` }) : t({ fr: 'Bravo !', es: '¡Bravo!' })}
           </T>
-          {b && last && (
-            <View style={[styles.reward, shadow.card]}>
-              <Pop delay={300}>
-                <View style={[styles.sticker, { backgroundColor: last.color }]}>
-                  <Ionicons name={last.icon} size={30} color={colors.white} />
-                </View>
-              </Pop>
-              <View style={{ flex: 1 }}>
-                <T variant="h3">+1 gommette</T>
-                <T variant="caption">
-                  {isComplete(b)
-                    ? `Tableau complet${b.reward ? ` : ${b.reward}` : ''} !`
-                    : `${b.stickers.length} sur ${b.goal}`}
-                </T>
-              </View>
-            </View>
-          )}
-          {kid && !b && <T variant="caption">Le tableau de gommettes est déjà complet.</T>}
-          {winners.length > 0 && (
-            <View style={{ gap: 10, alignSelf: 'stretch' }}>
-              <T variant="h3" center>
-                Qui gagne la gommette ?
-              </T>
-              <View style={styles.winners}>
-                {winners.map((k) => (
-                  <Pressable
-                    key={k.id}
-                    onPress={() => giveSticker(k)}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Donner la gommette à ${k.name}`}
-                    style={({ pressed }) => [styles.winner, shadow.card, { transform: [{ scale: pressed ? 0.95 : 1 }] }]}
-                  >
-                    <Avatar name={k.name} color={k.color} size={40} />
-                    <T variant="h3" numberOfLines={1}>
-                      {k.name}
-                    </T>
-                  </Pressable>
-                ))}
-              </View>
-            </View>
+          {kid && (
+            <T variant="caption" center>
+              {noSticker(kid)}
+            </T>
           )}
         </View>
       </Screen>
@@ -285,7 +301,7 @@ function Run({ routine, kids }: { routine: Routine; kids: Member[] }) {
             size={58}
             disabled={index === 0}
             onPress={() => goTo(index - 1)}
-            accessibilityLabel="Étape précédente"
+            accessibilityLabel={t({ fr: 'Étape précédente', es: 'Paso anterior' })}
           />
           {timed && (
             <IconButton
@@ -293,11 +309,19 @@ function Run({ routine, kids }: { routine: Routine; kids: Member[] }) {
               size={58}
               disabled={timeUp}
               onPress={togglePause}
-              accessibilityLabel={paused ? 'Reprendre le chrono' : 'Mettre le chrono en pause'}
+              accessibilityLabel={
+                paused
+                  ? t({ fr: 'Reprendre le chrono', es: 'Reanudar el crono' })
+                  : t({ fr: 'Mettre le chrono en pause', es: 'Pausar el crono' })
+              }
             />
           )}
           <Button
-            title={index === routine.steps.length - 1 ? 'Terminé !' : 'C’est fait !'}
+            title={
+              index === routine.steps.length - 1
+                ? t({ fr: 'Terminé !', es: '¡Terminado!' })
+                : t({ fr: 'C’est fait !', es: '¡Hecho!' })
+            }
             icon="checkmark"
             size="lg"
             gradient={routine.gradient}
@@ -320,22 +344,42 @@ function Run({ routine, kids }: { routine: Routine; kids: Member[] }) {
       </View>
       <Row between>
         <T variant="overline">
-          Étape {index + 1} sur {routine.steps.length}
+          {t({ fr: `Étape ${index + 1} sur ${routine.steps.length}`, es: `Paso ${index + 1} de ${routine.steps.length}` })}
         </T>
-        {kid && (
-          <Row gap={6}>
-            <Avatar name={kid.name} color={kid.color} size={24} />
-            <T variant="label">{kid.name}</T>
-          </Row>
-        )}
+        <Row gap={12}>
+          {kid && (
+            <Row gap={6}>
+              <Avatar name={kid.name} color={kid.color} size={24} />
+              <T variant="label">{kid.name}</T>
+            </Row>
+          )}
+          {/* toujours affiché (même sans chrono) : l'étape suivante ne décale pas l'écran */}
+          <IconButton
+            icon={hourglass ? 'timer-outline' : 'hourglass-outline'}
+            size={36}
+            onPress={() => setChrono(hourglass ? 'anneau' : 'sablier')}
+            accessibilityLabel={
+              hourglass
+                ? t({ fr: 'Afficher le chrono en cercle', es: 'Mostrar el crono en círculo' })
+                : t({ fr: 'Afficher le chrono en sablier', es: 'Mostrar el crono en reloj de arena' })
+            }
+          />
+        </Row>
       </Row>
 
       <View style={[styles.stage, compact && { gap: space.sm }]}>
         {timed ? (
           <View style={paused && { opacity: 0.45 }}>
-            <TimerRing progress={timer.progress} size={ring} stroke={compact ? 12 : 14} gradient={routine.gradient} danger={timeUp}>
-              <StepIcon key={step.id} step={step} gradient={routine.gradient} size={iconSize} />
-            </TimerRing>
+            {hourglass ? (
+              <Row gap={space.md}>
+                <StepIcon key={step.id} step={step} gradient={routine.gradient} size={Math.round(ring * 0.46)} />
+                <Hourglass progress={timer.progress} size={ring} sand={sandColor} running={timer.status === 'running'} />
+              </Row>
+            ) : (
+              <TimerRing progress={timer.progress} size={ring} stroke={compact ? 12 : 14} gradient={routine.gradient} danger={timeUp}>
+                <StepIcon key={step.id} step={step} gradient={routine.gradient} size={iconSize} />
+              </TimerRing>
+            )}
           </View>
         ) : (
           <StepIcon key={step.id} step={step} gradient={routine.gradient} size={iconSize} />
@@ -345,7 +389,11 @@ function Run({ routine, kids }: { routine: Routine; kids: Member[] }) {
         </Text>
         {timed && (
           <Text style={[styles.time, timeUp && { color: colors.danger }]}>
-            {timeUp ? 'Temps écoulé !' : paused ? `En pause · ${formatTime(timer.remainingSec)}` : formatTime(timer.remainingSec)}
+            {timeUp
+              ? t({ fr: 'Temps écoulé !', es: '¡Se acabó el tiempo!' })
+              : paused
+                ? `${t({ fr: 'En pause', es: 'En pausa' })} · ${formatTime(timer.remainingSec)}`
+                : formatTime(timer.remainingSec)}
           </Text>
         )}
       </View>
@@ -402,31 +450,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  winners: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, justifyContent: 'center' },
-  winner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingVertical: 8,
-    paddingLeft: 8,
-    paddingRight: 16,
-    borderRadius: radius.pill,
-    backgroundColor: colors.surface,
-  },
   progress: { flexDirection: 'row', gap: 6 },
   seg: { flex: 1, height: 8, borderRadius: 4 },
   stage: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.md },
   label: { fontFamily: fonts.black, fontSize: 32, lineHeight: 38, color: colors.text, textAlign: 'center', paddingHorizontal: 8 },
   labelCompact: { fontSize: 26, lineHeight: 31 },
   time: { fontFamily: fonts.extrabold, fontSize: 22, color: colors.textSoft, fontVariant: ['tabular-nums'] },
-  reward: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-    padding: space.md,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surface,
-    alignSelf: 'stretch',
-  },
-  sticker: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
 });
