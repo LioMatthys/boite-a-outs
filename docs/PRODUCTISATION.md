@@ -66,6 +66,8 @@ Le partage gratuit / payant est défini à un seul endroit : [src/premium/featur
 | **Expérience (30 nov.)** | Accueil sur un seul écran, sans défiler. Routines : on choisit l'enfant puis « Commencer », chrono en pause, pictos brosse à dents / bottes et manteau / cartable. Gommettes : confettis, et « danse des animaux » en musique quand le tableau est rempli (un animal de plus à chaque série, son coupable). Sablier : grains de sable animés, durées en tags qui défilent, tout sur un écran. Devine qui : 350 cartes illustrées sur 8 thèmes, toutes vues avant de remélanger. « Quitter la partie » : fenêtre au style de l'appli, et le bouton Quitter fonctionne. |
 | **Décembre** | Routines : la gommette est collée d'office à la fin, et on choisit entre l'anneau et le sablier pendant la routine. Sablier : les grains tombent en continu. Calendrier de l'Avent en forme de sapin, du 1er au 25 décembre (gratuit). |
 | **Espagnol** | Toute l'appli en espagnol d'Espagne, contenus des jeux adaptés compris. Choix dans Réglages › Langue : automatique (langue du téléphone), français ou espagnol. |
+| **Partage et routines (3 déc.)** | Le fichier « Partager famille » reçu par WhatsApp, e-mail ou Drive s'ouvre directement dans Tribukit (« Ouvrir avec Tribukit ») : un écran montre les enfants du fichier, puis demande avant de remplacer les données. Routines : le bouton pause peut être masqué (Réglages › Routines), et le choix cercle / sablier se fait sur deux grosses pastilles. |
+| **Google Play (2 déc.)** | Build de production sans les permissions inutiles (`versionCode` 3, à refaire pour inclure le partage du 3 déc.). Politique de confidentialité en français et en espagnol en ligne sur GitHub Pages. Pas-à-pas de la Play Console et textes de la fiche dans [play-store.md](play-store.md). |
 | **Bienvenue** | Au premier lancement, on saisit les prénoms des enfants (au moins un) avant d'ouvrir l'appli, ou on charge le fichier « Partager famille » de l'autre parent. La famille ne compte que les enfants : plus de membre « Toute la famille ». Un seul enfant : il est choisi d'office dans les routines. Sauvegarde renommée « Partager famille » / « Charger famille ». |
 
 ---
@@ -105,19 +107,18 @@ Checklist :
 
 ### C. 🧑 Play Console
 
-1. Créer le compte développeur. Les frais d'inscription sont uniques ; vérifier le montant actuel.
-2. Créer l'appli « Tribukit », langue par défaut : français.
-3. Remplir la fiche Play Store :
-   - icône : `assets/brand/play-store-icone-512.png` ;
-   - bannière : `assets/brand/play-store-banniere-1024x500.png` ;
-   - captures d'écran, à faire sur le téléphone ;
-   - description courte et longue, en français et en espagnol (ajouter la traduction « espagnol – es-ES » de la fiche, avec des captures en espagnol).
-4. Mettre en ligne la politique de confidentialité, dont le texte est prêt dans [politique-confidentialite.md](politique-confidentialite.md). Il suffit par exemple d'activer GitHub Pages sur le dépôt.
-5. Remplir le formulaire « Sécurité des données » : **aucune donnée collectée ni partagée**. Tout reste sur l'appareil, sans compte ni analytics. C'est vrai jusqu'à la sortie du compte famille, qui demandera de mettre ce formulaire à jour (G.4).
-6. Faire la classification du contenu (questionnaire IARC).
-7. Choisir le public cible : les parents. Si des enfants sont visés, les règles « Familles » de Google s'appliquent. C'est compatible, puisqu'il n'y a ni pub ni SDK tiers, mais c'est à déclarer honnêtement.
-8. Déclarer le **service de premier plan « lecture multimédia »**, utilisé par la veilleuse pour jouer en arrière-plan. Google demande une courte vidéo qui montre l'usage.
-9. Si le compte est un compte personnel récent, Google impose un **test fermé** avec un minimum de testeurs pendant 14 jours avant la production. Vérifier le nombre exact au moment de créer le compte.
+Le pas-à-pas complet est dans [play-store.md](play-store.md) : réponses aux formulaires, textes de la fiche en français et en espagnol, notes de version. En bref :
+
+1. Créer le compte développeur **personnel**. Il impose un **test fermé avec au moins 12 testeurs, inscrits pendant 14 jours**, avant la production.
+2. Créer l'appli « Tribukit » : gratuite, français par défaut.
+3. Remplir les déclarations :
+   - politique de confidentialité : https://liomatthys.github.io/boite-a-outs/, en ligne (voir [politique-confidentialite.md](politique-confidentialite.md)) ;
+   - aucune donnée collectée, pas de publicité ;
+   - public cible avec enfants, donc les règles « Familles » ;
+   - service de premier plan « lecture multimédia », avec une vidéo de la veilleuse.
+4. Remplir la fiche Play Store en français et en espagnol. L'icône et la bannière sont dans `assets/brand/` ; les captures se font sur le téléphone.
+5. Lancer le test interne avec l'AAB de production, puis le test fermé.
+6. Après les 14 jours, demander l'accès à la production.
 
 ### D. Facturation (développeur + 🧑 pour la Play Console)
 
@@ -294,4 +295,9 @@ Sans RevenueCat, il faudrait garder `expo-iap` et écrire une Cloud Function qui
   - pas de confirmation en quittant un formulaire à moitié rempli dans certains cas limites ;
   - à vérifier : le thème sombre forcé à « clair » via `expo-system-ui`.
 - **Licence :** le fichier `LICENSE` est celui du modèle Expo (MIT, « 650 Industries »). Il faut le remplacer par la licence choisie pour Tribukit (par exemple « tous droits réservés » si le code reste privé), et vérifier que le dépôt GitHub est bien privé.
-- **Permissions Android :** vérifier dans la Play Console (onglet « App bundle explorer ») la liste réelle des permissions du premier build, et retirer celles qui ne servent pas (`blockedPermissions` dans `app.json`).
+- **Permissions Android :** le premier AAB déclarait des permissions que l'appli n'utilise pas. Elles sont bloquées dans `app.json` (`android.blockedPermissions`) depuis le `versionCode` 3 :
+  - `ACTIVITY_RECOGNITION`, ajoutée par `expo-sensors` pour le podomètre ;
+  - `WRITE_SETTINGS`, ajoutée par `expo-brightness` pour la luminosité système ;
+  - le stockage externe et `SYSTEM_ALERT_WINDOW`, ajoutés par le modèle Expo.
+
+  Après l'ajout d'un module natif, relire la liste dans la Play Console (onglet « App bundle explorer »).

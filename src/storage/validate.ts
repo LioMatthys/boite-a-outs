@@ -59,6 +59,7 @@ export const CHECKS: Record<string, Check> = {
   },
   'routines.list': listOf(routine),
   'routines.chrono': (v) => (v === 'anneau' || v === 'sablier' ? v : undefined),
+  'routines.pause': (v) => (typeof v === 'boolean' ? v : undefined),
   'gommettes.boards': boards,
   'bac.categories': strings,
   'bac.extra': strings,

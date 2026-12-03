@@ -41,6 +41,7 @@ const HEADER_GRADIENT: Record<string, GradientName> = {
   gommettes: 'gommettes',
   reglages: 'brand',
   premium: 'brand',
+  charger: 'brand',
   'jeux/petit-bac': 'petitBac',
   'jeux/times-up/index': 'timesUp',
   'jeux/devine-qui': 'devine',
@@ -138,6 +139,8 @@ export default function RootLayout() {
         <Stack.Protected guard={!hasKids} redirectTo="/">
           <Stack.Screen name="bienvenue" options={{ headerShown: false, animation: 'fade' }} />
         </Stack.Protected>
+        {/* fichier « Partager famille » ouvert depuis une autre appli : avec ou sans enfant enregistré */}
+        <Stack.Screen name="charger" options={{ title: t({ fr: 'Charger famille', es: 'Cargar familia' }), animation: 'fade' }} />
       </Stack>
       {/* au-dessus de tous les écrans : confettis / danse des gommettes, fenêtres de confirmation */}
       <CelebrationHost />

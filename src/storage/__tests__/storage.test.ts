@@ -98,6 +98,10 @@ describe('sanitizeBackupData', () => {
     expect(sanitizeBackupData({ 'routines.chrono': 'sablier' })).toEqual({ 'routines.chrono': 'sablier' });
     expect(sanitizeBackupData({ 'routines.chrono': 'horloge' })).toEqual({});
   });
+  test('bouton pause des routines : un oui / non', () => {
+    expect(sanitizeBackupData({ 'routines.pause': false })).toEqual({ 'routines.pause': false });
+    expect(sanitizeBackupData({ 'routines.pause': 'non' })).toEqual({});
+  });
   test('langue : « auto », « fr » ou « es »', () => {
     expect(sanitizeBackupData({ 'reglages.langue': 'es' })).toEqual({ 'reglages.langue': 'es' });
     expect(sanitizeBackupData({ 'reglages.langue': 'de' })).toEqual({});

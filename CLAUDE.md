@@ -27,6 +27,8 @@ Tests are only picked up under `src/**/__tests__/**/*.test.ts(x)`. They import f
 
 Expo Go is enough for most work. The night light's background or lock-screen audio needs a development build (EAS profile `development`, then `npx expo start --dev-client`). The EAS profiles in `eas.json` build an APK for `development` and `preview`, and an AAB for `production`.
 
+`android.blockedPermissions` in `app.json` strips permissions that native modules or the Expo template add but the app does not use: activity recognition, system settings, external storage and overlay. The Play Store declarations and the privacy policy rely on that short list. A feature that needs one of these permissions must remove it from the list, and the policy must be updated. Store release steps are in [docs/play-store.md](docs/play-store.md). The privacy policy is published from the `gh-pages` branch.
+
 ## Architecture
 
 ### Persistence: `src/storage/`
@@ -35,7 +37,11 @@ Expo Go is enough for most work. The night light's background or lock-screen aud
 - A write that arrives before its key has finished loading waits for the load (`writeStored`). This guarantees a functional update applies to the real stored value, not to `initial`, and keeps startup from overwriting user data. Do not bypass this by writing to AsyncStorage directly.
 - Domain hooks in `src/data/` wrap it: `useAgenda`, `useRoutines`, `useBoards`. They read defensively (`Array.isArray` and similar checks, with fallbacks to defaults) because stored data may be corrupt or come from a restored backup. Keep that pattern in new hooks.
 - The family (`agenda.members`, read through `useAgenda().members`) holds only children; agenda, routines and sticker boards all use it. `readMembers` drops the `famille` member that early versions created by default. An event with no child is for the whole family.
-- Backup and restore ("Partager famille" / "Charger famille", in Réglages and on the welcome screen) go through `useFamilyBackup()` in `src/hooks/`, which calls `exportAll` / `importAll`. Import runs every value through `sanitizeBackupData` in `validate.ts`:
+- Backup and restore ("Partager famille" / "Charger famille", in Réglages and on the welcome screen) go through `useFamilyBackup()` in `src/hooks/`, which calls `exportAll` / `importAll`. File reading and checks live in `src/storage/backupFile.ts`.
+- A received file can also be opened straight from WhatsApp, e-mail or Drive ("Ouvrir avec Tribukit"):
+  - an intent filter in `app.json` declares `content://` URIs of type `application/json`;
+  - `src/app/+native-intent.tsx` redirects those URIs to `/charger?uri=…`, which shows the file's children and asks before replacing the data.
+- Import runs every value through `sanitizeBackupData` in `validate.ts`:
   - A new key holding structured data needs a validator in `CHECKS`. Without one, only plain JSON values pass.
   - Key names must match `^[a-zA-Z]+(\.[a-zA-Z]+)*$`, i.e. dot-separated letters only. A key with a digit, hyphen or underscore is silently dropped on restore.
   - The `premium` key is in `PRIVATE_KEYS` and is never exported or imported.
@@ -61,7 +67,7 @@ Expo Go is enough for most work. The night light's background or lock-screen aud
 ### Navigation and screens: `src/app/`
 
 - The root `_layout.tsx` defines a single `Stack` with a custom `AppHeader`. A new screen needs a `<Stack.Screen>` entry for its title and an entry in `HEADER_GRADIENT`, keyed by route name, for its tool-colored header. Without that entry the header falls back to `brand`.
-- Two `Stack.Protected` groups split the app on "at least one child is saved". Without a child, only `/bienvenue` is reachable: it asks for the children's first names, or loads a family file. Once one is saved, the guards switch and the app opens on the home screen. A new screen goes in the first group.
+- Two `Stack.Protected` groups split the app on "at least one child is saved". Without a child, only `/bienvenue` is reachable: it asks for the children's first names, or loads a family file. Once one is saved, the guards switch and the app opens on the home screen. A new screen goes in the first group. `/charger` sits outside both groups, because a family file can be opened before any child is saved.
 - The root layout also:
   - loads the Nunito fonts, the language setting and the family, and holds the splash screen until they are ready;
   - sets the notification handler;

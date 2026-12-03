@@ -107,8 +107,8 @@ export default function Bienvenue() {
             <View style={styles.restore}>
               <T variant="caption" center>
                 {t({
-                  fr: 'Tribukit est déjà sur le téléphone de l’autre parent ? Chargez le fichier créé avec « Partager famille ».',
-                  es: '¿Tribukit ya está en el teléfono del otro progenitor? Carga el archivo creado con «Compartir familia».',
+                  fr: 'Tribukit est déjà sur le téléphone de l’autre parent ? Ouvrez avec Tribukit le fichier « Partager famille » reçu, ou chargez-le ici.',
+                  es: '¿Tribukit ya está en el teléfono del otro progenitor? Abre con Tribukit el archivo «Compartir familia» que has recibido, o cárgalo aquí.',
                 })}
               </T>
               <Row gap={8}>

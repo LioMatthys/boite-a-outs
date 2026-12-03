@@ -1,8 +1,9 @@
 import Constants from 'expo-constants';
 import { ActivityIndicator } from 'react-native';
 import { FamilyEditor } from '@/components/FamilyEditor';
-import { Button, Card, IconBadge, Row, Screen, Section, Segmented, T } from '@/components/ui';
+import { Button, Card, IconBadge, Row, Screen, Section, Segmented, T, ToggleRow } from '@/components/ui';
 import { useAgenda } from '@/data/agenda';
+import { useRoutinePause } from '@/data/routines';
 import { formatBackupDate, useFamilyBackup } from '@/hooks/useFamilyBackup';
 import { LangSetting, useLang, useLangSetting, useT } from '@/i18n';
 import { openPremium } from '@/premium/PremiumGate';
@@ -16,6 +17,7 @@ export default function Reglages() {
   const lang = useLang();
   const [langSetting, setLangSetting] = useLangSetting();
   const { busy, lastBackup, share, load } = useFamilyBackup();
+  const [pauseButton, setPauseButton] = useRoutinePause();
 
   const langOptions: { key: LangSetting; label: string }[] = [
     { key: 'auto', label: t({ fr: 'Automatique', es: 'Automático' }) },
@@ -82,8 +84,8 @@ export default function Reglages() {
           </Row>
           <T variant="caption">
             {t({
-              fr: 'Agenda, enfants, routines, gommettes et réglages dans un fichier à garder (Drive, e-mail…) ou à envoyer à l’autre parent.',
-              es: 'Agenda, niños, rutinas, pegatinas y ajustes en un archivo que puedes guardar (Drive, correo…) o enviar al otro progenitor.',
+              fr: 'Agenda, enfants, routines, gommettes et réglages dans un fichier à garder (Drive, e-mail…) ou à envoyer à l’autre parent : il le touche dans WhatsApp et choisit « Ouvrir avec Tribukit ».',
+              es: 'Agenda, niños, rutinas, pegatinas y ajustes en un archivo que puedes guardar (Drive, correo…) o enviar al otro progenitor: lo toca en WhatsApp y elige «Abrir con Tribukit».',
             })}
             {lastBackup
               ? t({
@@ -109,8 +111,8 @@ export default function Reglages() {
           </Row>
           <T variant="caption">
             {t({
-              fr: 'Sur un nouveau téléphone : choisissez le fichier créé avec « Partager famille ».',
-              es: 'En un teléfono nuevo: elige el archivo creado con «Compartir familia».',
+              fr: 'Ouvrez le fichier « Partager famille » reçu (WhatsApp, e-mail…) avec Tribukit, ou choisissez-le ici.',
+              es: 'Abre con Tribukit el archivo «Compartir familia» que has recibido (WhatsApp, correo…), o elígelo aquí.',
             })}
           </T>
           <Button
@@ -125,6 +127,21 @@ export default function Reglages() {
 
       <Section title={t({ fr: 'Famille', es: 'Familia' })}>
         <FamilyEditor members={members} onChange={setMembers} />
+      </Section>
+
+      <Section title={t({ fr: 'Routines', es: 'Rutinas' })}>
+        <Card>
+          <ToggleRow
+            icon="pause-circle-outline"
+            label={t({ fr: 'Bouton pause', es: 'Botón de pausa' })}
+            hint={t({
+              fr: 'Pendant une routine, l’enfant peut mettre le chrono en pause.',
+              es: 'Durante una rutina, el niño puede pausar el crono.',
+            })}
+            value={pauseButton}
+            onChange={setPauseButton}
+          />
+        </Card>
       </Section>
 
       <Section title={t({ fr: 'À propos', es: 'Acerca de' })}>

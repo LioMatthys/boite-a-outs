@@ -10,7 +10,7 @@ import { TimerRing } from '@/components/TimerRing';
 import { Avatar, Button, EmptyState, Gradient, IconBadge, IconButton, Row, Screen, T, formatTime } from '@/components/ui';
 import { Member, useAgenda } from '@/data/agenda';
 import { isComplete, useBoards } from '@/data/gommettes';
-import { Routine, useRoutines } from '@/data/routines';
+import { Routine, useRoutinePause, useRoutines } from '@/data/routines';
 import { useCountdown } from '@/hooks/useCountdown';
 import { useSfx } from '@/hooks/useSfx';
 import { useT } from '@/i18n';
@@ -81,6 +81,8 @@ function Run({ routine, kids }: { routine: Routine; kids: Member[] }) {
   // chrono des étapes : cercle ou sablier (choix gardé d'une routine à l'autre), sable de la couleur du Sablier
   const [chrono, setChrono] = useStoredState<'anneau' | 'sablier'>('routines.chrono', 'anneau');
   const hourglass = chrono === 'sablier';
+  // les parents peuvent retirer le bouton pause (Réglages › Routines)
+  const [pauseButton] = useRoutinePause();
   const [sand] = useStoredState('sablier.sand', SAND_DEFAULT);
   const sandColor = typeof sand === 'string' ? sand : SAND_DEFAULT;
 
@@ -303,7 +305,7 @@ function Run({ routine, kids }: { routine: Routine; kids: Member[] }) {
             onPress={() => goTo(index - 1)}
             accessibilityLabel={t({ fr: 'Étape précédente', es: 'Paso anterior' })}
           />
-          {timed && (
+          {timed && (pauseButton || paused) && (
             <IconButton
               icon={paused ? 'play' : 'pause'}
               size={58}
@@ -346,24 +348,17 @@ function Run({ routine, kids }: { routine: Routine; kids: Member[] }) {
         <T variant="overline">
           {t({ fr: `Étape ${index + 1} sur ${routine.steps.length}`, es: `Paso ${index + 1} de ${routine.steps.length}` })}
         </T>
-        <Row gap={12}>
+        <Row gap={10} style={{ flexShrink: 1 }}>
           {kid && (
-            <Row gap={6}>
+            <Row gap={6} style={{ flexShrink: 1 }}>
               <Avatar name={kid.name} color={kid.color} size={24} />
-              <T variant="label">{kid.name}</T>
+              <T variant="label" numberOfLines={1} style={{ flexShrink: 1 }}>
+                {kid.name}
+              </T>
             </Row>
           )}
           {/* toujours affiché (même sans chrono) : l'étape suivante ne décale pas l'écran */}
-          <IconButton
-            icon={hourglass ? 'timer-outline' : 'hourglass-outline'}
-            size={36}
-            onPress={() => setChrono(hourglass ? 'anneau' : 'sablier')}
-            accessibilityLabel={
-              hourglass
-                ? t({ fr: 'Afficher le chrono en cercle', es: 'Mostrar el crono en círculo' })
-                : t({ fr: 'Afficher le chrono en sablier', es: 'Mostrar el crono en reloj de arena' })
-            }
-          />
+          <ChronoSwitch value={chrono} onChange={setChrono} />
         </Row>
       </Row>
 
@@ -409,6 +404,43 @@ function StepIcon({ step, gradient, size }: { step: Routine['steps'][number]; gr
   );
 }
 
+/** Choix du chrono, cercle ou sablier : deux grosses pastilles, celle qui est affichée est mise en avant. */
+function ChronoSwitch({ value, onChange }: { value: 'anneau' | 'sablier'; onChange: (v: 'anneau' | 'sablier') => void }) {
+  const t = useT();
+  const options = [
+    { key: 'anneau', icon: 'timer-outline', label: t({ fr: 'Chrono en cercle', es: 'Crono en círculo' }) },
+    { key: 'sablier', icon: 'hourglass-outline', label: t({ fr: 'Chrono en sablier', es: 'Crono en reloj de arena' }) },
+  ] as const;
+  return (
+    <View style={styles.switch}>
+      {options.map((o) => {
+        const on = o.key === value;
+        return (
+          <Pressable
+            key={o.key}
+            accessibilityRole="button"
+            accessibilityLabel={o.label}
+            accessibilityState={{ selected: on }}
+            hitSlop={4}
+            onPress={() => {
+              if (on) return;
+              Haptics.selectionAsync().catch(() => {});
+              onChange(o.key);
+            }}
+            style={({ pressed }) => [
+              styles.switchOption,
+              on && [styles.switchOn, shadow.card],
+              { transform: [{ scale: pressed ? 0.94 : 1 }] },
+            ]}
+          >
+            <Ionicons name={o.icon} size={26} color={on ? colors.primaryText : colors.muted} />
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
 /** Apparition rebondie au montage. */
 function Pop({ children, delay = 0 }: { children: ReactNode; delay?: number }) {
   const v = useState(() => new Animated.Value(0))[0];
@@ -450,6 +482,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  switch: { flexDirection: 'row', padding: 4, gap: 4, borderRadius: radius.pill, backgroundColor: colors.surfaceAlt },
+  switchOption: { width: 52, height: 44, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  switchOn: { backgroundColor: colors.surface },
   progress: { flexDirection: 'row', gap: 6 },
   seg: { flex: 1, height: 8, borderRadius: 4 },
   stage: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.md },

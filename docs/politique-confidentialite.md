@@ -1,46 +1,25 @@
-# Politique de confidentialité de Tribukit
+# Politique de confidentialité
 
-*Dernière mise à jour : 29 novembre 2026*
+Le texte publié, en français et en espagnol, est en ligne à l'adresse **https://liomatthys.github.io/boite-a-outs/**. C'est l'adresse à donner dans la Play Console et sur la fiche du Play Store.
 
-Tribukit est une application pour les familles : agenda, routines, gommettes, sablier, jeux et veilleuse. Elle est conçue pour ne collecter **aucune donnée personnelle**.
+## Où se trouve le texte
 
-## Données enregistrées
+C'est le fichier `index.html` de la branche `gh-pages`, publiée par GitHub Pages. Cette branche contient seulement la page et le logo. Elle ne partage rien avec le code de l'appli.
 
-Tout ce que vous saisissez est enregistré **uniquement sur votre téléphone** :
+## Modifier la page
 
-- les prénoms des membres de la famille ;
-- les événements de l'agenda ;
-- les routines et les tableaux de gommettes ;
-- les réglages.
+```bash
+git worktree add ../tribukit-pages gh-pages     # copie de travail de la branche, à côté du projet
+# modifier ../tribukit-pages/index.html : les deux langues et la date de mise à jour
+git -C ../tribukit-pages commit -am "Politique de confidentialité : …"
+git -C ../tribukit-pages push
+git worktree remove ../tribukit-pages
+```
 
-Ces informations ne sont envoyées à aucun serveur, ni le nôtre, ni celui d'un tiers.
+La page en ligne est à jour une à deux minutes après le push.
 
-- Il n'y a **pas de compte** à créer.
-- Il n'y a **ni publicité, ni outil de mesure d'audience, ni suivi**.
-- Supprimer l'application efface toutes ses données de l'appareil.
+## Ce qu'il faudra reprendre
 
-## Sauvegarde
-
-La fonction « Sauvegarder » crée un fichier sur votre téléphone. C'est **vous** qui choisissez où l'envoyer (e-mail, Drive…), avec les applications de votre choix. Tribukit n'y a plus accès ensuite.
-
-## Autorisations demandées
-
-| Autorisation | Usage |
-| --- | --- |
-| Notifications | Rappels de l'agenda et fin du sablier. |
-| Lecture en arrière-plan | La veilleuse continue de jouer écran éteint. |
-| Vibration | Retour tactile et fin du sablier. |
-| Luminosité de l'écran | La veilleuse baisse l'écran, puis le rétablit en sortant. |
-| Capteur de mouvement | Le jeu « Devine qui » détecte l'inclinaison du téléphone. Aucune donnée n'est enregistrée. |
-
-## Achats
-
-L'achat de « Tribukit Famille » est traité par **Google Play**, selon les règles de confidentialité de Google. Tribukit reçoit seulement la confirmation que l'achat a eu lieu ; nous n'avons jamais accès à vos informations de paiement.
-
-## Enfants
-
-Tribukit peut être utilisée par des enfants, en présence de leurs parents. Elle ne collecte aucune donnée sur eux.
-
-## Contact
-
-Pour toute question : **[adresse e-mail de contact à renseigner avant publication]**.
+- **Facturation (étape D) :** quand Tribukit Famille sera en vente, réécrire le paragraphe « Achats » : Google Play et RevenueCat.
+- **Compte famille (étape G) :** les données synchronisées et la suppression du compte.
+- **Nouvelle autorisation Android :** l'ajouter au tableau des autorisations.

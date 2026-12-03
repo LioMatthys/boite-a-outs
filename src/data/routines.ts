@@ -124,3 +124,9 @@ export function useRoutines() {
     deleteRoutine: (id: string) => setRoutines((list) => safe(list).filter((x) => x.id !== id)),
   };
 }
+
+/** Bouton pause pendant une routine (réglage des parents, affiché par défaut). */
+export function useRoutinePause() {
+  const [raw, setPause] = useStoredState<boolean>('routines.pause', true);
+  return [typeof raw === 'boolean' ? raw : true, setPause] as const;
+}
