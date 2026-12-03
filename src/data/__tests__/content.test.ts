@@ -11,7 +11,7 @@ import {
   bacKey,
   bacLabel,
 } from '../games';
-import { Board, isComplete, withSticker } from '../gommettes';
+import { Board, GOAL_MAX, STICKERS, isComplete, pickSticker, withSticker } from '../gommettes';
 import { totalMinutes } from '../routines';
 import { BINGO, RIDDLES, TRAP_QUESTIONS, bingoLines } from '../voiture';
 
@@ -115,6 +115,22 @@ describe('gommettes', () => {
     expect(two.stickers).toEqual(['star', 'heart']);
     expect(isComplete(two)).toBe(true);
     expect(withSticker(two, () => 'paw')).toBe(two);
+  });
+  test('assez de gommettes différentes pour le plus grand tableau', () => {
+    expect(new Set(STICKERS.map((s) => s.id)).size).toBe(STICKERS.length);
+    expect(STICKERS.length).toBeGreaterThanOrEqual(GOAL_MAX);
+  });
+  test('un tableau rempli ne montre jamais deux fois la même gommette', () => {
+    for (let run = 0; run < 20; run++) {
+      let b: Board = { goal: GOAL_MAX, reward: '', stickers: [], earned: 0 };
+      while (!isComplete(b)) b = withSticker(b, (used) => pickSticker(used));
+      expect(new Set(b.stickers).size).toBe(GOAL_MAX);
+    }
+  });
+  test('si toutes sont déjà collées, le tirage reprend parmi toutes', () => {
+    const all = STICKERS.map((s) => s.id);
+    expect(all).toContain(pickSticker(all, () => 0.5));
+    expect(pickSticker(['star'], () => 0)).not.toBe('star');
   });
 });
 

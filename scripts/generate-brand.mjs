@@ -7,6 +7,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import zlib from 'node:zlib';
 import { Resvg } from '@resvg/resvg-js';
 import opentype from 'opentype.js';
 
@@ -203,24 +204,67 @@ function icon({ rounded = true, scale = 0.84 } = {}) {
   const bg = `<rect width="100" height="100" ${rounded ? 'rx="22"' : ''} fill="${CREAM}"/>`;
   return svgDoc('0 0 100 100', 1024, 1024, s.defs, bg + place(s.body, 100, scale), 'Tribukit');
 }
-/** Bannière Play Store 1024 × 500. */
-function featureGraphic() {
+/** Bannière Play Store 1024 × 500, avec le slogan dans la langue de la fiche. */
+function featureGraphic(slogan) {
   const s = symbol(LIGHT, 'f');
   const size = 92;
-  const total = 230 + 24 + advance(BLACK, 'Tribukit', size);
+  // Centrage sur le plus large du nom et du slogan ; le slogan rétrécit s'il sortirait des marges.
+  let sloganSize = 34;
+  while (sloganSize > 24 && 230 + 26 + advance(EXTRABOLD, slogan, sloganSize) > 1024 - 2 * 60) sloganSize -= 1;
+  const total = 230 + 24 + Math.max(advance(BLACK, 'Tribukit', size), 2 + advance(EXTRABOLD, slogan, sloganSize));
   const x0 = (1024 - total) / 2;
   const w = wordmark(x0 + 230 + 24, 262, size, PLUM, 'f');
-  const tagline = textPath(EXTRABOLD, 'Les petits outils de la famille', x0 + 230 + 26, 322, 34, '#5C4A57');
+  const tagline = textPath(EXTRABOLD, slogan, x0 + 230 + 26, 322, sloganSize, '#5C4A57');
   const blobs = `<circle cx="80" cy="40" r="170" fill="${BRAND_A}" opacity="0.12"/><circle cx="980" cy="470" r="210" fill="${BRAND_B}" opacity="0.10"/>`;
   const body = `<rect width="1024" height="500" fill="${CREAM}"/>${blobs}${place(s.body, 230, 1, x0, 135)}${w.body}${tagline}`;
   return svgDoc('0 0 1024 500', 1024, 500, s.defs + w.defs, body, 'Tribukit');
 }
 
 // ---------- écriture ----------
-function png(svg, file, width) {
-  const out = new Resvg(svg, { fitTo: { mode: 'width', value: width }, font: { loadSystemFonts: false } }).render().asPng();
-  fs.writeFileSync(file, out);
+function png(svg, file, width, { opaque = false } = {}) {
+  const img = new Resvg(svg, { fitTo: { mode: 'width', value: width }, font: { loadSystemFonts: false } }).render();
+  fs.writeFileSync(file, opaque ? rgbPng(img.pixels, img.width, img.height) : img.asPng());
   console.log(path.relative(ROOT, file));
+}
+
+// PNG RVB sans canal alpha : Google Play refuse la transparence pour l'image de présentation.
+const CRC = new Uint32Array(256).map((_, n) => {
+  let c = n;
+  for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+  return c >>> 0;
+});
+function pngChunk(type, data) {
+  const td = Buffer.concat([Buffer.from(type, 'ascii'), data]);
+  let c = 0xffffffff;
+  for (const b of td) c = CRC[(c ^ b) & 0xff] ^ (c >>> 8);
+  const head = Buffer.alloc(4);
+  head.writeUInt32BE(data.length);
+  const crc = Buffer.alloc(4);
+  crc.writeUInt32BE((c ^ 0xffffffff) >>> 0);
+  return Buffer.concat([head, td, crc]);
+}
+function rgbPng(rgba, w, h) {
+  const raw = Buffer.alloc((w * 3 + 1) * h);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const s = (y * w + x) * 4;
+      const d = y * (w * 3 + 1) + 1 + x * 3;
+      raw[d] = rgba[s];
+      raw[d + 1] = rgba[s + 1];
+      raw[d + 2] = rgba[s + 2];
+    }
+  }
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(w, 0);
+  ihdr.writeUInt32BE(h, 4);
+  ihdr[8] = 8; // 8 bits par canal
+  ihdr[9] = 2; // RVB
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    pngChunk('IHDR', ihdr),
+    pngChunk('IDAT', zlib.deflateSync(raw, { level: 9 })),
+    pngChunk('IEND', Buffer.alloc(0)),
+  ]);
 }
 function brand(name, svg, width = 1024) {
   fs.writeFileSync(path.join(BRAND, `${name}.svg`), svg);
@@ -242,9 +286,14 @@ brand('tribukit-monochrome', monochrome(PLUM));
 brand('tribukit-monochrome-blanc', monochrome('#FFFFFF'));
 // Play Store
 png(icon({ rounded: false }), path.join(BRAND, 'play-store-icone-512.png'), 512);
-const banner = featureGraphic();
-fs.writeFileSync(path.join(BRAND, 'play-store-banniere.svg'), banner);
-png(banner, path.join(BRAND, 'play-store-banniere-1024x500.png'), 1024);
+for (const [suffix, slogan] of [
+  ['', 'Les petits outils de la famille'],
+  ['-es', 'Las pequeñas herramientas de la familia'],
+]) {
+  const banner = featureGraphic(slogan);
+  fs.writeFileSync(path.join(BRAND, `play-store-banniere${suffix}.svg`), banner);
+  png(banner, path.join(BRAND, `play-store-banniere${suffix}-1024x500.png`), 1024, { opaque: true });
+}
 
 // Icônes de l'appli
 const square = (body, defs = '') => svgDoc('0 0 100 100', 100, 100, defs, body, 'Tribukit');

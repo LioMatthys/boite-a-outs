@@ -1,4 +1,5 @@
 import Constants from 'expo-constants';
+import * as Linking from 'expo-linking';
 import { ActivityIndicator } from 'react-native';
 import { FamilyEditor } from '@/components/FamilyEditor';
 import { Button, Card, IconBadge, Row, Screen, Section, Segmented, T, ToggleRow } from '@/components/ui';
@@ -9,6 +10,9 @@ import { LangSetting, useLang, useLangSetting, useT } from '@/i18n';
 import { openPremium } from '@/premium/PremiumGate';
 import { usePremium } from '@/premium/usePremium';
 import { colors } from '@/theme';
+
+// Publiée depuis la branche gh-pages (docs/politique-confidentialite.md). Google exige ce lien dans l'appli.
+const PRIVACY_URL = 'https://liomatthys.github.io/boite-a-outs/';
 
 export default function Reglages() {
   const { members, setMembers } = useAgenda();
@@ -153,6 +157,12 @@ export default function Reglages() {
               es: 'Las pequeñas herramientas de la familia. Ningún dato sale de tu teléfono: sin cuenta, sin publicidad, sin seguimiento.',
             })}
           </T>
+          <Button
+            title={t({ fr: 'Politique de confidentialité', es: 'Política de privacidad' })}
+            icon="shield-checkmark-outline"
+            variant="ghost"
+            onPress={() => void Linking.openURL(PRIVACY_URL).catch(() => undefined)}
+          />
         </Card>
       </Section>
     </Screen>

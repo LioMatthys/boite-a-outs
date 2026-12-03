@@ -7,10 +7,11 @@ Le pas-à-pas dans la Play Console, de la création du compte jusqu'à la demand
 | | |
 | --- | --- |
 | **Compte** | Personnel. Un compte personnel créé après le 13 novembre 2023 doit faire un **test fermé avec au moins 12 testeurs, inscrits sans interruption pendant 14 jours**, avant de pouvoir demander l'accès à la production. Un test ouvert ou interne ne compte pas. |
-| **Appli** | `com.tribukit.app`, version 1.0.0. Le `versionCode` est géré par EAS et s'incrémente à chaque build de production. Envoyer le dernier AAB : le 2 déclarait des permissions inutiles, le 3 n'ouvre pas encore les fichiers reçus par WhatsApp. |
+| **Appli** | `com.tribukit.app`, version 1.0.0. Le `versionCode` est géré par EAS et s'incrémente à chaque build de production. Le premier AAB envoyé est le **6** : le 2 déclarait des permissions inutiles, le 3 n'ouvrait pas les fichiers reçus par WhatsApp, le 4 a été annulé (pas de lien vers la politique dans l'appli), le 5 n'avait pas les 20 gommettes visibles sur les captures. |
 | **Fichier à envoyer** | L'AAB du build de production EAS. Le premier envoi se fait à la main dans la console : Google n'accepte pas de dépôt automatique (`eas submit`) tant que l'appli n'a pas reçu un premier fichier. |
 | **Politique de confidentialité** | https://liomatthys.github.io/boite-a-outs/ (français et espagnol sur la même page). Source : branche `gh-pages`, voir [politique-confidentialite.md](politique-confidentialite.md). |
 | **Contact public** | matthys.lio@gmail.com |
+| **Testeurs** | Groupe Google `testeurs-tribukit@googlegroups.com`, que chacun rejoint seul sur https://groups.google.com/g/testeurs-tribukit |
 
 > ⚠️ **L'APK de test déjà installé ne sera pas remplacé par la version du Play Store.** Google re-signe l'appli avec sa propre clé, donc Android refuse la mise à jour. Avant d'installer depuis le Play Store : « Partager famille » pour garder un fichier, désinstaller l'APK, installer depuis le Play Store, puis « Charger famille ».
 
@@ -20,6 +21,7 @@ Le pas-à-pas dans la Play Console, de la création du compte jusqu'à la demand
 2. Payer les frais d'inscription, uniques.
 3. Faire vérifier son identité (pièce d'identité), puis l'accès à un téléphone Android avec l'appli Play Console. La vérification peut prendre quelques jours.
 4. Adresse e-mail de contact affichée sur le Play Store : matthys.lio@gmail.com.
+5. **Statut de professionnel** (bandeau bleu en haut de la console, obligatoire pour l'Union européenne) : **non professionnel** tant que rien n'est vendu. À revoir quand Tribukit Famille sera en vente : un professionnel voit son adresse et son téléphone affichés sur le Play Store.
 
 ## 2. Créer l'appli
 
@@ -35,7 +37,7 @@ Le pas-à-pas dans la Play Console, de la création du compte jusqu'à la demand
 
 ## 3. Contenu de l'appli (les déclarations)
 
-Menu **Règles et programmes › Contenu de l'appli**. Chaque ligne est un formulaire à remplir.
+Le plus simple : **Tableau de bord › Afficher les tâches**, qui mène à chaque formulaire. On les retrouve aussi dans **Règles et programmes › Contenu de l'appli**. Chaque ligne est un formulaire à remplir.
 
 | Formulaire | Réponse |
 | --- | --- |
@@ -54,7 +56,7 @@ Menu **Règles et programmes › Contenu de l'appli**. Chaque ligne est un formu
 
 ### Classification du contenu (IARC)
 
-- E-mail : matthys.lio@gmail.com. Catégorie : **« Utilitaire, productivité, communication ou autre »**. L'appli contient des jeux, mais ce n'est pas un jeu vidéo.
+- E-mail : matthys.lio@gmail.com. Catégorie : **« Tous les autres types d'applications »**. L'appli contient des jeux, mais ce n'est pas un jeu vidéo : la catégorie suit l'usage principal, et elle est cohérente avec « Appli » et la catégorie Parentalité de la fiche.
 - Répondre **Non** partout :
   - violence, peur, sexualité, langage grossier, drogues ;
   - jeux d'argent, y compris simulés. Les dés et la roue servent à départager les joueurs, sans mise ;
@@ -66,10 +68,12 @@ Menu **Règles et programmes › Contenu de l'appli**. Chaque ligne est un formu
 
 L'appli sert aux parents (agenda, réglages, partage de la famille), mais les enfants l'utilisent avec eux : routines, gommettes, jeux à partir de 4 ans. Le plus honnête est de le déclarer :
 
-- tranches d'âge : **6-8 ans, 9-12 ans et 18 ans et plus** ;
+- tranches d'âge : **de 6-8 ans jusqu'à 18 ans et plus**, soit toutes sauf « 5 ans et moins ». La console exige des tranches consécutives, donc on ne peut pas sauter 13-15 et 16-17 ;
 - conséquence : les règles « Familles » de Google s'appliquent. Tribukit les respecte déjà : ni publicité, ni SDK tiers, ni donnée collectée, ni identifiant publicitaire, et une politique de confidentialité publiée.
 
 Ne cocher que « 18 ans et plus » est possible. La console demande alors si la fiche « pourrait attirer des enfants » ; avec des gommettes et des animaux qui dansent, l'examen risque de le penser.
+
+Programme « Approuvé par les enseignants » : **ne pas inclure** pour l'instant. Il vise les applis d'abord faites pour les enfants, et ses experts jugent aussi les achats intégrés. À reconsidérer une fois l'appli en production et Tribukit Famille en vente : l'inscription reste possible plus tard, depuis le même formulaire.
 
 ### Sécurité des données
 
@@ -77,7 +81,9 @@ Ne cocher que « 18 ans et plus » est possible. La console demande alors si la 
 - Pourquoi c'est exact :
   - tout reste sur le téléphone ;
   - le fichier « Partager famille » est envoyé par l'utilisateur lui-même, avec l'appli de son choix : le développeur ne le reçoit pas ;
-  - il n'y a aucun SDK d'analyse ou de plantages.
+  - il n'y a aucun SDK d'analyse ou de plantages, ni de mises à jour à distance (`expo-updates`) ou de jeton de notification push.
+- « Informer les utilisateurs de l'engagement à respecter les règles pour les contenus familiaux ? » → **Oui**.
+- Badges supplémentaires (examen de sécurité indépendant) : rien à cocher.
 - À refaire au moment du compte famille (étape G de [PRODUCTISATION.md](PRODUCTISATION.md)), puisque des données quitteront le téléphone.
 
 ### Service de premier plan : lecture multimédia
@@ -94,7 +100,13 @@ La veilleuse continue de jouer écran éteint. Google demande une description et
 
 ## 4. Fiche Play Store
 
-Menu **Développer sa présence › Fiche Play Store principale**. Ensuite, **Gérer les traductions › Ajouter une traduction › Espagnol (Espagne) – es-ES**, et coller les textes espagnols plutôt que la traduction automatique.
+Menu **Développer sa présence › Fiche Play Store principale**. Le menu « Sélectionnez une langue à modifier », en haut de la fiche, décide à quelle langue vont les textes et les images importés :
+
+1. Avec **Par défaut : Français (France) – fr-FR** sélectionné, remplir la fiche française.
+2. Dans le même menu, **Gérer les langues**, puis ajouter **Espagnol (Espagne) – es-ES**. Pas « Acheter des traductions », qui est un service payant. Refuser l'import par IA : on a nos textes.
+3. Sélectionner **es-ES** dans le menu, coller les textes espagnols, puis remplacer la bannière et les captures par les versions espagnoles. Un élément laissé vide reprend celui de la fiche française.
+
+Chaque utilisateur ne voit que la fiche de sa langue.
 
 | Élément | Contenu |
 | --- | --- |
@@ -102,8 +114,8 @@ Menu **Développer sa présence › Fiche Play Store principale**. Ensuite, **G�
 | Description courte (80 max.) | Voir les textes ci-dessous. |
 | Description complète (4 000 max.) | Voir les textes ci-dessous. |
 | Icône 512 × 512 | `assets/brand/play-store-icone-512.png` |
-| Bannière 1 024 × 500 | `assets/brand/play-store-banniere-1024x500.png` |
-| Captures d'écran téléphone | De 2 à 8, au format portrait. Les prendre sur le téléphone : accueil, routine en cours, gommettes, sablier, un jeu, veilleuse. Refaire la série en espagnol (Réglages › Langue › Español) pour la fiche es-ES. |
+| Bannière 1 024 × 500 | `assets/brand/play-store-banniere-1024x500.png` pour fr-FR, `assets/brand/play-store-banniere-es-1024x500.png` pour es-ES (le slogan est traduit). PNG sans transparence, généré par `npm run brand`. |
+| Captures d'écran téléphone | De 2 à 8, au format portrait. Les prendre sur le téléphone : accueil, routine en cours, gommettes, sablier, un jeu, veilleuse. Refaire la série en espagnol (Réglages › Langue › Español) pour la fiche es-ES. Prendre un enfant fictif (pas de vrai prénom sur une fiche publique), et ni confettis ni bouton d'outils d'Expo Go. Une capture brute de téléphone récent (1080 × 2400) est refusée, car Google limite le grand côté à deux fois le petit : il faut la cadrer en 1080 × 1920, en PNG sans transparence. |
 | Catégorie | Parentalité |
 | Coordonnées | E-mail matthys.lio@gmail.com. Site web : facultatif, l'adresse de la politique peut servir. |
 
@@ -220,9 +232,10 @@ Primera versión de prueba: agenda, rutinas, pegatinas, reloj de arena, juegos, 
 1. **Tests › Test fermé** : ouvrir la piste « Alpha », créée par défaut.
 2. **Pays et régions** : France et Espagne, plus les pays où vivent des testeurs (Belgique, Suisse…). Le Play Store d'un testeur doit être dans l'un de ces pays.
 3. **Testeurs** :
-   - une liste d'adresses Google d'au moins 12 personnes, idéalement 15 à 20, car certains oublieront de s'inscrire ;
+   - un **groupe Google** plutôt qu'une liste d'adresses : les testeurs s'y ajoutent eux-mêmes, sans toucher à la console. Créer le groupe sur https://groups.google.com avec « Tout le monde peut rejoindre », membres visibles par les propriétaires seulement et publication réservée aux propriétaires, puis mettre son adresse `…@googlegroups.com` dans l'onglet Testeurs ;
+   - au moins 12 personnes, idéalement 15 à 20, car certains oublieront de s'inscrire. Être dans le groupe ne suffit pas : chacun doit aussi ouvrir le lien d'inscription et toucher « Devenir testeur » ;
    - adresse de commentaires : matthys.lio@gmail.com.
-4. **Créer une release** : « Ajouter depuis la bibliothèque », puis choisir l'AAB déjà importé pour le test interne, avec les mêmes notes de version. Envoyer pour examen. Pour un nouveau compte, l'examen prend de quelques heures à quelques jours.
+4. **Créer une release** : depuis le test interne, **Promouvoir la release › Test fermé**, ou « Ajouter depuis la bibliothèque » dans la piste. On reprend l'AAB déjà importé, avec les mêmes notes de version. Envoyer pour examen. Pour un nouveau compte, l'examen prend de quelques heures à quelques jours.
 5. Une fois la release approuvée, envoyer le **lien d'inscription** aux testeurs. Chacun l'ouvre avec son compte Google, touche « Devenir testeur », puis installe l'appli depuis le Play Store.
 6. Les 14 jours comptent à partir du moment où 12 testeurs sont inscrits. Personne ne doit se désinscrire avant la demande d'accès à la production.
 
@@ -246,4 +259,5 @@ Si Google refuse, il faut refaire une période de test.
 La production elle-même attend la facturation (étape D de [PRODUCTISATION.md](PRODUCTISATION.md)). Il faut alors refaire :
 - la classification IARC (achats numériques) ;
 - la description (fonctions payantes) ;
-- la politique de confidentialité (paiement via RevenueCat).
+- la politique de confidentialité (paiement via RevenueCat) ;
+- le statut de professionnel (étape 1).
