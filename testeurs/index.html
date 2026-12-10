@@ -30,8 +30,6 @@
       --accent: #C93D5B;
       --ok: #178F67;
       --danger: #C42B47;
-      --tip-bg: #FFF4D6;
-      --tip-line: #F3DC9C;
       --btn-a: #E85D4A;
       --btn-b: #D6457E;
       --glow-a: #FFE3CF;
@@ -50,8 +48,6 @@
         --accent: #FF8FA6;
         --ok: #3FBF8F;
         --danger: #FF8A9C;
-        --tip-bg: #30271A;
-        --tip-line: #57452A;
         --glow-a: #3B2030;
         --glow-b: #2C1D3B;
         --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
@@ -97,25 +93,19 @@
     }
 
     .hero { padding: 22px 2px 4px; }
-    .eyebrow {
-      display: inline-block; margin: 0 0 12px; padding: 5px 12px; border-radius: 999px;
-      background: var(--card); border: 1px solid var(--line); color: var(--accent);
-      font-size: 12px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase;
-    }
-    h1 { margin: 0 0 10px; font-size: clamp(29px, 8.4vw, 38px); line-height: 1.1; font-weight: 900; letter-spacing: -0.7px; }
+    h1 { margin: 0 0 10px; font-size: clamp(29px, 8.4vw, 38px); line-height: 1.15; font-weight: 700; letter-spacing: -0.4px; }
     .lead { margin: 0 0 14px; color: var(--soft); font-size: 17px; }
     .facts { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
     .facts li { padding: 6px 12px; border-radius: 999px; background: var(--card-alt); font-size: 14px; font-weight: 800; }
 
-    .notice, .tip {
+    .notice {
       display: flex; gap: 12px; align-items: flex-start;
       margin: 16px 0 0; padding: 14px 16px; border-radius: 18px;
+      background: var(--card); border: 1.5px solid var(--accent);
     }
     .notice[hidden] { display: none; }
-    .notice { background: var(--card); border: 1.5px solid var(--accent); }
-    .tip { background: var(--tip-bg); border: 1px solid var(--tip-line); }
-    .notice p, .tip p { margin: 0; }
-    .tip svg, .notice svg { flex: none; width: 24px; height: 24px; margin-top: 1px; }
+    .notice p { margin: 0; }
+    .notice svg { flex: none; width: 24px; height: 24px; margin-top: 1px; }
 
     .steps { display: grid; gap: 14px; margin: 18px 0 0; padding: 0; list-style: none; }
     .step {
@@ -252,7 +242,6 @@
   <p class="demo" id="demo" hidden data-t="demo"></p>
 
   <section class="hero">
-    <p class="eyebrow" data-t="eyebrow"></p>
     <h1 data-t="title"></h1>
     <p class="lead" data-t="lead"></p>
     <ul class="facts">
@@ -269,11 +258,6 @@
   <div class="notice" id="webview" hidden>
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v6M12 16.5v.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
     <p data-t="webview"></p>
-  </div>
-
-  <div class="tip">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#F5A524"/><circle cx="12" cy="9.6" r="3.6" fill="#fff"/><path d="M5.6 18.6c1.5-2.4 3.8-3.6 6.4-3.6s4.9 1.2 6.4 3.6" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>
-    <p data-t-html="tip"></p>
   </div>
 
   <ol class="steps">
@@ -378,7 +362,6 @@
     fr: {
       pageTitle: 'Tribukit · Devenir testeur',
       demo: 'Mode démo : rien n\'est envoyé.',
-      eyebrow: 'Version de test · Android',
       title: 'Teste Tribukit avant tout le monde',
       lead: 'Agenda des enfants, routines, gommettes, sablier, jeux et veilleuse : la boîte à outils des familles. Avant la sortie, Google demande 12 testeurs pendant 14 jours. Merci pour ton aide ! 🙏',
       fact1: '👣 3 étapes',
@@ -386,7 +369,6 @@
       fact3: '📱 Android',
       notAndroid: 'Tribukit n\'existe pour l\'instant que sur Android. Ouvre cette page sur ton téléphone Android.',
       webview: 'Google bloque la connexion dans cette fenêtre. Ouvre la page dans Chrome : menu ⋮, puis « Ouvrir dans Chrome ».',
-      tip: '<strong>Un seul compte Google du début à la fin</strong> : celui de ton Play Store. Pour le vérifier, ouvre le Play Store et regarde la photo en haut à droite.',
       s1Title: 'Connecte-toi avec Google',
       s1Text: 'Ton compte rejoint la liste des testeurs. Ton adresse ne sert à rien d\'autre.',
       google: 'Continuer avec Google',
@@ -419,7 +401,6 @@
     es: {
       pageTitle: 'Tribukit · Hazte tester',
       demo: 'Modo demo: no se envía nada.',
-      eyebrow: 'Versión de prueba · Android',
       title: 'Prueba Tribukit antes que nadie',
       lead: 'Agenda de los niños, rutinas, pegatinas, reloj de arena, juegos y luz quitamiedos: la caja de herramientas de las familias. Antes del lanzamiento, Google pide 12 testers durante 14 días. ¡Gracias por tu ayuda! 🙏',
       fact1: '👣 3 pasos',
@@ -427,7 +408,6 @@
       fact3: '📱 Android',
       notAndroid: 'De momento, Tribukit solo existe para Android. Abre esta página en tu móvil Android.',
       webview: 'Google bloquea el inicio de sesión en esta ventana. Abre la página en Chrome: menú ⋮ y luego «Abrir en Chrome».',
-      tip: '<strong>Una sola cuenta de Google de principio a fin</strong>: la de tu Play Store. Para comprobarlo, abre Play Store y mira la foto de arriba a la derecha.',
       s1Title: 'Conéctate con Google',
       s1Text: 'Tu cuenta entra en la lista de testers. Tu dirección no se usa para nada más.',
       google: 'Continuar con Google',
@@ -479,11 +459,8 @@
     if (step >= 3) state.optInAt = Date.now() - (step >= 4 ? WAIT * 1000 : 6000);
   }
 
-  // --- Langue ---
-  const stored = read('tribukit-langue');
-  let lang = stored === 'fr' || stored === 'es'
-    ? stored
-    : (navigator.language || '').toLowerCase().startsWith('es') ? 'es' : 'fr';
+  // --- Langue : français par défaut, l'espagnol seulement si le visiteur l'a choisi ---
+  let lang = read('tribukit-langue') === 'es' ? 'es' : 'fr';
   // Typographie française : espace insécable avant ? ! : ; et à l'intérieur des guillemets.
   const nbsp = (s) => (lang === 'fr' ? s.replace(/ ([?!:;»])/g, ' $1').replace(/« /g, '« ') : s);
   const t = (key, vars = {}) => nbsp(TEXT[lang][key]).replace(/\{(\w+)\}/g, (_, name) => vars[name] ?? '');
