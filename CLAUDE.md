@@ -27,7 +27,7 @@ Tests are only picked up under `src/**/__tests__/**/*.test.ts(x)`. They import f
 
 Expo Go is enough for most work. The night light's background or lock-screen audio needs a development build (EAS profile `development`, then `npx expo start --dev-client`). The EAS profiles in `eas.json` build an APK for `development` and `preview`, and an AAB for `production`.
 
-`android.blockedPermissions` in `app.json` strips permissions that native modules or the Expo template add but the app does not use: activity recognition, system settings, external storage and overlay. The Play Store declarations and the privacy policy rely on that short list. A feature that needs one of these permissions must remove it from the list, and the policy must be updated. Store release steps are in [docs/play-store.md](docs/play-store.md). The privacy policy is published from the `gh-pages` branch.
+`android.blockedPermissions` in `app.json` strips permissions that native modules or the Expo template add but the app does not use: activity recognition, system settings, external storage and overlay. The Play Store declarations and the privacy policy rely on that short list. A feature that needs one of these permissions must remove it from the list, and the policy must be updated. Store release steps are in [docs/play-store.md](docs/play-store.md). The privacy policy is published from the `gh-pages` branch. So is the tester sign-up page, whose source is in `site/testeurs/`: a static page plus an Apps Script that adds testers to a Workspace group (setup in docs/play-store.md, section 6 bis). It is not part of the app bundle.
 
 ## Architecture
 

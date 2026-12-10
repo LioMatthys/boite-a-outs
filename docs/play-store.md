@@ -232,11 +232,21 @@ Primera versión de prueba: agenda, rutinas, pegatinas, reloj de arena, juegos, 
 1. **Tests › Test fermé** : ouvrir la piste « Alpha », créée par défaut.
 2. **Pays et régions** : France et Espagne, plus les pays où vivent des testeurs (Belgique, Suisse…). Le Play Store d'un testeur doit être dans l'un de ces pays.
 3. **Testeurs** :
-   - un **groupe Google** plutôt qu'une liste d'adresses : les testeurs s'y ajoutent eux-mêmes, sans toucher à la console. Créer le groupe sur https://groups.google.com avec « Tout le monde peut rejoindre », membres visibles par les propriétaires seulement et publication réservée aux propriétaires, puis mettre son adresse `…@googlegroups.com` dans l'onglet Testeurs ;
+   - un **groupe Google** plutôt qu'une liste d'adresses : les testeurs s'y ajoutent eux-mêmes, sans toucher à la console. Les groupes gratuits n'ont pas d'API : impossible d'inscrire quelqu'un depuis une page web, il faut passer par la page du groupe. Créer le groupe sur https://groups.google.com, puis mettre son adresse `…@googlegroups.com` dans l'onglet Testeurs. Réglages :
+     - « Tout le monde peut rejoindre » ;
+     - conversations visibles par **tous les internautes**. Avec « Propriétaires » ou « Membres », la page affiche « Vous ne pouvez pas voir les contenus de ce groupe » juste après l'inscription, et ne se met pas à jour seule : les testeurs croient que ça n'a pas marché ;
+     - publication réservée aux propriétaires, pour que personne ne reçoive de mails du groupe ;
+     - membres visibles par les propriétaires seulement, pour que les adresses restent privées ;
+   - publier dans le groupe **un seul message**, un mode d'emploi : rejoindre le groupe, lien « Devenir testeur », attendre 5 minutes, lien d'installation. La page du groupe sert alors de page d'accueil, et le message envoyé aux testeurs se résume à son lien ;
    - au moins 12 personnes, idéalement 15 à 20, car certains oublieront de s'inscrire. Être dans le groupe ne suffit pas : chacun doit aussi ouvrir le lien d'inscription et toucher « Devenir testeur » ;
    - adresse de commentaires : matthys.lio@gmail.com.
 4. **Créer une release** : depuis le test interne, **Promouvoir la release › Test fermé**, ou « Ajouter depuis la bibliothèque » dans la piste. On reprend l'AAB déjà importé, avec les mêmes notes de version. Envoyer pour examen. Pour un nouveau compte, l'examen prend de quelques heures à quelques jours.
-5. Une fois la release approuvée, envoyer le **lien d'inscription** aux testeurs. Chacun l'ouvre avec son compte Google, touche « Devenir testeur », puis installe l'appli depuis le Play Store.
+5. Une fois la release approuvée, envoyer le lien du groupe aux testeurs. Chacun, avec le même compte Google partout :
+   - rejoint le groupe ;
+   - ouvre le **lien d'inscription** https://play.google.com/apps/testing/com.tribukit.app et touche « Devenir testeur » ;
+   - **attend environ 5 minutes**, puis installe depuis https://play.google.com/store/apps/details?id=com.tribukit.app.
+
+   Sans « Devenir testeur », ou trop tôt après, la fiche « Tribukit (accès anticipé) » s'affiche, mais « Installer » donne « Une erreur s'est produite de notre côté ».
 6. Les 14 jours comptent à partir du moment où 12 testeurs sont inscrits. Personne ne doit se désinscrire avant la demande d'accès à la production.
 
 Pour que la demande soit acceptée, Google veut voir un vrai test :
@@ -245,6 +255,42 @@ Pour que la demande soit acceptée, Google veut voir un vrai test :
 - une mise à jour pendant le test (corrections) est un bon signe.
 
 Pour une nouvelle version : `npx eas-cli@latest build -p android --profile production`, puis importer le nouvel AAB dans la piste.
+
+## 6 bis. Page d'inscription des testeurs (sans Google Groups)
+
+Avec un groupe gratuit, les testeurs passent forcément par la page Google Groups. Avec un groupe **Google Workspace**, la page `site/testeurs/index.html` s'en charge elle-même :
+1. le testeur se connecte avec Google, et le script `site/testeurs/inscription.gs` l'ajoute au groupe par l'API Admin ;
+2. il ouvre « Devenir testeur » ;
+3. un compte à rebours de 5 minutes s'affiche, puis le bouton d'installation.
+
+La page s'ouvre en français. Le bouton ES la passe en espagnol, et ce choix est mémorisé. Elle garde la progression dans le navigateur, pour qu'on la retrouve au retour de Google Play. Tant que `CONFIG.clientId` et `CONFIG.scriptUrl` sont vides, elle tourne en mode démo et n'envoie rien.
+
+Mise en place, avec le compte administrateur du Workspace :
+
+1. **Groupe**
+   - Facultatif : ajouter tribukit.com comme domaine secondaire (admin.google.com › Compte › Domaines › Gérer les domaines), avec l'enregistrement TXT de validation dans la zone DNS OVH. Ne pas « Activer Gmail » ensuite : le groupe n'a pas besoin de recevoir de mails, et changer les MX couperait les adresses OVH du domaine.
+   - Autoriser les membres externes : admin.google.com › Applications › Google Workspace › Groupes Google pour les entreprises › Paramètres de partage › « Les propriétaires de groupes peuvent autoriser les membres externes à l'organisation ».
+   - Créer le groupe dans admin.google.com › Annuaire › Groupes, en choisissant tribukit.com après le @ (`testeurs@tribukit.com`). Accès personnalisé : conversations, publication et liste des membres réservées aux propriétaires, « Seuls les utilisateurs invités » peuvent rejoindre (le script ajoute les testeurs avec les droits d'admin), membres externes autorisés.
+2. **Connexion Google** : console.cloud.google.com › nouveau projet « Tribukit » › Google Auth Platform.
+   - **Branding** : nom « Tribukit », adresse d'assistance, domaine autorisé `liomatthys.github.io`, plus tard `tribukit.com`. Pas de logo, sinon Google exige une validation.
+   - **Audience** : type « Externe », puis **Publier l'application**. En mode « Test », seuls les comptes listés peuvent se connecter.
+   - **Clients › Créer un client › Application Web** : origines JavaScript `https://liomatthys.github.io`, puis `http://localhost` et `http://localhost:8080` pour la prévisualisation, et plus tard `https://tribukit.com`. Copier l'ID client.
+   - La page ne demande que l'adresse e-mail : aucune validation Google n'est nécessaire.
+3. **Script** : script.google.com › Nouveau projet, **créé par le compte admin du Workspace**. Le navigateur est souvent connecté à plusieurs comptes : vérifier l'avatar en haut à droite. Un projet qui appartient à un autre compte (le Gmail perso, par exemple) reçoit « Not Authorized to access this resource/api » de l'API Admin.
+   - Coller `inscription.gs` et renseigner `CLIENT_ID` et `GROUP`.
+   - **Services** : ajouter « Admin SDK API » une seule fois, en version **directory_v1** (identifiant `AdminDirectory`). Une copie de projet garde déjà ses services : les rajouter crée un doublon qui empêche d'enregistrer. Avec la version reports_v1, `AdminDirectory.Groups` n'existe pas. En cas de doute, afficher `appsscript.json` (Paramètres du projet) et vérifier `enabledAdvancedServices`.
+   - Exécuter `verifierGroupe` (pas `doPost`, qui attend le jeton envoyé par la page) et accepter les autorisations. Le journal doit afficher « Groupe trouvé ».
+   - **Déployer › Nouveau déploiement › Application Web** : exécuter en tant que « Moi », accès « Tout le monde ». Si « Tout le monde » n'est pas proposé, autoriser le partage hors du domaine dans admin.google.com › Applications › Google Workspace › Drive et Docs › Partage. Copier l'URL qui finit par `/exec`.
+   - Après une modification du script : **Gérer les déploiements › Modifier › Nouvelle version**. L'URL reste la même.
+4. **Page** : renseigner `CONFIG.clientId` et `CONFIG.scriptUrl` dans `index.html`, puis copier le fichier dans `testeurs/index.html` sur la branche gh-pages. Il est alors publié sur https://liomatthys.github.io/boite-a-outs/testeurs/.
+5. **Play Console** : test fermé › Testeurs, cocher aussi le nouveau groupe. Garder l'ancien groupe @googlegroups.com : ses membres restent testeurs, et la page le propose en secours si la connexion échoue.
+6. **tribukit.com**, facultatif :
+   - Dans la zone DNS OVH, remplacer les enregistrements A par `185.199.108.153`, `185.199.109.153`, `185.199.110.153` et `185.199.111.153`, et faire pointer `www` en CNAME vers `liomatthys.github.io.`.
+   - Sur GitHub, Settings › Pages › Custom domain : `tribukit.com`, puis cocher « Enforce HTTPS ».
+   - Ajouter `https://tribukit.com` aux origines du client OAuth.
+   - L'ancienne adresse redirige vers tribukit.com, et la politique reste à la racine. Le lien de l'appli et celui de la Play Console continuent donc de fonctionner.
+
+Prévisualiser en local : servir le dossier `site/`, par exemple avec `npx http-server site -p 8080`, puis ouvrir http://localhost:8080/testeurs/?demo. Avec `?demo=2`, `3` ou `4`, la page s'ouvre directement sur une étape.
 
 ## 7. Demander l'accès à la production
 
