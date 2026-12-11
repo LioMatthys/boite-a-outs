@@ -2,7 +2,8 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useKeepAwake } from 'expo-keep-awake';
 import { useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { confirmDialog } from '@/components/Dialog';
 import { TimerRing } from '@/components/TimerRing';
 import { Button, Card, Chip, Gradient, Row, Screen, Segmented, T } from '@/components/ui';
 import { shuffle } from '@/data/games';
@@ -80,14 +81,13 @@ function Bingo() {
       setGrid(newGrid(size));
       return;
     }
-    Alert.alert(
-      t({ fr: 'Nouvelle grille ?', es: '¿Nuevo cartón?' }),
-      t({ fr: 'Les cases cochées seront effacées.', es: 'Se borrarán las casillas marcadas.' }),
-      [
-        { text: t({ fr: 'Annuler', es: 'Cancelar' }), style: 'cancel' },
-        { text: t({ fr: 'Nouvelle grille', es: 'Nuevo cartón' }), style: 'destructive', onPress: () => setGrid(newGrid(size)) },
-      ],
-    );
+    void confirmDialog({
+      title: t({ fr: 'Nouvelle grille ?', es: '¿Nuevo cartón?' }),
+      message: t({ fr: 'Les cases cochées seront effacées.', es: 'Se borrarán las casillas marcadas.' }),
+      confirmLabel: t({ fr: 'Nouvelle grille', es: 'Nuevo cartón' }),
+      icon: 'refresh',
+      gradient: 'voiture',
+    }).then((ok) => ok && setGrid(newGrid(size)));
   };
 
   const rows = Array.from({ length: grid.size }, (_, r) => grid.ids.slice(r * grid.size, (r + 1) * grid.size));

@@ -1,6 +1,7 @@
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { confirmDialog, showMessage } from '@/components/Dialog';
 import { Button, Card, Chip, Gradient, IconButton, Input, Row, Screen, Section, Stepper, T, ToggleRow } from '@/components/ui';
 import {
   AgendaEvent,
@@ -76,13 +77,14 @@ function EventForm({ existing: found, defaultDate }: { existing?: AgendaEvent; d
 
   const pickReminder = async (r: Reminder | undefined) => {
     if (r && !(await ensureNotificationPermission())) {
-      Alert.alert(
-        t({ fr: 'Notifications désactivées', es: 'Notificaciones desactivadas' }),
-        t({
+      void showMessage({
+        title: t({ fr: 'Notifications désactivées', es: 'Notificaciones desactivadas' }),
+        message: t({
           fr: 'Autorisez les notifications de l’app dans les réglages du téléphone pour recevoir les rappels.',
           es: 'Permite las notificaciones de la app en los ajustes del teléfono para recibir los recordatorios.',
         }),
-      );
+        icon: 'notifications-off-outline',
+      });
       return;
     }
     setReminder(r);
@@ -95,10 +97,11 @@ function EventForm({ existing: found, defaultDate }: { existing?: AgendaEvent; d
 
   const save = () => {
     if (!title.trim()) {
-      Alert.alert(
-        t({ fr: 'Il manque un titre', es: 'Falta un título' }),
-        t({ fr: 'Par exemple « Piscine » ou « Anniversaire de Tom ».', es: 'Por ejemplo, «Piscina» o «Cumpleaños de Hugo».' }),
-      );
+      void showMessage({
+        title: t({ fr: 'Il manque un titre', es: 'Falta un título' }),
+        message: t({ fr: 'Par exemple « Piscine » ou « Anniversaire de Tom ».', es: 'Por ejemplo, «Piscina» o «Cumpleaños de Hugo».' }),
+        icon: 'create-outline',
+      });
       return;
     }
     saveEvent({
@@ -116,21 +119,17 @@ function EventForm({ existing: found, defaultDate }: { existing?: AgendaEvent; d
 
   const remove = () => {
     if (!existing) return;
-    Alert.alert(
-      t({ fr: 'Supprimer cet événement ?', es: '¿Eliminar este evento?' }),
-      existing.weekly ? t({ fr: 'Il sera retiré de toutes les semaines.', es: 'Se quitará de todas las semanas.' }) : undefined,
-      [
-        { text: t({ fr: 'Annuler', es: 'Cancelar' }), style: 'cancel' },
-        {
-          text: t({ fr: 'Supprimer', es: 'Eliminar' }),
-          style: 'destructive',
-          onPress: () => {
-            deleteEvent(existing.id);
-            setLeaving(true);
-          },
-        },
-      ],
-    );
+    void confirmDialog({
+      title: t({ fr: 'Supprimer cet événement ?', es: '¿Eliminar este evento?' }),
+      message: existing.weekly ? t({ fr: 'Il sera retiré de toutes les semaines.', es: 'Se quitará de todas las semanas.' }) : undefined,
+      confirmLabel: t({ fr: 'Supprimer', es: 'Eliminar' }),
+      icon: 'trash-outline',
+      destructive: true,
+    }).then((ok) => {
+      if (!ok) return;
+      deleteEvent(existing.id);
+      setLeaving(true);
+    });
   };
 
   return (

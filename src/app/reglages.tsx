@@ -2,8 +2,8 @@ import * as Application from 'expo-application';
 import Constants from 'expo-constants';
 import * as Linking from 'expo-linking';
 import * as StoreReview from 'expo-store-review';
-import { ActivityIndicator, Alert, Platform } from 'react-native';
-import { confirmParent } from '@/components/Dialog';
+import { ActivityIndicator, Platform } from 'react-native';
+import { confirmParent, showMessage } from '@/components/Dialog';
 import { FamilyEditor } from '@/components/FamilyEditor';
 import { Button, Card, IconBadge, Row, Screen, Section, Segmented, T, ToggleRow } from '@/components/ui';
 import { useAgenda } from '@/data/agenda';
@@ -194,10 +194,11 @@ export default function Reglages() {
               void openOutside(
                 `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`,
                 () =>
-                  Alert.alert(
-                    t({ fr: 'Pas d’application e-mail', es: 'No hay app de correo' }),
-                    t({ fr: `Écrivez-nous à ${CONTACT_EMAIL}.`, es: `Escríbenos a ${CONTACT_EMAIL}.` }),
-                  ),
+                  void showMessage({
+                    title: t({ fr: 'Pas d’application e-mail', es: 'No hay app de correo' }),
+                    message: t({ fr: `Écrivez-nous à ${CONTACT_EMAIL}.`, es: `Escríbenos a ${CONTACT_EMAIL}.` }),
+                    icon: 'mail-outline',
+                  }),
               );
             }}
           />

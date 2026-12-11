@@ -2,7 +2,8 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useKeepAwake } from 'expo-keep-awake';
 import { useState } from 'react';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { confirmDialog, showMessage } from '@/components/Dialog';
 import { PlayersEditor, usePlayers } from '@/components/PlayersEditor';
 import { TimerRing } from '@/components/TimerRing';
 import { Button, Card, Chip, Gradient, IconName, Input, Row, Screen, Section, Segmented, T, formatTime } from '@/components/ui';
@@ -107,10 +108,12 @@ function TroisManchesGame() {
     });
     const cards = shuffle(unique.slice(0, Math.min(unique.length, nbCards)));
     if (cards.length < 5) {
-      Alert.alert(
-        t({ fr: 'Pas assez de cartes', es: 'No hay suficientes cartas' }),
-        t({ fr: 'Ajoutez au moins 5 mots.', es: 'Añade al menos 5 palabras.' }),
-      );
+      void showMessage({
+        title: t({ fr: 'Pas assez de cartes', es: 'No hay suficientes cartas' }),
+        message: t({ fr: 'Ajoutez au moins 5 mots.', es: 'Añade al menos 5 palabras.' }),
+        icon: 'create-outline',
+        gradient: 'timesUp',
+      });
       return;
     }
     setDeck(cards);
@@ -162,14 +165,13 @@ function TroisManchesGame() {
   };
 
   const stop = () => {
-    Alert.alert(
-      t({ fr: 'Arrêter la partie ?', es: '¿Parar la partida?' }),
-      t({ fr: 'Les scores seront perdus.', es: 'Se perderán los puntos.' }),
-      [
-        { text: t({ fr: 'Continuer', es: 'Seguir' }), style: 'cancel' },
-        { text: t({ fr: 'Arrêter', es: 'Parar' }), style: 'destructive', onPress: () => setPhase('setup') },
-      ],
-    );
+    void confirmDialog({
+      title: t({ fr: 'Arrêter la partie ?', es: '¿Parar la partida?' }),
+      message: t({ fr: 'Les scores seront perdus.', es: 'Se perderán los puntos.' }),
+      confirmLabel: t({ fr: 'Arrêter', es: 'Parar' }),
+      cancelLabel: t({ fr: 'Continuer', es: 'Seguir' }),
+      destructive: true,
+    }).then((ok) => ok && setPhase('setup'));
   };
 
   const totals = teams.map((_, tm) => scores.reduce((a, r) => a + (r[tm] ?? 0), 0));

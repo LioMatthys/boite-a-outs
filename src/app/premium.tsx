@@ -1,8 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Image, StyleSheet, View } from 'react-native';
-import { confirmParent } from '@/components/Dialog';
+import { ActivityIndicator, Image, StyleSheet, View } from 'react-native';
+import { confirmParent, showMessage } from '@/components/Dialog';
 import { Button, Card, Row, Screen, T } from '@/components/ui';
 import { useT } from '@/i18n';
 import { PERKS, TEST_UNLOCK } from '@/premium/features';
@@ -25,34 +25,39 @@ export default function Premium() {
     try {
       const r = kind === 'buy' ? await p.purchase() : await p.restore();
       if (r.ok)
-        Alert.alert(
-          t({ fr: 'Merci !', es: '¡Gracias!' }),
-          t({
+        void showMessage({
+          title: t({ fr: 'Merci !', es: '¡Gracias!' }),
+          message: t({
             fr: 'Tribukit Famille est débloqué. Bonne découverte à toute la tribu.',
             es: 'Tribukit Familia ya está desbloqueado. ¡Que lo disfrute toda la tribu!',
           }),
-        );
+          icon: 'heart',
+        });
       else if (r.reason === 'not-owned')
-        Alert.alert(
-          t({ fr: 'Aucun achat trouvé', es: 'No hay ninguna compra' }),
-          t({
+        void showMessage({
+          title: t({ fr: 'Aucun achat trouvé', es: 'No hay ninguna compra' }),
+          message: t({
             fr: 'Aucun achat de Tribukit Famille sur ce compte Google.',
             es: 'No hay ninguna compra de Tribukit Familia en esta cuenta de Google.',
           }),
-        );
+          icon: 'search',
+        });
       else if (r.reason === 'pending')
-        Alert.alert(t({ fr: 'Paiement en attente', es: 'Pago pendiente' }), r.message ?? '');
+        void showMessage({ title: t({ fr: 'Paiement en attente', es: 'Pago pendiente' }), message: r.message, icon: 'time-outline' });
       else if (r.reason !== 'cancelled')
-        Alert.alert(
-          kind === 'buy'
-            ? t({ fr: 'Achat impossible', es: 'No se ha podido comprar' })
-            : t({ fr: 'Restauration impossible', es: 'No se ha podido restaurar' }),
-          r.message ??
+        void showMessage({
+          title:
+            kind === 'buy'
+              ? t({ fr: 'Achat impossible', es: 'No se ha podido comprar' })
+              : t({ fr: 'Restauration impossible', es: 'No se ha podido restaurar' }),
+          message:
+            r.message ??
             t({
               fr: 'L’achat n’a pas pu aboutir. Réessayez plus tard.',
               es: 'No se ha podido completar la compra. Inténtalo más tarde.',
             }),
-        );
+          icon: r.reason === 'unavailable' ? 'cloud-offline-outline' : 'alert-circle-outline',
+        });
     } finally {
       setBusy(null);
     }

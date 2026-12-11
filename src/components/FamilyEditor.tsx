@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Alert, Pressable } from 'react-native';
+import { Pressable } from 'react-native';
 import { Member, newMember } from '@/data/agenda';
 import { useT } from '@/i18n';
 import { colors, personColor } from '@/theme';
+import { confirmDialog } from './Dialog';
 import { Avatar, Card, IconButton, Input, Row, T } from './ui';
 
 /**
@@ -31,21 +32,16 @@ export function FamilyEditor({
   };
   // retrait irréversible : on demande confirmation
   const remove = (m: Member) => {
-    Alert.alert(
-      t({ fr: `Retirer ${m.name} ?`, es: `¿Quitar a ${m.name}?` }),
-      t({
+    void confirmDialog({
+      title: t({ fr: `Retirer ${m.name} ?`, es: `¿Quitar a ${m.name}?` }),
+      message: t({
         fr: 'Son tableau de gommettes et sa place dans l’agenda seront perdus.',
         es: 'Se perderán su tabla de pegatinas y su lugar en la agenda.',
       }),
-      [
-        { text: t({ fr: 'Annuler', es: 'Cancelar' }), style: 'cancel' },
-        {
-          text: t({ fr: 'Retirer', es: 'Quitar' }),
-          style: 'destructive',
-          onPress: () => onChange(members.filter((x) => x.id !== m.id)),
-        },
-      ],
-    );
+      confirmLabel: t({ fr: 'Retirer', es: 'Quitar' }),
+      icon: 'person-remove-outline',
+      destructive: true,
+    }).then((ok) => ok && onChange(members.filter((x) => x.id !== m.id)));
   };
   return (
     <Card>

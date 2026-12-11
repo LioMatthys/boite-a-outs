@@ -1,7 +1,8 @@
 import * as Haptics from 'expo-haptics';
 import { useKeepAwake } from 'expo-keep-awake';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { confirmDialog } from '@/components/Dialog';
 import { PlayersEditor, usePlayers } from '@/components/PlayersEditor';
 import { TimerRing } from '@/components/TimerRing';
 import {
@@ -123,26 +124,23 @@ export default function PetitBac() {
   };
 
   const newGame = () => {
-    Alert.alert(
-      t({ fr: 'Nouvelle partie ?', es: '¿Nueva partida?' }),
-      t({ fr: 'Les scores seront remis à zéro.', es: 'Los puntos volverán a cero.' }),
-      [
-        { text: t({ fr: 'Annuler', es: 'Cancelar' }), style: 'cancel' },
-        {
-          text: t({ fr: 'Nouvelle partie', es: 'Nueva partida' }),
-          onPress: () => {
-            if (drawTimer.current) clearInterval(drawTimer.current);
-            drawTimer.current = null;
-            setDrawing(false);
-            setScores({});
-            setUsed([]);
-            setRound(0);
-            timer.reset(duration);
-            setPhase('setup');
-          },
-        },
-      ],
-    );
+    void confirmDialog({
+      title: t({ fr: 'Nouvelle partie ?', es: '¿Nueva partida?' }),
+      message: t({ fr: 'Les scores seront remis à zéro.', es: 'Los puntos volverán a cero.' }),
+      confirmLabel: t({ fr: 'Nouvelle partie', es: 'Nueva partida' }),
+      icon: 'refresh',
+      gradient: 'petitBac',
+    }).then((ok) => {
+      if (!ok) return;
+      if (drawTimer.current) clearInterval(drawTimer.current);
+      drawTimer.current = null;
+      setDrawing(false);
+      setScores({});
+      setUsed([]);
+      setRound(0);
+      timer.reset(duration);
+      setPhase('setup');
+    });
   };
 
   const toggleCat = (key: string) => setCats(selected.has(key) ? cats.filter((x) => bacKey(x) !== key) : [...cats, key]);

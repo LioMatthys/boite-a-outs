@@ -6,12 +6,14 @@
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { useState } from 'react';
-import { Alert } from 'react-native';
+import { confirmDialog, showMessage } from '@/components/Dialog';
 import { formatDay, toKey } from '@/data/agenda';
 import { ensureNotificationPermission, hasReminders } from '@/data/reminders';
 import { Lang, useLang, useT } from '@/i18n';
 import { readBackupFile } from '@/storage/backupFile';
 import { Backup, exportAll, importAll, useStoredState } from '@/storage/useStoredState';
+
+const OOPS_ICON = 'alert-circle-outline';
 
 export function formatBackupDate(iso: string, lang: Lang) {
   const d = new Date(iso);
@@ -35,13 +37,14 @@ export function useFamilyBackup() {
       file.create({ overwrite: true });
       await file.write(JSON.stringify(backup, null, 2));
       if (!(await Sharing.isAvailableAsync())) {
-        Alert.alert(
-          t({ fr: 'Partage indisponible', es: 'No se puede compartir' }),
-          t({
+        void showMessage({
+          title: t({ fr: 'Partage indisponible', es: 'No se puede compartir' }),
+          message: t({
             fr: 'Impossible d’ouvrir le menu de partage sur cet appareil.',
             es: 'No se puede abrir el menú para compartir en este dispositivo.',
           }),
-        );
+          icon: 'share-outline',
+        });
         return;
       }
       await Sharing.shareAsync(file.uri, {
@@ -50,7 +53,7 @@ export function useFamilyBackup() {
       });
       setLastBackup(backup.createdAt);
     } catch {
-      Alert.alert(oops, t({ fr: 'Le fichier n’a pas pu être créé.', es: 'No se ha podido crear el archivo.' }));
+      void showMessage({ title: oops, message: t({ fr: 'Le fichier n’a pas pu être créé.', es: 'No se ha podido crear el archivo.' }), icon: OOPS_ICON });
     } finally {
       setBusy(null);
     }
@@ -63,28 +66,32 @@ export function useFamilyBackup() {
       const data = await importAll(backup);
       // sur un nouveau téléphone, les rappels ne partiront qu'avec l'autorisation des notifications
       if (hasReminders(data['agenda.events']) && !(await ensureNotificationPermission())) {
-        Alert.alert(
-          t({ fr: 'Famille chargée', es: 'Familia cargada' }),
-          t({
+        void showMessage({
+          title: t({ fr: 'Famille chargée', es: 'Familia cargada' }),
+          message: t({
             fr: 'Les rappels de l’agenda ne pourront pas sonner : autorisez les notifications de Tribukit dans les réglages du téléphone.',
             es: 'Los recordatorios de la agenda no podrán sonar: permite las notificaciones de Tribukit en los ajustes del teléfono.',
           }),
-        );
+          icon: 'notifications-off-outline',
+        });
       } else {
-        Alert.alert(
-          t({ fr: 'C’est fait', es: 'Listo' }),
-          t({ fr: 'Vos données ont été chargées.', es: 'Tus datos se han cargado.' }),
-        );
+        void showMessage({
+          title: t({ fr: 'C’est fait', es: 'Listo' }),
+          message: t({ fr: 'Vos données ont été chargées.', es: 'Tus datos se han cargado.' }),
+          icon: 'checkmark',
+          gradient: 'success',
+        });
       }
       return true;
     } catch {
-      Alert.alert(
-        oops,
-        t({
+      void showMessage({
+        title: oops,
+        message: t({
           fr: 'Le chargement a échoué. Vos données actuelles n’ont pas été modifiées.',
           es: 'La carga ha fallado. Tus datos actuales no se han modificado.',
         }),
-      );
+        icon: OOPS_ICON,
+      });
       return false;
     } finally {
       setBusy(null);
@@ -102,10 +109,10 @@ export function useFamilyBackup() {
       if (read.ok) backup = read.backup;
       else {
         const [title, body] = readError(read.reason);
-        Alert.alert(title, body);
+        void showMessage({ title, message: body, icon: 'document-outline' });
       }
     } catch {
-      Alert.alert(oops, t({ fr: 'Impossible de lire ce fichier.', es: 'No se puede leer este archivo.' }));
+      void showMessage({ title: oops, message: t({ fr: 'Impossible de lire ce fichier.', es: 'No se puede leer este archivo.' }), icon: OOPS_ICON });
     } finally {
       setBusy(null);
     }
@@ -113,17 +120,19 @@ export function useFamilyBackup() {
     const chosen = backup;
     // rien à perdre (premier lancement) : pas de question
     if (!confirm) return void restore(chosen);
-    Alert.alert(
-      t({ fr: 'Charger cette famille ?', es: '¿Cargar esta familia?' }),
-      t({
-        fr: `Fichier du ${formatBackupDate(chosen.createdAt, lang)}. Les données actuelles de l’app seront remplacées.`,
-        es: `Archivo del ${formatBackupDate(chosen.createdAt, lang)}. Los datos actuales de la app se sustituirán.`,
-      }),
-      [
-        { text: t({ fr: 'Annuler', es: 'Cancelar' }), style: 'cancel' },
-        { text: t({ fr: 'Charger', es: 'Cargar' }), style: 'destructive', onPress: () => void restore(chosen) },
-      ],
-    );
+    if (
+      await confirmDialog({
+        title: t({ fr: 'Charger cette famille ?', es: '¿Cargar esta familia?' }),
+        message: t({
+          fr: `Fichier du ${formatBackupDate(chosen.createdAt, lang)}. Les données actuelles de l’app seront remplacées.`,
+          es: `Archivo del ${formatBackupDate(chosen.createdAt, lang)}. Los datos actuales de la app se sustituirán.`,
+        }),
+        confirmLabel: t({ fr: 'Charger', es: 'Cargar' }),
+        icon: 'people',
+        destructive: true,
+      })
+    )
+      void restore(chosen);
   };
 
   /** Titre et explication quand un fichier ne peut pas être chargé. */

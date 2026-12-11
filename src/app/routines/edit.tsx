@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { confirmDialog, showMessage } from '@/components/Dialog';
 import { Picto } from '@/components/Picto';
 import { Button, Card, Gradient, IconBadge, IconButton, Input, Row, Screen, Section, Stepper, T } from '@/components/ui';
 import { uid } from '@/data/agenda';
@@ -86,17 +87,18 @@ function RoutineForm({ existing: found }: { existing?: Routine }) {
   const save = () => {
     const clean = steps.map((s) => ({ ...s, label: s.label.trim() })).filter((s) => s.label);
     if (!title.trim()) {
-      Alert.alert(
-        t({ fr: 'Il manque un nom', es: 'Falta un nombre' }),
-        t({
+      void showMessage({
+        title: t({ fr: 'Il manque un nom', es: 'Falta un nombre' }),
+        message: t({
           fr: 'Par exemple « Le matin » ou « Après l’école ».',
           es: 'Por ejemplo, «La mañana» o «Después del cole».',
         }),
-      );
+        icon: 'create-outline',
+      });
       return;
     }
     if (clean.length === 0) {
-      Alert.alert(t({ fr: 'Ajoutez au moins une étape', es: 'Añade al menos un paso' }));
+      void showMessage({ title: t({ fr: 'Ajoutez au moins une étape', es: 'Añade al menos un paso' }), icon: 'list' });
       return;
     }
     saveRoutine({ id: existing?.id ?? uid(), title: title.trim(), icon, gradient, steps: clean });
@@ -105,17 +107,16 @@ function RoutineForm({ existing: found }: { existing?: Routine }) {
 
   const remove = () => {
     if (!existing) return;
-    Alert.alert(t({ fr: `Supprimer « ${existing.title} » ?`, es: `¿Eliminar «${existing.title}»?` }), undefined, [
-      { text: t({ fr: 'Annuler', es: 'Cancelar' }), style: 'cancel' },
-      {
-        text: t({ fr: 'Supprimer', es: 'Eliminar' }),
-        style: 'destructive',
-        onPress: () => {
-          deleteRoutine(existing.id);
-          setLeaving(true);
-        },
-      },
-    ]);
+    void confirmDialog({
+      title: t({ fr: `Supprimer « ${existing.title} » ?`, es: `¿Eliminar «${existing.title}»?` }),
+      confirmLabel: t({ fr: 'Supprimer', es: 'Eliminar' }),
+      icon: 'trash-outline',
+      destructive: true,
+    }).then((ok) => {
+      if (!ok) return;
+      deleteRoutine(existing.id);
+      setLeaving(true);
+    });
   };
 
   return (

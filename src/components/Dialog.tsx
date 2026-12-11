@@ -6,8 +6,9 @@ import { GradientName, colors, radius, shadow, space } from '@/theme';
 import { Button, IconBadge, IconName, T } from './ui';
 
 /**
- * Fenêtre de confirmation au style de l'app (remplace l'Alert native d'Android).
- * `confirmDialog(...)` l'ouvre depuis n'importe où ; <DialogHost /> est monté une fois dans le layout racine.
+ * Fenêtres au style de l'app, à la place de l'Alert native d'Android :
+ * `confirmDialog(...)` pour une question (deux boutons), `showMessage(...)` pour une simple information.
+ * Elles s'ouvrent depuis n'importe où ; <DialogHost /> est monté une fois dans le layout racine.
  * Les textes passés sont déjà traduits par l'appelant ; seuls les boutons par défaut le sont ici.
  */
 export type DialogOptions = {
@@ -21,6 +22,8 @@ export type DialogOptions = {
   destructive?: boolean;
   /** question à choix : confirmé seulement si on touche `choices[correct]` (barrière parentale) */
   quiz?: { choices: string[]; correct: number };
+  /** simple information : un seul bouton (`confirmLabel`, « OK » par défaut) */
+  info?: boolean;
 };
 
 type Pending = DialogOptions & { id: number; resolve: (ok: boolean) => void };
@@ -38,6 +41,13 @@ export function confirmDialog(options: DialogOptions): Promise<boolean> {
     current = { ...options, id: nextId++, resolve };
     emit();
   });
+}
+
+export type MessageOptions = Pick<DialogOptions, 'title' | 'message' | 'confirmLabel' | 'icon' | 'gradient'>;
+
+/** Information au style de l'app (remplace un Alert.alert à un seul bouton). Se résout à la fermeture. */
+export function showMessage(options: MessageOptions): Promise<void> {
+  return confirmDialog({ icon: 'information', ...options, info: true }).then(() => undefined);
 }
 
 /**
@@ -128,6 +138,15 @@ export function DialogHost() {
               </View>
               <Button title={cancelLabel} variant="ghost" size="sm" onPress={cancel} />
             </>
+          ) : d.info ? (
+            <View style={styles.actions}>
+              <Button
+                title={d.confirmLabel ?? t({ fr: 'OK', es: 'Aceptar' })}
+                gradient={d.gradient}
+                onPress={() => close(d.id, true)}
+                style={{ flex: 1 }}
+              />
+            </View>
           ) : (
             <View style={styles.actions}>
               <Button title={cancelLabel} variant="secondary" onPress={cancel} style={{ flex: 1 }} />

@@ -127,4 +127,20 @@ test('vérification : achat retrouvé (et confirmé s’il ne l’était pas), a
   });
   expect(await checkOwned()).toBeNull();
   expect(await restore()).toMatchObject({ ok: false, reason: 'unavailable' });
+
+  // le code de Google Play est repris dans le message, pour le support
+  mockIap.getAvailablePurchases.mockImplementation(async () => {
+    throw Object.assign(new Error('déconnecté'), { code: 'service-disconnected' });
+  });
+  const down = await restore();
+  expect(!down.ok && down.message).toContain('Code : service-disconnected');
+});
+
+test('erreur inattendue de Google Play : message d’échec avec son code', async () => {
+  const result = purchase();
+  await untilRequested();
+  mockIap.onError?.({ code: 'developer-error', message: '' });
+  const r = await result;
+  expect(r).toMatchObject({ ok: false, reason: 'error' });
+  expect(!r.ok && r.message).toContain('Code : developer-error');
 });

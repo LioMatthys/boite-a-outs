@@ -1,11 +1,13 @@
 import * as Haptics from 'expo-haptics';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, GestureResponderEvent, StyleSheet, Text, View } from 'react-native';
 import { Die } from '@/components/Dice';
 import { PlayersEditor, usePlayers } from '@/components/PlayersEditor';
 import { Button, Card, Gradient, Row, Screen, Segmented, Stepper, T } from '@/components/ui';
 import { useWheel } from '@/components/Wheel';
-import { L, LANGS, useLang, useT } from '@/i18n';
+import { useAgenda } from '@/data/agenda';
+import { WHEEL_SAMPLE, wheelEntries } from '@/data/games';
+import { useLang, useT } from '@/i18n';
 import { useStoredState } from '@/storage/useStoredState';
 import { colors, fonts, personColor, radius, space } from '@/theme';
 
@@ -258,22 +260,13 @@ function FingerChooser() {
 }
 
 // ---------------- Roue ----------------
-/** Cases de départ de la roue. */
-const WHEEL_DEFAULT: L<string[]> = { fr: ['Papa', 'Maman', 'Léa', 'Tom'], es: ['Papá', 'Mamá', 'Lucía', 'Hugo'] };
-
-/** La roue n'a pas été modifiée (cases de départ, dans l'une ou l'autre langue). */
-const isWheelDefault = (entries: string[]) =>
-  LANGS.some((l) => {
-    const d = WHEEL_DEFAULT[l];
-    return Array.isArray(entries) && entries.length === d.length && entries.every((e, i) => e === d[i]);
-  });
-
 function WheelTab() {
   const t = useT();
   const lang = useLang();
-  const [stored, setEntries] = usePlayers('roue.entries', WHEEL_DEFAULT.fr);
-  // cases de départ jamais modifiées : affichées dans la langue courante
-  const entries = isWheelDefault(stored) ? WHEEL_DEFAULT[lang] : stored;
+  const { members } = useAgenda();
+  const [stored, setEntries] = usePlayers('roue.entries', WHEEL_SAMPLE.fr);
+  // roue jamais modifiée : Papa, Maman et les enfants enregistrés
+  const entries = useMemo(() => wheelEntries(stored, lang, members.map((m) => m.name)), [stored, lang, members]);
   const [result, setResult] = useState<string | null>(null);
   const wheel = useWheel(entries, (r) => {
     setResult(r);

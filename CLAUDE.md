@@ -80,7 +80,7 @@ Expo Go is enough for most work. The night light's background or lock-screen aud
   - creates the `sablier` Android channel;
   - mounts `useReminderSync()`;
   - routes taps on agenda notifications to `/agenda`;
-  - mounts two global hosts above every screen: `<CelebrationHost />` (confetti via `celebrateSticker()`, the animal dance via `celebrateBoard()`) and `<DialogHost />` (`confirmDialog()` returns a `Promise<boolean>` and shows a confirmation in the app's style).
+  - mounts two global hosts above every screen: `<CelebrationHost />` (confetti via `celebrateSticker()`, the animal dance via `celebrateBoard()`) and `<DialogHost />` (`confirmDialog()` returns a `Promise<boolean>` and shows a confirmation in the app's style; `showMessage()` shows a one-button message). Use these instead of the native `Alert.alert`. Only the root `ErrorBoundary` keeps `Alert`, because `DialogHost` is not mounted once the app has crashed.
 - Games in progress use `useConfirmLeave(active)` so that the Android back button or a swipe does not silently discard the game. Expo Router 58 vendors its own `usePreventRemove`: to let the navigation through, call the callback's `repeat()`. Re-dispatching `data.action` is blocked again, which is why the "Quitter" button used to do nothing.
 
 ### Notifications

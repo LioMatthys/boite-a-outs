@@ -27,13 +27,20 @@ export type BillingResult =
 
 type IapModule = typeof Iap;
 
-const unavailable = (): BillingResult => ({
+/** Ajoute le code d'erreur de Google Play au message : utile quand une famille nous écrit. */
+const withCode = (message: string, code?: string | null) =>
+  code ? `${message}\n\n${tr({ fr: `Code : ${code}`, es: `Código: ${code}` })}` : message;
+
+const unavailable = (code?: string | null): BillingResult => ({
   ok: false,
   reason: 'unavailable',
-  message: tr({
-    fr: 'Google Play ne répond pas sur ce téléphone. Vérifiez que l’app vient bien de Google Play et que vous êtes connecté à votre compte Google.',
-    es: 'Google Play no responde en este teléfono. Comprueba que la app viene de Google Play y que has iniciado sesión en tu cuenta de Google.',
-  }),
+  message: withCode(
+    tr({
+      fr: 'Google Play ne répond pas sur ce téléphone. Vérifiez que l’app vient bien de Google Play et que vous êtes connecté à votre compte Google.',
+      es: 'Google Play no responde en este teléfono. Comprueba que la app viene de Google Play y que has iniciado sesión en tu cuenta de Google.',
+    }),
+    code,
+  ),
 });
 
 const pending = (): BillingResult => ({
@@ -52,24 +59,30 @@ function fromError(code: string | null | undefined): BillingResult {
     case 'pending':
       return pending();
     case 'unavailable':
-      return unavailable();
+      return unavailable(code);
     case 'network':
       return {
         ok: false,
         reason: 'error',
-        message: tr({
-          fr: 'Pas de connexion à Google Play. Vérifiez internet puis réessayez.',
-          es: 'No hay conexión con Google Play. Comprueba internet y vuelve a intentarlo.',
-        }),
+        message: withCode(
+          tr({
+            fr: 'Pas de connexion à Google Play. Vérifiez internet puis réessayez.',
+            es: 'No hay conexión con Google Play. Comprueba internet y vuelve a intentarlo.',
+          }),
+          code,
+        ),
       };
     default:
       return {
         ok: false,
         reason: 'error',
-        message: tr({
-          fr: 'L’achat n’a pas pu aboutir. Réessayez dans un moment.',
-          es: 'No se ha podido completar la compra. Inténtalo dentro de un rato.',
-        }),
+        message: withCode(
+          tr({
+            fr: 'L’achat n’a pas pu aboutir. Réessayez dans un moment.',
+            es: 'No se ha podido completar la compra. Inténtalo dentro de un rato.',
+          }),
+          code,
+        ),
       };
   }
 }
@@ -179,21 +192,26 @@ export async function purchase(): Promise<BillingResult> {
  * Confirme au passage un achat qui ne l'aurait pas été.
  */
 export async function checkOwned(): Promise<boolean | null> {
+  return (await readOwned()).owned;
+}
+
+/** checkOwned, avec le code d'erreur de Google Play quand il ne répond pas. */
+async function readOwned(): Promise<{ owned: boolean | null; code?: string | null }> {
   const iap = await store();
-  if (!iap) return null;
+  if (!iap) return { owned: null };
   try {
     const owned = findFamilyPurchase(await iap.getAvailablePurchases());
     if (owned) await acknowledge(iap, owned);
-    return owned !== undefined;
-  } catch {
-    return null;
+    return { owned: owned !== undefined };
+  } catch (e) {
+    return { owned: null, code: (e as { code?: string | null } | undefined)?.code };
   }
 }
 
 /** Retrouve un achat déjà fait (nouveau téléphone, réinstallation). */
 export async function restore(): Promise<BillingResult> {
-  const owned = await checkOwned();
-  if (owned === null) return unavailable();
+  const { owned, code } = await readOwned();
+  if (owned === null) return unavailable(code);
   return owned ? { ok: true } : { ok: false, reason: 'not-owned' };
 }
 

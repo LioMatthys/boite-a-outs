@@ -122,6 +122,23 @@ export const GAMES: {
 /** Jeux de saison : le calendrier de l'Avent n'existe que du 1er au 25 décembre. */
 export const isGameInSeason = (id: string, today: Date) => id !== 'avent' || adventDay(today) !== null;
 
+// ---------- roue du tirage (Dés & tirage) ----------
+
+/** Cases enregistrées par défaut, avec des prénoms d'exemple : la roue n'a jamais été modifiée. */
+export const WHEEL_SAMPLE: L<string[]> = { fr: ['Papa', 'Maman', 'Léa', 'Tom'], es: ['Papá', 'Mamá', 'Lucía', 'Hugo'] };
+const PARENTS: L<string[]> = { fr: ['Papa', 'Maman'], es: ['Papá', 'Mamá'] };
+
+/**
+ * Cases affichées sur la roue. Tant qu'elle n'a pas été modifiée, elle suit la famille : Papa, Maman
+ * et les enfants enregistrés, dans la langue courante. Une roue modifiée reste telle quelle.
+ */
+export function wheelEntries(stored: unknown, lang: Lang, kids: string[]): string[] {
+  const list = Array.isArray(stored) && stored.every((e) => typeof e === 'string') ? (stored as string[]) : null;
+  const untouched =
+    !list || Object.values(WHEEL_SAMPLE).some((d) => d.length === list.length && d.every((e, i) => e === list[i]));
+  return untouched ? [...PARENTS[lang], ...kids] : list;
+}
+
 // ---------- Petit bac ----------
 /**
  * Catégories intégrées. Les catégories choisies ('bac.categories') et ajoutées ('bac.extra') sont enregistrées
