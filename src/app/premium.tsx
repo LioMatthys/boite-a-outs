@@ -2,10 +2,11 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Alert, Image, StyleSheet, View } from 'react-native';
+import { confirmParent } from '@/components/Dialog';
 import { Button, Card, Row, Screen, T } from '@/components/ui';
 import { useT } from '@/i18n';
-import { BILLING_READY, DISPLAY_PRICE, PERKS } from '@/premium/features';
-import { usePremium } from '@/premium/usePremium';
+import { PERKS, TEST_UNLOCK } from '@/premium/features';
+import { usePremium, useStorePrice } from '@/premium/usePremium';
 import { colors, space } from '@/theme';
 
 const SYMBOL = require('../../assets/brand/tribukit-symbole.png');
@@ -14,9 +15,12 @@ const SYMBOL = require('../../assets/brand/tribukit-symbole.png');
 export default function Premium() {
   const p = usePremium();
   const t = useT();
+  const { price, available } = useStorePrice();
   const [busy, setBusy] = useState<'buy' | 'restore' | null>(null);
 
   const run = async (kind: 'buy' | 'restore') => {
+    // l'achat ouvre Google Play : un enfant ne doit pas pouvoir le lancer seul
+    if (kind === 'buy' && !(await confirmParent())) return;
     setBusy(kind);
     try {
       const r = kind === 'buy' ? await p.purchase() : await p.restore();
@@ -36,9 +40,13 @@ export default function Premium() {
             es: 'No hay ninguna compra de Tribukit Familia en esta cuenta de Google.',
           }),
         );
+      else if (r.reason === 'pending')
+        Alert.alert(t({ fr: 'Paiement en attente', es: 'Pago pendiente' }), r.message ?? '');
       else if (r.reason !== 'cancelled')
         Alert.alert(
-          t({ fr: 'Pas encore disponible', es: 'Aún no disponible' }),
+          kind === 'buy'
+            ? t({ fr: 'Achat impossible', es: 'No se ha podido comprar' })
+            : t({ fr: 'Restauration impossible', es: 'No se ha podido restaurar' }),
           r.message ??
             t({
               fr: 'L’achat n’a pas pu aboutir. Réessayez plus tard.',
@@ -61,16 +69,16 @@ export default function Premium() {
           <View style={{ gap: space.sm }}>
             <Button
               title={
-                BILLING_READY
-                  ? t({ fr: `Débloquer pour ${DISPLAY_PRICE}`, es: `Desbloquear por ${DISPLAY_PRICE}` })
-                  : t({ fr: 'Achat bientôt disponible', es: 'Compra disponible pronto' })
+                available === false
+                  ? t({ fr: 'Achat bientôt disponible', es: 'Compra disponible pronto' })
+                  : t({ fr: `Débloquer pour ${price}`, es: `Desbloquear por ${price}` })
               }
               icon="sparkles"
               size="lg"
-              disabled={!BILLING_READY || busy !== null}
+              disabled={available !== true || busy !== null}
               onPress={() => run('buy')}
             />
-            {!BILLING_READY && (
+            {TEST_UNLOCK && (
               <Button
                 title={t({ fr: 'Débloquer en mode test', es: 'Desbloquear en modo de prueba' })}
                 icon="construct-outline"
@@ -96,8 +104,8 @@ export default function Premium() {
                 })
               : t({ fr: 'Merci ! Tout est débloqué pour votre tribu.', es: '¡Gracias! Todo está desbloqueado para tu tribu.' })
             : t({
-                fr: `Tous les outils, pour toujours, en un seul achat de ${DISPLAY_PRICE}.`,
-                es: `Todas las herramientas, para siempre, con una sola compra de ${DISPLAY_PRICE}.`,
+                fr: `Tous les outils, pour toujours, en un seul achat de ${price}.`,
+                es: `Todas las herramientas, para siempre, con una sola compra de ${price}.`,
               })}
         </T>
       </View>
@@ -131,7 +139,7 @@ export default function Premium() {
             title={t({ fr: 'Restaurer un achat', es: 'Restaurar una compra' })}
             variant="ghost"
             size="sm"
-            disabled={!BILLING_READY || busy !== null}
+            disabled={busy !== null}
             onPress={() => run('restore')}
           />
         </Row>

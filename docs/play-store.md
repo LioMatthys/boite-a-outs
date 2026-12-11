@@ -61,7 +61,7 @@ Le plus simple : **Tableau de bord › Afficher les tâches**, qui mène à chaq
   - violence, peur, sexualité, langage grossier, drogues ;
   - jeux d'argent, y compris simulés. Les dés et la roue servent à départager les joueurs, sans mise ;
   - échanges entre utilisateurs, partage de position.
-- Achats numériques : **Non** pour l'instant. Refaire le questionnaire quand Tribukit Famille sera en vente.
+- Achats numériques : **Oui** à partir de la version 1.1.0, qui vend Tribukit Famille (section 8). Avec la 1.0.0, la réponse était Non : refaire le questionnaire avant de publier la 1.1.0.
 - Classification attendue : PEGI 3 / tout public.
 
 ### Public cible
@@ -84,6 +84,7 @@ Programme « Approuvé par les enseignants » : **ne pas inclure** pour l'instan
   - il n'y a aucun SDK d'analyse ou de plantages, ni de mises à jour à distance (`expo-updates`) ou de jeton de notification push.
 - « Informer les utilisateurs de l'engagement à respecter les règles pour les contenus familiaux ? » → **Oui**.
 - Badges supplémentaires (examen de sécurité indépendant) : rien à cocher.
+- Tribukit Famille (1.1.0) ne change pas la réponse : l'achat est traité par Google Play, et l'appli n'envoie rien, ni à un serveur ni à un service tiers. Le bouton « Donner mon avis » ouvre l'appli d'e-mail du téléphone : c'est l'utilisateur qui envoie le message, s'il le veut.
 - À refaire au moment du compte famille (étape G de [PRODUCTISATION.md](PRODUCTISATION.md)), puisque des données quitteront le téléphone.
 
 ### Service de premier plan : lecture multimédia
@@ -302,8 +303,44 @@ Après les 14 jours, **Tableau de bord › Demander l'accès à la production**.
 
 Si Google refuse, il faut refaire une période de test.
 
-La production elle-même attend la facturation (étape D de [PRODUCTISATION.md](PRODUCTISATION.md)). Il faut alors refaire :
-- la classification IARC (achats numériques) ;
-- la description (fonctions payantes) ;
-- la politique de confidentialité (paiement via RevenueCat) ;
-- le statut de professionnel (étape 1).
+Avant la production, avec Tribukit Famille en vente (section 8), il faut aussi :
+- la classification IARC refaite (achats numériques : Oui) ;
+- la description de la fiche avec les fonctions payantes ;
+- la politique de confidentialité à jour (paragraphe « Achats » : Google Play seul) ;
+- le statut de professionnel (étape 1), obligatoire pour vendre dans l'Union européenne.
+
+## 8. Tribukit Famille : le produit intégré (version 1.1.0)
+
+L'appli vend Tribukit Famille avec `expo-iap` (étape D de [PRODUCTISATION.md](PRODUCTISATION.md)) : achat unique `tribukit_famille`, vérifié sur le téléphone, sans serveur.
+
+1. **Construire et envoyer la 1.1.0.** `npx eas-cli@latest build -p android --profile production`, puis une release sur le test interne (section 5). Ce build déclare la permission `BILLING` : la Play Console n'accepte de créer un produit qu'après l'envoi d'un tel build.
+2. **Profil de paiement.** **Paramètres › Profil de paiement** : obligatoire pour vendre. Il porte le nom affiché aux acheteurs et le compte bancaire qui reçoit les ventes.
+3. **Créer le produit.** **Monétiser avec Play › Produits › Produits intégrés › Créer un produit** :
+   - ID produit : `tribukit_famille`. Il ne pourra plus changer, et l'appli le cherche sous ce nom (`PRODUCT_ID` dans `src/premium/features.ts`) ;
+   - nom : « Tribukit Famille » ; en espagnol : « Tribukit Familia » ;
+   - description : « Tous les jeux, toute la veilleuse, routines et tableaux de gommettes sans limite. Un seul paiement. » / « Todos los juegos, toda la luz quitamiedos, rutinas y tablas de pegatinas sin límite. Un solo pago. » ;
+   - prix : 4,99 € ; vérifier le prix proposé pour l'Espagne ;
+   - **Activer**. Le produit peut mettre quelques heures à apparaître dans l'appli : jusque-là, le bouton affiche « Achat bientôt disponible ».
+4. **Testeurs de licence.** **Paramètres › Test de licence** : ajouter les adresses Gmail qui testeront l'achat, avec la réponse « RESPOND_NORMALLY ». Ils paient avec des cartes de test, sans débit. Les autres testeurs du test fermé paieraient pour de vrai : les ajouter aussi, ou leur dire de ne pas acheter.
+5. **Vérifier sur un téléphone** (installé depuis le Play Store, compte testeur de licence) :
+   - le prix affiché est celui de la console ;
+   - barrière parentale : une mauvaise réponse ne lance rien ;
+   - carte « toujours approuvée » : tout se débloque ; trois jours plus tard, l'achat n'a pas été remboursé (il a bien été confirmé) ;
+   - carte « approuvée après un délai » : « Paiement en attente », puis déblocage tout seul quelques minutes plus tard ;
+   - annuler dans la fenêtre de Google : rien ne change ;
+   - désinstaller, réinstaller, « Restaurer un achat » : tout revient ;
+   - **Gestion des commandes** : rembourser l'achat en cochant la révocation, puis relancer l'appli : tout est reverrouillé.
+6. **Promouvoir** la release vers le test fermé une fois ces vérifications faites.
+
+La demande d'avis (après la 3e routine finie ou un tableau rempli) ne s'affiche que pour une appli installée depuis le Play Store, et Google limite lui-même sa fréquence : il est normal qu'elle n'apparaisse pas à chaque essai.
+
+### Notes de version 1.1.0
+
+```text
+<fr-FR>
+Nouveau : Tribukit Famille, en un seul achat (tous les jeux, toute la veilleuse, routines et gommettes sans limite). Une carte « Premier pas » sur l'accueil pour lancer la première routine. Et dans Réglages, « Donner mon avis » : vos retours nous aident beaucoup !
+</fr-FR>
+<es-ES>
+Novedad: Tribukit Familia, con un solo pago (todos los juegos, toda la luz quitamiedos, rutinas y pegatinas sin límite). Una tarjeta «Primer paso» en el inicio para empezar la primera rutina. Y en Ajustes, «Dar mi opinión»: ¡tus comentarios nos ayudan mucho!
+</es-ES>
+```

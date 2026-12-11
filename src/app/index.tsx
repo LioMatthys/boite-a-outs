@@ -3,9 +3,12 @@ import { Href, router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Card, Gradient, IconBadge, IconName, Row, T } from '@/components/ui';
-import { dayLabel, eventsOn, useAgenda } from '@/data/agenda';
+import { Card, Gradient, IconBadge, IconButton, IconName, Row, T } from '@/components/ui';
+import { Member, dayLabel, eventsOn, useAgenda } from '@/data/agenda';
+import { firstStepRoutineId, showFirstStep, useEngagement } from '@/data/engagement';
 import { GAMES, isGameInSeason } from '@/data/games';
+import { useRoutines } from '@/data/routines';
+import { useReviewPrompt } from '@/hooks/useReviewPrompt';
 import { useToday } from '@/hooks/useToday';
 import { L, useLang, useT } from '@/i18n';
 import { LockBadge, openPremium } from '@/premium/PremiumGate';
@@ -100,6 +103,50 @@ function Tile({
 }
 
 /**
+ * Premier pas, tant qu'aucune routine n'a été menée au bout : lancer celle du matin (ou du soir)
+ * avec les enfants, gommette à la clé. C'est le cœur de l'app ; le reste se découvre ensuite.
+ */
+function FirstStep({ kids, now }: { kids: Member[]; now: Date }) {
+  const t = useT();
+  const { engagement, loaded, hideFirstStep } = useEngagement();
+  const { routines, loaded: routinesLoaded } = useRoutines();
+  if (!loaded || !routinesLoaded || !showFirstStep(engagement)) return null;
+  const routine = routines.find((r) => r.id === firstStepRoutineId(now) && r.steps.length > 0)
+    ?? routines.find((r) => r.steps.length > 0);
+  if (!routine) return null;
+  const who = kids.length === 1 ? kids[0].name : t({ fr: 'les enfants', es: 'los peques' });
+  const start = () => router.push({ pathname: '/routines/run', params: { id: routine.id } });
+  return (
+    <Pressable
+      onPress={start}
+      accessibilityRole="button"
+      accessibilityHint={t({ fr: 'Lance la routine', es: 'Empieza la rutina' })}
+    >
+      <Card style={[shadow.raised, styles.firstStep]}>
+        <Row gap={12}>
+          <IconBadge icon={routine.icon} gradient={routine.gradient} size={44} />
+          <View style={{ flex: 1, gap: 2 }}>
+            <T variant="h3">{t({ fr: 'Premier pas', es: 'Primer paso' })}</T>
+            <T variant="caption" numberOfLines={3}>
+              {t({
+                fr: `Lancez la routine « ${routine.title} » avec ${who} : une gommette à la fin !`,
+                es: `Empieza la rutina «${routine.title}» con ${who}: ¡pegatina al final!`,
+              })}
+            </T>
+          </View>
+          <IconButton
+            icon="close"
+            size={32}
+            onPress={hideFirstStep}
+            accessibilityLabel={t({ fr: 'Masquer ce conseil', es: 'Ocultar este consejo' })}
+          />
+        </Row>
+      </Card>
+    </Pressable>
+  );
+}
+
+/**
  * Accueil : tout tient sur un écran de téléphone, sans défiler.
  * La place libre se partage entre les tuiles du quotidien et la carte des jeux (icônes plus grandes) ;
  * sur un très petit écran (ou avec une très grande police), la page défile au lieu de tasser les éléments.
@@ -125,6 +172,8 @@ export default function Home() {
   // hauteur donnée aux tuiles par la place libre : grand format si elles sont assez hautes
   const [tilesH, setTilesH] = useState(0);
   const tall = (tilesH - (space.md - 4)) / 2 >= TILE_TALL;
+  // avis Google Play demandé au retour ici, après un bon moment (routine finie, tableau rempli)
+  useReviewPrompt();
 
   return (
     <ScrollView
@@ -195,6 +244,9 @@ export default function Home() {
             )}
           </Card>
         </Pressable>
+
+        {/* ---------- premier pas (disparaît après la première routine finie) ---------- */}
+        <FirstStep kids={members} now={now} />
 
         {/* ---------- outils du quotidien : une part de la place libre (les jeux en ont deux) ---------- */}
         <View style={styles.tiles} onLayout={(e) => setTilesH(Math.round(e.nativeEvent.layout.height))}>
@@ -337,6 +389,7 @@ const styles = StyleSheet.create({
   },
   body: { flex: 1, paddingHorizontal: space.md, marginTop: -40, gap: space.md - 4 },
   today: { paddingVertical: 12, gap: 10 },
+  firstStep: { paddingVertical: 12, paddingRight: 10, borderWidth: 2, borderColor: colors.border },
   time: { width: 58, fontFamily: fonts.extrabold, fontSize: 14, color: colors.muted, fontVariant: ['tabular-nums'] },
   bar: { width: 4, height: 20, borderRadius: 2 },
   // les tuiles prennent la place libre : pas de vide en bas de l'écran

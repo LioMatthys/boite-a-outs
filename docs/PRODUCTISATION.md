@@ -53,9 +53,9 @@ Le partage gratuit / payant est défini à un seul endroit : [src/premium/featur
 
 | Domaine | Fait |
 | --- | --- |
-| **Marque** | Nom Tribukit. Jeu de logos complet dans `assets/brand/`, généré par `npm run brand` : symbole, logo avec et sans le nom, horizontal et vertical, clair et sombre, monochrome, icône Play 512 px, bannière 1024 × 500. Icônes de l'appli : adaptative, à thème, notification, démarrage. |
+| **Marque** | Nom Tribukit. Jeu de logos complet dans `assets/brand/`, généré par `npm run brand` : symbole, logo avec et sans le nom, horizontal et vertical, clair et sombre, monochrome, icône Play 512 px, bannière 1024 × 500. Icônes de l'appli : adaptative, à thème, notification, démarrage. Palette unique (`src/brand/palette.ts`) partagée par l'appli, le site et les visuels ; planche `assets/brand/palette.png` ; kit du site (`site/assets/` : variables CSS, Nunito, favicons, images de partage) ; règles dans [marque.md](marque.md). |
 | **Configuration** | `app.json` passé à Tribukit (identifiant `com.tribukit.app`, schéma `tribukit://`). |
-| **Payant** | Module `src/premium/` : règles, état d'achat, écran « Tribukit Famille » (`/premium`), cadenas sur les jeux, routines, gommettes, berceuses et feu vert. La facturation reste à brancher (étape D). D'ici là, un bouton « Débloquer en mode test » permet de tout essayer. |
+| **Payant** | Module `src/premium/` : règles, état d'achat, écran « Tribukit Famille » (`/premium`), cadenas sur les jeux, routines, gommettes, berceuses et feu vert. Facturation Google Play branchée avec `expo-iap` (étape D) ; le produit reste à créer dans la Play Console. |
 | **Fiabilité des données** | Une écriture au démarrage ne peut plus effacer des données. Une sauvegarde est vérifiée clé par clé avant import. L'import est sûr : on écrit d'abord, on nettoie ensuite. Un écran de secours propose de réessayer ou de repartir de zéro. L'achat n'est pas transmis par une sauvegarde. |
 | **Rappels** | Resynchronisés à chaque retour dans l'appli. Masqués sur l'écran de verrouillage. Toucher un rappel ouvre l'agenda. L'autorisation des notifications est redemandée après une restauration. |
 | **Veilleuse** | Réglages en pleine page. La minuterie s'arrête aussi écran verrouillé. Le mode audio et la luminosité sont rétablis en sortant. |
@@ -68,6 +68,7 @@ Le partage gratuit / payant est défini à un seul endroit : [src/premium/featur
 | **Espagnol** | Toute l'appli en espagnol d'Espagne, contenus des jeux adaptés compris. Choix dans Réglages › Langue : automatique (langue du téléphone), français ou espagnol. |
 | **Partage et routines (3 déc.)** | Le fichier « Partager famille » reçu par WhatsApp, e-mail ou Drive s'ouvre directement dans Tribukit (« Ouvrir avec Tribukit ») : un écran montre les enfants du fichier, puis demande avant de remplacer les données. Routines : le bouton pause peut être masqué (Réglages › Routines), et le choix cercle / sablier se fait sur deux grosses pastilles. |
 | **Google Play (2 déc.)** | Build de production sans les permissions inutiles, avec le partage du 3 déc., le lien vers la politique dans Réglages › À propos et 20 gommettes sans doublon dans un tableau (`versionCode` 6, premier envoi à la Play Console). Politique de confidentialité en français et en espagnol en ligne sur GitHub Pages. Pas-à-pas de la Play Console et textes de la fiche dans [play-store.md](play-store.md). |
+| **Avant le test fermé (version 1.1.0, 11 déc.)** | Achat de Tribukit Famille par Google Play (`expo-iap`, étape D), prix lu sur le store. Barrière parentale (une multiplication) avant l'achat et avant toute sortie de l'appli. Carte « Premier pas » sur l'accueil : lancer la routine du matin (ou du soir) avec les enfants, jusqu'à la première routine finie. Demande d'avis Google Play dans l'appli après la 3e routine finie ou un tableau de gommettes rempli, au plus une fois tous les 60 jours. Réglages › À propos : « Donner mon avis ou signaler un bug » (e-mail avec la version de l'appli et du téléphone) et « Noter Tribukit ». |
 | **Bienvenue** | Au premier lancement, on saisit les prénoms des enfants (au moins un) avant d'ouvrir l'appli, ou on charge le fichier « Partager famille » de l'autre parent. La famille ne compte que les enfants : plus de membre « Toute la famille ». Un seul enfant : il est choisi d'office dans les routines. Sauvegarde renommée « Partager famille » / « Charger famille ». |
 
 ---
@@ -122,20 +123,20 @@ Le pas-à-pas complet est dans [play-store.md](play-store.md) : réponses aux fo
 
 ### D. Facturation (développeur + 🧑 pour la Play Console)
 
-L'achat doit pouvoir valoir pour toute la famille (étape G). Google Play le rattache à un seul compte Google : on passe donc par **RevenueCat** dès maintenant, pour ne pas avoir à migrer les achats quand le compte famille arrivera.
+**Décision (décembre 2026) : `expo-iap`, sans service tiers.** L'achat passe par Google Play seul et se vérifie sur le téléphone : pas de serveur, aucune donnée reçue, la promesse de confidentialité reste entière. RevenueCat ne sert qu'au compte famille (G) : il saura alors reprendre les achats existants (`syncPurchases`), sans rien demander aux familles.
 
-1. 🧑 Dans la Play Console, créer le produit intégré `tribukit_famille`, non consommable, à 4,99 €.
-2. 🧑 Créer le compte RevenueCat. Il est gratuit jusqu'à 2 500 $ de revenus mensuels suivis, puis prend 1 %. Y créer :
-   - l'appli Android ;
-   - l'accès `famille`, relié au produit `tribukit_famille` ;
-   - le compte de service Google Play, qui permet à RevenueCat de vérifier les achats.
-3. Installer le SDK : `npx expo install react-native-purchases`, puis refaire le build de développement. Vérifier la configuration sur la page de la doc Expo consacrée aux achats intégrés.
-4. Implémenter `purchase()` et `restore()` dans [src/premium/billing.ts](../src/premium/billing.ts) et passer `BILLING_READY` à `true` : le bouton « mode test » disparaît alors.
-5. Au lancement, lire l'accès `famille` pour retrouver un achat après une réinstallation. Avant le compte famille, l'utilisateur RevenueCat est anonyme. Ensuite, c'est l'identifiant de la famille (G).
-6. 🧑 Ajouter des « testeurs de licence » dans la Play Console, pour acheter sans payer pendant les tests.
-7. Construire un build de production : `npx eas-cli@latest build -p android --profile production`.
+Fait dans le code (version 1.1.0) :
+- [src/premium/billing.ts](../src/premium/billing.ts) : connexion à Google Play, achat, restauration, prix lu sur le store. Un achat payé est confirmé tout de suite (sinon Google le rembourse sous 3 jours). Un paiement en attente débloque l'app quand Google le valide.
+- `usePremiumSync()`, monté dans le layout racine : au lancement, le déblocage stocké est recalé sur Google Play (achat remboursé → reverrouillé ; store injoignable → rien ne change).
+- `BILLING_READY = true`. Le bouton « mode test » ne reste qu'en développement (`__DEV__`) ; un déblocage de test est retiré au lancement d'un build Google Play.
+- Barrière parentale (une multiplication) avant l'achat et avant toute sortie de l'app.
+- Dans Expo Go, Google Play n'existe pas : l'écran affiche « Achat bientôt disponible » et garde le mode test.
 
-Alternative sans service tiers : `expo-iap`. Mais pour que l'achat vaille sur les deux téléphones, il faudrait alors écrire un serveur qui vérifie l'achat (voir G).
+Reste à faire, 🧑 dans la Play Console (détail dans [play-store.md](play-store.md), section 8) :
+1. Envoyer un build 1.1.0 (il déclare la permission BILLING) sur le test interne : Google n'autorise la création d'un produit qu'après.
+2. Créer le produit intégré `tribukit_famille`, non consommable, à 4,99 €, et l'activer. Il peut mettre quelques heures à devenir disponible.
+3. Ajouter des « testeurs de licence » pour acheter sans payer pendant les tests.
+4. Vérifier sur un téléphone : achat, annulation, restauration après réinstallation, remboursement (reverrouillage au lancement suivant).
 
 ### E. Lancement
 
@@ -164,7 +165,7 @@ Alternative sans service tiers : `expo-iap`. Mais pour que l'achat vaille sur le
 
 Sans compte famille, rien ne change : l'appli s'utilise entièrement sans connexion, les données restent sur le téléphone, et la sauvegarde en fichier JSON reste disponible.
 
-Cette étape peut sortir après le lancement (E), dans une mise à jour. En revanche, RevenueCat est à brancher dès l'étape D : les achats faits avant le compte famille y seront alors rattachés sans migration.
+Cette étape peut sortir après le lancement (E), dans une mise à jour. Les achats faits avant (avec `expo-iap`, étape D) seront repris par RevenueCat avec `syncPurchases` au moment de brancher le compte famille.
 
 **Ce qui change par rapport au plan précédent.**
 
@@ -210,7 +211,7 @@ Sans RevenueCat, il faudrait garder `expo-iap` et écrire une Cloud Function qui
 3. Authentication : activer le fournisseur Google. Firebase crée le client OAuth Web dont la connexion a besoin. Écran de consentement : nom, logo, e-mail d'assistance, lien vers la politique de confidentialité. Seuls l'e-mail et le nom sont demandés, des droits de base qui n'exigent pas de vérification de l'appli.
 4. Firestore : créer la base dans une **région de l'UE**. Ce choix est définitif.
 5. Accepter l'avenant sur le traitement des données (RGPD) dans les réglages du projet.
-6. Côté RevenueCat, voir l'étape D.
+6. Côté RevenueCat : créer le compte (gratuit jusqu'à 2 500 $ de revenus mensuels suivis, puis 1 %), l'appli Android, l'accès `famille` relié au produit `tribukit_famille`, et le compte de service Google Play qui lui permet de vérifier les achats. Puis `npx expo install react-native-purchases` en remplacement d'`expo-iap`, et `syncPurchases` au premier lancement pour reprendre les achats existants.
 
 **2. Prototype (2 à 3 jours) : lever les risques avant de construire.**
 
@@ -240,7 +241,7 @@ Sans RevenueCat, il faudrait garder `expo-iap` et écrire une Cloud Function qui
   - pour rejoindre, on ne peut ajouter que soi-même, avec une invitation valide, et s'il reste une place.
 
   Les règles sont testées avec l'émulateur Firebase.
-- **Achat** (voir D) : `Purchases.logIn(familleId)` à la création ou à l'adhésion, `logOut()` en quittant la famille. Un achat fait avant la création du compte famille y est rattaché.
+- **Achat** : `Purchases.logIn(familleId)` à la création ou à l'adhésion, `logOut()` en quittant la famille. Un achat fait avant la création du compte famille y est rattaché.
 - **Réglages › Compte famille** : créer, inviter, rejoindre, membres connectés, dernière synchronisation, quitter, supprimer le compte. Le bouton Google suit les règles de présentation de Google.
 - **Lien d'invitation** : route `rejoindre/[code]`. Le schéma `tribukit://` existe déjà.
 - **Stockage local** : clés `cloud.*` (compte, famille, dernière synchronisation), parmi les clés privées : elles ne sont jamais exportées dans un fichier de sauvegarde.

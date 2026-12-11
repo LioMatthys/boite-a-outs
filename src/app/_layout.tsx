@@ -16,6 +16,7 @@ import { DialogHost } from '@/components/Dialog';
 import { useAgenda } from '@/data/agenda';
 import { REMINDER_KIND, useReminderSync } from '@/data/reminders';
 import { useLangSetting, useT } from '@/i18n';
+import { usePremiumSync } from '@/premium/usePremium';
 import { clearAll } from '@/storage/useStoredState';
 import { GradientName, colors } from '@/theme';
 
@@ -74,6 +75,8 @@ export default function RootLayout() {
 
   // rappels de l'agenda reprogrammés à chaque lancement et à chaque modification
   useReminderSync();
+  // Tribukit Famille recalé sur Google Play (achat remboursé, paiement en attente validé)
+  usePremiumSync();
 
   // toucher un rappel de l'agenda ouvre l'agenda (aussi au démarrage depuis la notification)
   const response = Notifications.useLastNotificationResponse();

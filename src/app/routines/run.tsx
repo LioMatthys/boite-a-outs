@@ -9,6 +9,7 @@ import { Hourglass, SAND_DEFAULT } from '@/components/Hourglass';
 import { TimerRing } from '@/components/TimerRing';
 import { Avatar, Button, EmptyState, Gradient, IconBadge, IconButton, Row, Screen, T, formatTime } from '@/components/ui';
 import { Member, useAgenda } from '@/data/agenda';
+import { useEngagement } from '@/data/engagement';
 import { isComplete, useBoards } from '@/data/gommettes';
 import { Routine, useRoutinePause, useRoutines } from '@/data/routines';
 import { useCountdown } from '@/hooks/useCountdown';
@@ -71,6 +72,7 @@ function Run({ routine, kids }: { routine: Routine; kids: Member[] }) {
   const t = useT();
   const boards = useBoards();
   const { premium } = usePremium();
+  const { routineDone } = useEngagement();
   const ding = useSfx('ding');
   const [phase, setPhase] = useState<Phase>('who');
   // un seul enfant : il est choisi d'office, sa gommette sera donnée sans rien demander
@@ -117,6 +119,8 @@ function Run({ routine, kids }: { routine: Routine; kids: Member[] }) {
     // l'écran reste affiché pendant la transition : un double appui ne colle pas deux gommettes
     if (finished.current) return;
     finished.current = true;
+    // compte pour la carte « Premier pas » et le moment de la demande d'avis
+    routineDone();
     timer.reset(0);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     if (kid && canStick(kid)) {

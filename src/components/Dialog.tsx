@@ -1,6 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Animated, Easing, Modal, Pressable, StyleSheet, View } from 'react-native';
-import { useT } from '@/i18n';
+import { makeParentQuestion } from '@/data/parentGate';
+import { tr, useT } from '@/i18n';
 import { GradientName, colors, radius, shadow, space } from '@/theme';
 import { Button, IconBadge, IconName, T } from './ui';
 
@@ -18,6 +19,8 @@ export type DialogOptions = {
   gradient?: GradientName;
   /** action qui fait perdre quelque chose : bouton rouge */
   destructive?: boolean;
+  /** question à choix : confirmé seulement si on touche `choices[correct]` (barrière parentale) */
+  quiz?: { choices: string[]; correct: number };
 };
 
 type Pending = DialogOptions & { id: number; resolve: (ok: boolean) => void };
@@ -34,6 +37,20 @@ export function confirmDialog(options: DialogOptions): Promise<boolean> {
     current?.resolve(false);
     current = { ...options, id: nextId++, resolve };
     emit();
+  });
+}
+
+/**
+ * Barrière parentale avant un achat ou une sortie de l'app : une multiplication à choix.
+ * Résout `true` seulement si la bonne réponse est touchée.
+ */
+export function confirmParent(): Promise<boolean> {
+  const q = makeParentQuestion();
+  return confirmDialog({
+    title: tr({ fr: 'Réservé aux parents', es: 'Solo para padres' }),
+    message: tr({ fr: `Combien font ${q.a} × ${q.b} ?`, es: `¿Cuánto es ${q.a} × ${q.b}?` }),
+    icon: 'lock-closed',
+    quiz: { choices: q.choices.map(String), correct: q.choices.indexOf(q.answer) },
   });
 }
 
@@ -95,21 +112,34 @@ export function DialogHost() {
               {d.message}
             </T>
           ) : null}
-          <View style={styles.actions}>
-            <Button
-              title={cancelLabel}
-              variant="secondary"
-              onPress={cancel}
-              style={{ flex: 1 }}
-            />
-            <Button
-              title={d.confirmLabel ?? t({ fr: 'OK', es: 'Aceptar' })}
-              variant={d.destructive ? 'danger' : 'primary'}
-              gradient={d.gradient}
-              onPress={() => close(d.id, true)}
-              style={{ flex: 1 }}
-            />
-          </View>
+          {d.quiz ? (
+            <>
+              <View style={styles.actions}>
+                {d.quiz.choices.map((label, i) => (
+                  <Button
+                    key={label}
+                    title={label}
+                    variant="secondary"
+                    size="lg"
+                    onPress={() => close(d.id, i === d.quiz?.correct)}
+                    style={{ flex: 1 }}
+                  />
+                ))}
+              </View>
+              <Button title={cancelLabel} variant="ghost" size="sm" onPress={cancel} />
+            </>
+          ) : (
+            <View style={styles.actions}>
+              <Button title={cancelLabel} variant="secondary" onPress={cancel} style={{ flex: 1 }} />
+              <Button
+                title={d.confirmLabel ?? t({ fr: 'OK', es: 'Aceptar' })}
+                variant={d.destructive ? 'danger' : 'primary'}
+                gradient={d.gradient}
+                onPress={() => close(d.id, true)}
+                style={{ flex: 1 }}
+              />
+            </View>
+          )}
         </Animated.View>
       </View>
     </Modal>

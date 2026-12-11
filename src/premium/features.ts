@@ -11,12 +11,15 @@ export const PRODUCT_ID = 'tribukit_famille';
 /** Prix affiché tant que le prix réel n'est pas lu depuis le store. */
 export const DISPLAY_PRICE = '4,99 €';
 
+/** La facturation Google Play est branchée (src/premium/billing.ts, expo-iap). */
+export const BILLING_READY = true;
+
 /**
- * Tant que la facturation Google Play n'est pas branchée (voir src/premium/billing.ts),
- * le paywall propose un bouton « mode test » qui débloque tout sur l'appareil.
- * À passer à true dans le même commit que l'intégration de la facturation.
+ * Bouton « mode test » du paywall, qui débloque tout sur l'appareil sans payer : seulement en
+ * développement (ou si la facturation est débranchée). Dans un build Google Play, un déblocage
+ * de test est retiré au lancement (usePremiumSync).
  */
-export const BILLING_READY = false;
+export const TEST_UNLOCK = !BILLING_READY || __DEV__;
 
 /** Limites de la version gratuite. */
 export const FREE_LIMITS = {

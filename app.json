@@ -3,7 +3,7 @@
     "name": "Tribukit",
     "slug": "tribukit",
     "scheme": "tribukit",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -13,6 +13,7 @@
     },
     "android": {
       "package": "com.tribukit.app",
+      "playStoreUrl": "https://play.google.com/store/apps/details?id=com.tribukit.app",
       "adaptiveIcon": {
         "backgroundColor": "#FFF3E6",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -23,7 +24,8 @@
         "android.permission.VIBRATE",
         "android.permission.MODIFY_AUDIO_SETTINGS",
         "android.permission.FOREGROUND_SERVICE",
-        "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"
+        "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
+        "com.android.vending.BILLING"
       ],
       "blockedPermissions": [
         "android.permission.ACTIVITY_RECOGNITION",
@@ -77,7 +79,8 @@
           "initialOrientation": "DEFAULT"
         }
       ],
-      "expo-dev-client"
+      "expo-dev-client",
+      "expo-iap"
     ],
     "experiments": {
       "typedRoutes": true

@@ -1,6 +1,9 @@
+import * as Application from 'expo-application';
 import Constants from 'expo-constants';
 import * as Linking from 'expo-linking';
-import { ActivityIndicator } from 'react-native';
+import * as StoreReview from 'expo-store-review';
+import { ActivityIndicator, Alert, Platform } from 'react-native';
+import { confirmParent } from '@/components/Dialog';
 import { FamilyEditor } from '@/components/FamilyEditor';
 import { Button, Card, IconBadge, Row, Screen, Section, Segmented, T, ToggleRow } from '@/components/ui';
 import { useAgenda } from '@/data/agenda';
@@ -13,6 +16,26 @@ import { colors } from '@/theme';
 
 // Publiée depuis la branche gh-pages (docs/politique-confidentialite.md). Google exige ce lien dans l'appli.
 const PRIVACY_URL = 'https://liomatthys.github.io/boite-a-outs/';
+/** Adresse de contact publique (fiche Play Store et politique de confidentialité). */
+const CONTACT_EMAIL = 'matthys.lio@gmail.com';
+const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.tribukit.app';
+
+/** Version de l'app et du téléphone, ajoutée au message d'avis pour comprendre un bug sans aller-retour. */
+function deviceInfo() {
+  const version = Application.nativeApplicationVersion ?? Constants.expoConfig?.version ?? '?';
+  const build = Application.nativeBuildVersion ?? '?';
+  const c = Platform.constants as { Release?: string; Model?: string; Manufacturer?: string };
+  const system =
+    Platform.OS === 'android' ? `Android ${c.Release ?? '?'} (API ${Platform.Version})` : `${Platform.OS} ${Platform.Version}`;
+  const model = [c.Manufacturer, c.Model].filter(Boolean).join(' ');
+  return { app: `Tribukit ${version} (${build})`, system, model };
+}
+
+/** Sortie de l'app (navigateur, e-mail, Google Play) : derrière la barrière parentale. */
+async function openOutside(url: string, onFail?: () => void) {
+  if (!(await confirmParent())) return;
+  Linking.openURL(url).catch(() => onFail?.());
+}
 
 export default function Reglages() {
   const { members, setMembers } = useAgenda();
@@ -158,10 +181,37 @@ export default function Reglages() {
             })}
           </T>
           <Button
+            title={t({ fr: 'Donner mon avis ou signaler un bug', es: 'Dar mi opinión o avisar de un error' })}
+            icon="chatbubble-ellipses-outline"
+            variant="secondary"
+            onPress={() => {
+              const d = deviceInfo();
+              const subject = t({ fr: 'Mon avis sur Tribukit', es: 'Mi opinión sobre Tribukit' });
+              const body = t({
+                fr: `\n\n\n---\nPour nous aider (vous pouvez l’effacer) :\n${d.app}\n${d.system}\n${d.model}\nLangue : ${lang}`,
+                es: `\n\n\n---\nPara ayudarnos (puedes borrarlo):\n${d.app}\n${d.system}\n${d.model}\nIdioma: ${lang}`,
+              });
+              void openOutside(
+                `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`,
+                () =>
+                  Alert.alert(
+                    t({ fr: 'Pas d’application e-mail', es: 'No hay app de correo' }),
+                    t({ fr: `Écrivez-nous à ${CONTACT_EMAIL}.`, es: `Escríbenos a ${CONTACT_EMAIL}.` }),
+                  ),
+              );
+            }}
+          />
+          <Button
+            title={t({ fr: 'Noter Tribukit sur Google Play', es: 'Valorar Tribukit en Google Play' })}
+            icon="star-outline"
+            variant="ghost"
+            onPress={() => void openOutside(StoreReview.storeUrl() ?? PLAY_URL)}
+          />
+          <Button
             title={t({ fr: 'Politique de confidentialité', es: 'Política de privacidad' })}
             icon="shield-checkmark-outline"
             variant="ghost"
-            onPress={() => void Linking.openURL(PRIVACY_URL).catch(() => undefined)}
+            onPress={() => void openOutside(PRIVACY_URL)}
           />
         </Card>
       </Section>

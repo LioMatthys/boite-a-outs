@@ -110,8 +110,11 @@ export function useStoredState<T>(
 // ---------------------------------------------------------------------------
 export const BACKUP_APP = 'boite-a-outils';
 export type Backup = { app: typeof BACKUP_APP; version: 1; createdAt: string; data: Record<string, unknown> };
-/** Clés jamais exportées ni importées (un achat ne se transmet pas par fichier). */
-const PRIVATE_KEYS = new Set(['premium']);
+/**
+ * Clés jamais exportées ni importées : un achat ne se transmet pas par fichier, et les repères
+ * d'usage (carte « Premier pas », demande d'avis) sont propres à chaque téléphone.
+ */
+const PRIVATE_KEYS = new Set(['premium', 'engagement']);
 
 /** Toutes les données de l'app, prêtes à écrire dans un fichier. */
 export async function exportAll(): Promise<Backup> {

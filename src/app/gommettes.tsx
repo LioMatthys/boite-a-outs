@@ -17,6 +17,7 @@ import { celebrateBoard, celebrateSticker } from '@/components/Celebration';
 import { FamilyEditor } from '@/components/FamilyEditor';
 import { Avatar, Button, Card, EmptyState, Gradient, IconButton, Input, Row, Screen, Stepper, T } from '@/components/ui';
 import { Member, useAgenda } from '@/data/agenda';
+import { useEngagement } from '@/data/engagement';
 import { GOAL_MAX, GOAL_MIN, isComplete, seriesOf, stickerOf, useBoards } from '@/data/gommettes';
 import { useSfx } from '@/hooks/useSfx';
 import { useT } from '@/i18n';
@@ -100,6 +101,7 @@ export default function Gommettes() {
 function BoardCard({ kid, fresh }: { kid: Member; fresh?: Fresh }) {
   const t = useT();
   const boards = useBoards();
+  const { boardComplete } = useEngagement();
   const ding = useSfx('ding');
   const [editing, setEditing] = useState(false);
   const b = boards.board(kid.id);
@@ -113,7 +115,11 @@ function BoardCard({ kid, fresh }: { kid: Member; fresh?: Fresh }) {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     ding();
     celebrateSticker(at);
-    if (full) setTimeout(party, 900);
+    if (full) {
+      // un tableau rempli est un bon moment pour demander un avis, au retour sur l'accueil
+      boardComplete();
+      setTimeout(party, 900);
+    }
   };
   const add = (e: GestureResponderEvent) => {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
@@ -122,7 +128,10 @@ function BoardCard({ kid, fresh }: { kid: Member; fresh?: Fresh }) {
     boards.addSticker(kid.id);
     // confettis depuis la case touchée ; tableau rempli : la danse des animaux juste après
     celebrateSticker({ x: e.nativeEvent.pageX, y: e.nativeEvent.pageY });
-    if (completes) setTimeout(party, 900);
+    if (completes) {
+      boardComplete();
+      setTimeout(party, 900);
+    }
   };
 
   const bravo = t({ fr: `Bravo ${kid.name} !`, es: `¡Bravo, ${kid.name}!` });

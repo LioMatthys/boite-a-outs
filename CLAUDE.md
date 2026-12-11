@@ -27,7 +27,7 @@ Tests are only picked up under `src/**/__tests__/**/*.test.ts(x)`. They import f
 
 Expo Go is enough for most work. The night light's background or lock-screen audio needs a development build (EAS profile `development`, then `npx expo start --dev-client`). The EAS profiles in `eas.json` build an APK for `development` and `preview`, and an AAB for `production`.
 
-`android.blockedPermissions` in `app.json` strips permissions that native modules or the Expo template add but the app does not use: activity recognition, system settings, external storage and overlay. The Play Store declarations and the privacy policy rely on that short list. A feature that needs one of these permissions must remove it from the list, and the policy must be updated. Store release steps are in [docs/play-store.md](docs/play-store.md). The privacy policy is published from the `gh-pages` branch. So is the tester sign-up page, whose source is in `site/testeurs/`: a static page plus an Apps Script that adds testers to a Workspace group (setup in docs/play-store.md, section 6 bis). It is not part of the app bundle.
+`android.blockedPermissions` in `app.json` strips permissions that native modules or the Expo template add but the app does not use: activity recognition, system settings, external storage and overlay. The Play Store declarations and the privacy policy rely on that short list. A feature that needs one of these permissions must remove it from the list, and the policy must be updated. Store release steps are in [docs/play-store.md](docs/play-store.md). The privacy policy is published from the `gh-pages` branch. The brand home page `site/index.html` (FR/ES, texts taken from the Play Store listing) is not published yet: the policy currently sits at the gh-pages root. The tester sign-up page is published there too; its source is in `site/testeurs/`: a static page plus an Apps Script that adds testers to a Workspace group (setup in docs/play-store.md, section 6 bis). It is not part of the app bundle.
 
 ## Architecture
 
@@ -44,7 +44,7 @@ Expo Go is enough for most work. The night light's background or lock-screen aud
 - Import runs every value through `sanitizeBackupData` in `validate.ts`:
   - A new key holding structured data needs a validator in `CHECKS`. Without one, only plain JSON values pass.
   - Key names must match `^[a-zA-Z]+(\.[a-zA-Z]+)*$`, i.e. dot-separated letters only. A key with a digit, hyphen or underscore is silently dropped on restore.
-  - The `premium` key is in `PRIVATE_KEYS` and is never exported or imported.
+  - The `premium` and `engagement` keys are in `PRIVATE_KEYS` and are never exported or imported. `engagement` (`src/data/engagement.ts`) holds local usage markers, never sent anywhere: the home "Premier pas" card and the timing of the in-app review prompt (`useReviewPrompt`, on the home screen).
 - `clearAll()` is the last resort offered by the root `ErrorBoundary`.
 
 ### Languages: `src/i18n/`
@@ -62,7 +62,13 @@ Expo Go is enough for most work. The night light's background or lock-screen aud
 - `features.ts` is the single source of truth: limits (`FREE_LIMITS`), paid games (`PREMIUM_GAMES`, using ids from `src/data/games.ts`), copy, price, and pure rule functions (`isGameLocked`, `canAddRoutine`, `isBoardLocked`, `isSongLocked`, `isWakeLocked`). Screens call these rules and never hard-code limits.
 - `isSongLocked` works by index, so the order of `SONGS` in `src/data/sounds.ts` decides which lullabies are free.
 - Paid-only screens wrap their content in `<PremiumGate>`. Partially locked screens use `LockBadge`, `LockedCard` and `openPremium()`.
-- Billing is not wired up yet. `BILLING_READY = false` and `billing.ts` is a stub that returns `unavailable`. Until then, `/premium` offers a "mode test" unlock. The integration plan is in the `billing.ts` header and in docs/PRODUCTISATION.md, step D. It uses RevenueCat rather than expo-iap, so that one purchase can follow the family account (step G: Google sign-in, Firestore sync between both parents' phones).
+- Billing goes through Google Play with `expo-iap` (`src/premium/billing.ts`). It sells one non-consumable product, `PRODUCT_ID`, and checks it on the device, with no server.
+  - The stored `premium` value is only a cache. `usePremiumSync()`, mounted in the root layout, reconciles it with Google Play at launch (relocks a refunded purchase; keeps the cache when the store is unreachable).
+  - A paid purchase must be acknowledged (`finishTransaction`, `isConsumable: false`), otherwise Google refunds it after 3 days.
+  - Pure rules (`syncPremium`, `errorKind`, `findFamilyPurchase`) live in `purchases.ts` and are unit-tested; `billing-android.test.ts` drives the flow against a fake store.
+  - The native module loads lazily, so importing expo-iap is safe in Expo Go, where every call answers `unavailable` and `/premium` shows "Achat bientôt disponible". The "mode test" unlock exists only when `TEST_UNLOCK` (`__DEV__`).
+  - Step G (family account) will switch to RevenueCat and pick up existing purchases with `syncPurchases`; see docs/PRODUCTISATION.md, steps D and G.
+- Anything that buys or leaves the app (purchase, browser, e-mail, Play Store) goes through `confirmParent()` from `src/components/Dialog.tsx`: a multiplication question, Google Play's parental gate for apps children use.
 
 ### Navigation and screens: `src/app/`
 
@@ -86,7 +92,7 @@ There are two Android channels: `sablier` (the default in `app.json`) and `agend
 
 ### UI
 
-- Design tokens are in `src/theme.ts`: the brand gradient, one gradient per tool, warm neutrals, AA-contrast text colors, the Nunito font family and spacing.
+- Design tokens are in `src/theme.ts`: the brand gradient, one gradient per tool, warm neutrals, AA-contrast text colors, the Nunito font family and spacing. Its colors come from `src/brand/palette.ts`, the single source shared with the site and the generated visuals. Add or change a color there, not in `theme.ts`. Usage and contrast rules are in [docs/marque.md](docs/marque.md).
 - Shared components are in `src/components/ui.tsx`: `T` (text variants), `Screen`, `Card`, `Button`, `Chip`, `Segmented`, `Stepper`, `KeyboardAvoid` and others. Use these instead of raw `Text` or `View` styling.
 - Icon-only controls need `accessibilityLabel`s, because TalkBack labels were part of the last review pass.
 - Routine step icons are `PictoName`s (`src/components/Picto.tsx`): any Ionicons name, or a custom `tk-…` picto (a MaterialCommunityIcons glyph or a hand-drawn SVG). `IconBadge` accepts both. Stored routines keep their old icon names, so `upgradeStepIcon` in `src/data/routines.ts` maps outdated ones when they are read.
@@ -96,6 +102,6 @@ There are two Android channels: `sablier` (the default in `app.json`) and `agend
 
 Logos, app icons, splash, store visuals, lullabies and sound effects are all generated by scripts in `scripts/`, which ESLint ignores. The heavy devDependencies `@resvg/resvg-js`, `opentype.js` and `@breezystack/lamejs` exist only for those scripts. Regenerate the assets instead of editing them by hand:
 
-- `npm run brand` writes `assets/brand/` and the app icons in `assets/`.
+- `npm run brand` reads `src/brand/palette.ts` and writes `assets/brand/` (logos, Play Store visuals, the palette sheet), the app icons in `assets/`, and the site kit in `site/assets/` (`tribukit.css` with `--tk-…` variables, self-hosted Nunito, favicons, share images). Site pages link that kit instead of defining their own colors or loading Google Fonts.
 - `node scripts/generate-music.mjs` writes the MP3 lullabies.
 - `node scripts/generate-sounds.js` writes the WAV sound effects.
