@@ -1,58 +1,45 @@
 /**
- * Design system « Coucher de soleil »
+ * Design system « Coucher de soleil » de l'appli.
  * Dégradé de marque orange → rosé, neutres chauds, typo arrondie (Nunito).
  * Chaque outil a sa variante de dégradé pour qu'on s'y repère d'un coup d'œil,
  * toutes issues de la même famille de teintes.
+ *
+ * Les couleurs viennent de la palette de marque (src/brand/palette.ts), partagée avec le site et les visuels :
+ * on les change là-bas, jamais ici.
  */
+import { clair, degrades, etats, marque, outils, personnes } from '@/brand/palette';
 
 type Gradient = readonly [string, string, ...string[]];
 
 export const gradients = {
-  brand: ['#FFA25A', '#FF6A88'],
-  brandSoft: ['#FFE3CF', '#FFD3DE'],
-  agenda: ['#FFB067', '#FF7A6B'],
-  sablier: ['#FFCB66', '#FF8F5A'],
-  petitBac: ['#FF955C', '#FF5F7E'],
-  timesUp: ['#FF6A88', '#DF5AB6'],
-  devine: ['#B57CF0', '#FF7AA8'],
-  des: ['#8E7CF2', '#D46BD6'],
-  veilleuse: ['#5B3F9E', '#C2648F'],
-  routines: ['#FF9966', '#FF5E62'],
-  gommettes: ['#FF8FC0', '#EE5C93'],
-  histoires: ['#7B8CF5', '#B07CF0'],
-  voiture: ['#FFC65C', '#FF8A4C'],
-  /** calendrier de l'Avent : sapin de cases vertes, boules rouges, étoile dorée, tronc */
-  avent: ['#FF6B6B', '#D93A4E'],
-  sapin: ['#3CBF8C', '#1E8A62'],
-  noel: ['#FFD978', '#F5A524'],
-  tronc: ['#A86F4C', '#7A4B32'],
-  night: ['#130E28', '#2A1A47', '#5A2E5E'],
-  /** réveil jour/nuit : le « feu vert » du matin */
-  morning: ['#FFE08A', '#8EDB8A', '#3CBF8C'],
-  success: ['#3CCB95', '#1FA97A'],
-  danger: ['#FF7A7A', '#EF4E6A'],
+  brand: degrades.marque,
+  brandSoft: degrades.marqueDouce,
+  /** boutons à texte blanc (contraste suffisant pour un grand texte gras) */
+  action: degrades.action,
+  night: degrades.nuit,
+  ...outils,
 } as const satisfies Record<string, Gradient>;
 
 export type GradientName = keyof typeof gradients;
 
 export const colors = {
-  bg: '#FFF8F4',
-  surface: '#FFFFFF',
-  surfaceAlt: '#FFF1EA',
-  surfacePressed: '#FFE6DA',
-  text: '#2E1F2B',
-  textSoft: '#5C4A57',
-  muted: '#7E6B77', // texte secondaire lisible sur blanc (contraste ≥ 4,5:1)
-  border: '#F6E2D9',
-  primary: '#FF7A6B',
-  primaryText: '#C93D5B', // liens / texte d'accent sur fond clair (contraste AA ≥ 4,5:1)
-  success: '#1FA97A',
-  danger: '#EF4E6A',
-  warning: '#F5A524',
+  bg: clair.fond,
+  surface: clair.surface,
+  surfaceAlt: clair.surfaceDouce,
+  surfacePressed: clair.surfaceAppuyee,
+  text: clair.texte,
+  textSoft: clair.texteDoux,
+  muted: clair.texteDiscret, // texte secondaire lisible sur blanc (contraste ≥ 4,5:1)
+  border: clair.bordure,
+  primary: marque.corail,
+  primaryText: clair.accent, // liens / texte d'accent sur fond clair (contraste AA ≥ 4,5:1)
+  success: etats.succes,
+  danger: etats.danger,
+  warning: etats.attention,
   white: '#FFFFFF',
-  overlay: 'rgba(46,31,43,0.45)',
+  overlay: clair.voile,
   /** couleurs attribuées aux membres / joueurs / cases de roue */
-  people: ['#FF8A5C', '#FF6A88', '#B57CF0', '#4FB3E8', '#2FBF9B', '#F5B83D', '#DF5AB6', '#7C8CF8'],
+  people: [...personnes] as string[],
 };
 
 export const fonts = {
