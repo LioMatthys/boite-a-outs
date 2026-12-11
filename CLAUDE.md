@@ -52,7 +52,7 @@ Expo Go is enough for most work. The night light's background or lock-screen aud
 - Every user-facing string is written in place in both languages: `const t = useT(); t({ fr: '…', es: '…' })`. The type `L<T> = Record<'fr' | 'es', T>` makes TypeScript reject a text that lacks a language. This includes accessibility labels, alerts and notifications.
 - Module-level constants with text are typed `L` (for example the `title` and `desc` fields of `GAMES`). Game content that differs between languages (word lists, riddles, categories) is `L<string[]>`, adapted for Spain rather than translated word for word.
 - Outside React (notifications, defaults created at first launch), use `tr({ fr, es })` or `currentLang()`.
-- The setting `reglages.langue` is `auto`, `fr` or `es`. `auto` follows the phone through `expo-localization` and falls back to French. The root layout keeps the splash screen up until the setting is loaded.
+- The setting `reglages.langue` is `fr` (the default, whatever the phone's language), `es` or `auto`. `auto` follows the phone through `expo-localization` and falls back to French. The root layout keeps the splash screen up until the setting is loaded.
 - Dates go through `DAYS[lang]`, `MONTHS[lang]`, `formatDay` and `dayLabel` in `src/data/agenda.ts`.
 - Data the app creates by default, such as the starter routines, is displayed in the current language as long as the user has not edited it. User input is never translated.
 - Spanish is Spain Spanish, addressing the user as *tú*. Keep to the established vocabulary, for example *pegatinas*, *luz quitamiedos* and *Tribukit Familia*.
@@ -75,7 +75,8 @@ Expo Go is enough for most work. The night light's background or lock-screen aud
 - The root `_layout.tsx` defines a single `Stack` with a custom `AppHeader`. A new screen needs a `<Stack.Screen>` entry for its title and an entry in `HEADER_GRADIENT`, keyed by route name, for its tool-colored header. Without that entry the header falls back to `brand`.
 - Two `Stack.Protected` groups split the app on "at least one child is saved". Without a child, only `/bienvenue` is reachable: it asks for the children's first names, or loads a family file. Once one is saved, the guards switch and the app opens on the home screen. A new screen goes in the first group. `/charger` sits outside both groups, because a family file can be opened before any child is saved.
 - The root layout also:
-  - loads the Nunito fonts, the language setting and the family, and holds the splash screen until they are ready;
+  - plays the Grabuge Studio intro (`<StudioIntro />`, timeline and geometry in `src/brand/grabugeIntro.ts`) once per cold start. The splash screen hides as soon as the intro is drawn, the app loads underneath, then the intro fades out; a tap skips it. `useStudioIntroOver()` holds back anything that would pop up over it (the review prompt);
+  - loads the Nunito fonts, the language setting and the family; without the intro, it holds the splash screen until they are ready;
   - sets the notification handler;
   - creates the `sablier` Android channel;
   - mounts `useReminderSync()`;
@@ -105,3 +106,4 @@ Logos, app icons, splash, store visuals, lullabies and sound effects are all gen
 - `npm run brand` reads `src/brand/palette.ts` and writes `assets/brand/` (logos, Play Store visuals, the palette sheet), the app icons in `assets/`, and the site kit in `site/assets/` (`tribukit.css` with `--tk-…` variables, self-hosted Nunito, favicons, share images). Site pages link that kit instead of defining their own colors or loading Google Fonts.
 - `node scripts/generate-music.mjs` writes the MP3 lullabies.
 - `node scripts/generate-sounds.js` writes the WAV sound effects.
+- `node scripts/generate-grabuge.mjs` writes `src/brand/grabuge.ts`, the outlines of the Grabuge Studio intro (star, name, « studio »), from the Bricolage Grotesque fonts copied in `assets/grabuge/` from the studio's brand kit.

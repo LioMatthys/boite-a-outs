@@ -8,11 +8,12 @@ import * as Notifications from 'expo-notifications';
 import { ErrorBoundaryProps, Stack, router } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Alert, Platform, Pressable, Text, View } from 'react-native';
 import { AppHeader } from '@/components/AppHeader';
 import { CelebrationHost } from '@/components/Celebration';
 import { DialogHost } from '@/components/Dialog';
+import { StudioIntro, studioIntroPending } from '@/components/StudioIntro';
 import { useAgenda } from '@/data/agenda';
 import { REMINDER_KIND, useReminderSync } from '@/data/reminders';
 import { useLangSetting, useT } from '@/i18n';
@@ -69,9 +70,16 @@ export default function RootLayout() {
   const hasKids = members.length > 0;
   const ready = (loaded || !!error) && langLoaded && familyLoaded;
 
+  // intro Grabuge Studio : l'écran de démarrage lui laisse la place dès sa première image,
+  // et l'appli se charge dessous ; sans intro (déjà jouée), il attend que l'appli soit prête
+  const [intro, setIntro] = useState(studioIntroPending);
+  const hideSplash = useCallback(() => {
+    SplashScreen.hideAsync().catch(() => {});
+  }, []);
   useEffect(() => {
-    if (ready) SplashScreen.hideAsync().catch(() => {});
-  }, [ready]);
+    if (ready && !intro) hideSplash();
+  }, [ready, intro, hideSplash]);
+  const endIntro = useCallback(() => setIntro(false), []);
 
   // rappels de l'agenda reprogrammés à chaque lancement et à chaque modification
   useReminderSync();
@@ -100,54 +108,59 @@ export default function RootLayout() {
     }
   }, [t]);
 
-  if (!ready) return null;
+  if (!ready && !intro) return null;
 
   return (
     <>
-      <StatusBar style="light" />
-      <Stack
-        screenOptions={{
-          contentStyle: { backgroundColor: colors.bg },
-          animation: 'slide_from_right',
-          header: ({ options, route, back }) => (
-            <AppHeader
-              title={typeof options.title === 'string' ? options.title : ''}
-              gradient={HEADER_GRADIENT[route.name] ?? 'brand'}
-              back={!!back}
-            />
-          ),
-        }}
-      >
-        {/* au moins un enfant enregistré : toute l'appli ; sinon, seulement l'écran de bienvenue */}
-        <Stack.Protected guard={hasKids} redirectTo="/bienvenue">
-          <Stack.Screen name="index" options={{ headerShown: false }} />
-          <Stack.Screen name="agenda/index" options={{ title: t({ fr: 'Agenda', es: 'Agenda' }) }} />
-          <Stack.Screen name="agenda/edit" options={{ title: t({ fr: 'Événement', es: 'Evento' }), animation: 'slide_from_bottom' }} />
-          <Stack.Screen name="sablier" options={{ title: t({ fr: 'Sablier', es: 'Reloj de arena' }) }} />
-          <Stack.Screen name="veilleuse" options={{ headerShown: false, animation: 'fade' }} />
-          <Stack.Screen name="jeux/petit-bac" options={{ title: t({ fr: 'Petit bac', es: 'Stop' }) }} />
-          <Stack.Screen name="jeux/times-up/index" options={{ title: t({ fr: 'Trois manches', es: 'Tres rondas' }) }} />
-          <Stack.Screen name="jeux/devine-qui" options={{ title: t({ fr: 'Devine qui', es: 'Adivina' }) }} />
-          <Stack.Screen name="jeux/des" options={{ title: t({ fr: 'Dés & tirage', es: 'Dados y sorteo' }) }} />
-          <Stack.Screen name="jeux/histoires" options={{ title: t({ fr: 'Histoires du soir', es: 'Cuentos' }) }} />
-          <Stack.Screen name="jeux/voiture" options={{ title: t({ fr: 'En voiture', es: 'En el coche' }) }} />
-          <Stack.Screen name="jeux/avent" options={{ title: t({ fr: 'Calendrier de l’Avent', es: 'Calendario de Adviento' }) }} />
-          <Stack.Screen name="routines/index" options={{ title: t({ fr: 'Routines', es: 'Rutinas' }) }} />
-          <Stack.Screen name="routines/edit" options={{ title: t({ fr: 'Routine', es: 'Rutina' }), animation: 'slide_from_bottom' }} />
-          <Stack.Screen name="routines/run" options={{ title: t({ fr: 'Routine', es: 'Rutina' }) }} />
-          <Stack.Screen name="gommettes" options={{ title: t({ fr: 'Gommettes', es: 'Pegatinas' }) }} />
-          <Stack.Screen name="reglages" options={{ title: t({ fr: 'Réglages', es: 'Ajustes' }) }} />
-          <Stack.Screen name="premium" options={{ title: t({ fr: 'Tribukit Famille', es: 'Tribukit Familia' }), animation: 'slide_from_bottom' }} />
-        </Stack.Protected>
-        <Stack.Protected guard={!hasKids} redirectTo="/">
-          <Stack.Screen name="bienvenue" options={{ headerShown: false, animation: 'fade' }} />
-        </Stack.Protected>
-        {/* fichier « Partager famille » ouvert depuis une autre appli : avec ou sans enfant enregistré */}
-        <Stack.Screen name="charger" options={{ title: t({ fr: 'Charger famille', es: 'Cargar familia' }), animation: 'fade' }} />
-      </Stack>
-      {/* au-dessus de tous les écrans : confettis / danse des gommettes, fenêtres de confirmation */}
-      <CelebrationHost />
-      <DialogHost />
+      <StatusBar style={intro ? 'dark' : 'light'} />
+      {ready && (
+        <>
+          <Stack
+            screenOptions={{
+              contentStyle: { backgroundColor: colors.bg },
+              animation: 'slide_from_right',
+              header: ({ options, route, back }) => (
+                <AppHeader
+                  title={typeof options.title === 'string' ? options.title : ''}
+                  gradient={HEADER_GRADIENT[route.name] ?? 'brand'}
+                  back={!!back}
+                />
+              ),
+            }}
+          >
+            {/* au moins un enfant enregistré : toute l'appli ; sinon, seulement l'écran de bienvenue */}
+            <Stack.Protected guard={hasKids} redirectTo="/bienvenue">
+              <Stack.Screen name="index" options={{ headerShown: false }} />
+              <Stack.Screen name="agenda/index" options={{ title: t({ fr: 'Agenda', es: 'Agenda' }) }} />
+              <Stack.Screen name="agenda/edit" options={{ title: t({ fr: 'Événement', es: 'Evento' }), animation: 'slide_from_bottom' }} />
+              <Stack.Screen name="sablier" options={{ title: t({ fr: 'Sablier', es: 'Reloj de arena' }) }} />
+              <Stack.Screen name="veilleuse" options={{ headerShown: false, animation: 'fade' }} />
+              <Stack.Screen name="jeux/petit-bac" options={{ title: t({ fr: 'Petit bac', es: 'Stop' }) }} />
+              <Stack.Screen name="jeux/times-up/index" options={{ title: t({ fr: 'Trois manches', es: 'Tres rondas' }) }} />
+              <Stack.Screen name="jeux/devine-qui" options={{ title: t({ fr: 'Devine qui', es: 'Adivina' }) }} />
+              <Stack.Screen name="jeux/des" options={{ title: t({ fr: 'Dés & tirage', es: 'Dados y sorteo' }) }} />
+              <Stack.Screen name="jeux/histoires" options={{ title: t({ fr: 'Histoires du soir', es: 'Cuentos' }) }} />
+              <Stack.Screen name="jeux/voiture" options={{ title: t({ fr: 'En voiture', es: 'En el coche' }) }} />
+              <Stack.Screen name="jeux/avent" options={{ title: t({ fr: 'Calendrier de l’Avent', es: 'Calendario de Adviento' }) }} />
+              <Stack.Screen name="routines/index" options={{ title: t({ fr: 'Routines', es: 'Rutinas' }) }} />
+              <Stack.Screen name="routines/edit" options={{ title: t({ fr: 'Routine', es: 'Rutina' }), animation: 'slide_from_bottom' }} />
+              <Stack.Screen name="routines/run" options={{ title: t({ fr: 'Routine', es: 'Rutina' }) }} />
+              <Stack.Screen name="gommettes" options={{ title: t({ fr: 'Gommettes', es: 'Pegatinas' }) }} />
+              <Stack.Screen name="reglages" options={{ title: t({ fr: 'Réglages', es: 'Ajustes' }) }} />
+              <Stack.Screen name="premium" options={{ title: t({ fr: 'Tribukit Famille', es: 'Tribukit Familia' }), animation: 'slide_from_bottom' }} />
+            </Stack.Protected>
+            <Stack.Protected guard={!hasKids} redirectTo="/">
+              <Stack.Screen name="bienvenue" options={{ headerShown: false, animation: 'fade' }} />
+            </Stack.Protected>
+            {/* fichier « Partager famille » ouvert depuis une autre appli : avec ou sans enfant enregistré */}
+            <Stack.Screen name="charger" options={{ title: t({ fr: 'Charger famille', es: 'Cargar familia' }), animation: 'fade' }} />
+          </Stack>
+          {/* au-dessus de tous les écrans : confettis / danse des gommettes, fenêtres de confirmation */}
+          <CelebrationHost />
+          <DialogHost />
+        </>
+      )}
+      {intro && <StudioIntro ready={ready} onShown={hideSplash} onDone={endIntro} />}
     </>
   );
 }

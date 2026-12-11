@@ -35,15 +35,25 @@ describe('langue', () => {
     phone('es');
     expect(resolveLang('fr')).toBe('fr');
     expect(resolveLang('auto')).toBe('es');
-    expect(resolveLang('n’importe quoi')).toBe('es');
+    // donnée abîmée : le français, pas la langue du téléphone
+    expect(resolveLang('n’importe quoi')).toBe('fr');
     phone('fr');
     expect(resolveLang('es')).toBe('es');
   });
 
+  test('français par défaut, même sur un téléphone en espagnol', async () => {
+    phone('es');
+    expect(currentLang()).toBe('fr');
+    await readStored(LANG_KEY, 'fr').ready;
+    expect(currentLang()).toBe('fr');
+    writeStored(LANG_KEY, 'fr', 'auto');
+    expect(currentLang()).toBe('es');
+  });
+
   test('hors de React : le réglage enregistré', async () => {
     expect(currentLang()).toBe('fr');
-    await readStored(LANG_KEY, 'auto').ready;
-    writeStored(LANG_KEY, 'auto', 'es');
+    await readStored(LANG_KEY, 'fr').ready;
+    writeStored(LANG_KEY, 'fr', 'es');
     expect(currentLang()).toBe('es');
     expect(tr({ fr: 'Bonjour', es: 'Hola' })).toBe('Hola');
   });

@@ -1,6 +1,7 @@
 import { useFocusEffect } from 'expo-router';
 import * as StoreReview from 'expo-store-review';
 import { useCallback } from 'react';
+import { useStudioIntroOver } from '@/components/StudioIntro';
 import { shouldAskReview, useEngagement } from '@/data/engagement';
 
 /** Délai après l'arrivée sur l'écran : la fenêtre de Google ne surgit pas pendant la transition. */
@@ -15,7 +16,9 @@ const DELAY_MS = 1500;
  */
 export function useReviewPrompt() {
   const { engagement, loaded, reviewAsked } = useEngagement();
-  const due = loaded && shouldAskReview(engagement);
+  // pas par-dessus l'intro Grabuge Studio, au démarrage
+  const introOver = useStudioIntroOver();
+  const due = loaded && introOver && shouldAskReview(engagement);
 
   useFocusEffect(
     useCallback(() => {

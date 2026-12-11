@@ -10,8 +10,8 @@
  * Les listes qui changent d'une langue à l'autre (mots des jeux, devinettes…) sont des `L<string[]>`.
  * Hors de React (notifications, valeurs par défaut créées au premier lancement) : `currentLang()`.
  *
- * Le réglage `reglages.langue` vaut « auto » (langue du téléphone), « fr » ou « es ». Un téléphone
- * réglé dans une autre langue reçoit le français.
+ * Le réglage `reglages.langue` vaut « fr » (par défaut), « es » ou « auto » (langue du téléphone ;
+ * un téléphone réglé dans une autre langue reçoit le français).
  */
 import { getLocales } from 'expo-localization';
 import { useCallback } from 'react';
@@ -25,7 +25,8 @@ export type LangSetting = 'auto' | Lang;
 export type L<T = string> = Record<Lang, T>;
 
 export const LANG_KEY = 'reglages.langue';
-const AUTO: LangSetting = 'auto';
+/** Français par défaut, quelle que soit la langue du téléphone. */
+const DEFAULT_SETTING: LangSetting = 'fr';
 
 /** Langue du téléphone, si l'appli la parle ; sinon le français. */
 export function deviceLang(): Lang {
@@ -36,11 +37,12 @@ export function deviceLang(): Lang {
   }
 }
 
-export const resolveLang = (setting: unknown): Lang => (setting === 'fr' || setting === 'es' ? setting : deviceLang());
+/** « auto » suit le téléphone ; une valeur inconnue (donnée abîmée) retombe sur le français. */
+export const resolveLang = (setting: unknown): Lang => (setting === 'auto' ? deviceLang() : setting === 'es' ? 'es' : 'fr');
 
 /** Réglage de la langue : [réglage, changer, chargé]. */
 export function useLangSetting() {
-  return useStoredState<LangSetting>(LANG_KEY, AUTO);
+  return useStoredState<LangSetting>(LANG_KEY, DEFAULT_SETTING);
 }
 
 /** Langue affichée, mise à jour dès que le réglage change. */
@@ -57,7 +59,7 @@ export function useT() {
 
 /** Langue affichée, hors de React (notifications, données créées au premier lancement). */
 export function currentLang(): Lang {
-  return resolveLang(readStored<LangSetting>(LANG_KEY, AUTO).value);
+  return resolveLang(readStored<LangSetting>(LANG_KEY, DEFAULT_SETTING).value);
 }
 
 /** Texte dans la langue affichée, hors de React. */
