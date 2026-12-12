@@ -63,6 +63,9 @@ test('le prix vient de Google Play ; produit introuvable → null', async () => 
   expect(await storePrice()).toBe('5,49 €');
   mockIap.product = null;
   expect(await storePrice()).toBeNull();
+  // Billing Library 8 : le produit pas encore créé revient quand même, sans prix
+  mockIap.product = { id: PRODUCT_ID, displayPrice: '', productStatusAndroid: 'not-found' };
+  expect(await storePrice()).toBeNull();
 });
 
 test('achat payé : confirmé auprès de Google (non consommable) puis débloqué', async () => {

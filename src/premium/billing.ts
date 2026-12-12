@@ -18,7 +18,7 @@ import type { Purchase } from 'expo-iap';
 import { Platform } from 'react-native';
 import { tr } from '@/i18n';
 import { PRODUCT_ID } from './features';
-import { errorKind, findFamilyPurchase, needsAcknowledge } from './purchases';
+import { errorKind, familyPrice, findFamilyPurchase, needsAcknowledge } from './purchases';
 
 export type BillingResult =
   | { ok: true }
@@ -161,8 +161,7 @@ export async function storePrice(): Promise<string | null> {
   if (!iap) return null;
   try {
     const products = await iap.fetchProducts({ skus: [PRODUCT_ID], type: 'in-app' });
-    const product = (products ?? []).find((p) => p.id === PRODUCT_ID);
-    return product?.displayPrice ?? null;
+    return familyPrice(products);
   } catch {
     return null;
   }

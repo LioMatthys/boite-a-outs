@@ -30,6 +30,21 @@ export function findFamilyPurchase<P extends PurchaseLike>(purchases: readonly P
 /** Google rembourse un achat non confirmé sous 3 jours : il faut le confirmer une fois. */
 export const needsAcknowledge = (p: PurchaseLike) => p.isAcknowledgedAndroid !== true;
 
+/** Ce qu'il faut savoir d'un produit renvoyé par Google Play. */
+export type ProductLike = { id: string; displayPrice?: string | null; productStatusAndroid?: string | null };
+
+/**
+ * Prix de Tribukit Famille à afficher, ou null s'il n'est pas achetable. Depuis la Billing
+ * Library 8, un produit introuvable (pas encore créé, ou inactif dans la Play Console) revient
+ * quand même dans la liste, avec le statut « not-found » et un prix vide : sans ce contrôle, le
+ * bouton affichait « Débloquer pour » sans prix.
+ */
+export function familyPrice(products: readonly ProductLike[] | null | undefined): string | null {
+  const p = (products ?? []).find((x) => x.id === PRODUCT_ID);
+  if (!p || (p.productStatusAndroid != null && p.productStatusAndroid !== 'ok')) return null;
+  return p.displayPrice?.trim() || null;
+}
+
 /** Famille d'erreur, à partir du code d'erreur d'expo-iap (ErrorCode). */
 export type ErrorKind = 'cancelled' | 'owned' | 'pending' | 'network' | 'unavailable' | 'error';
 

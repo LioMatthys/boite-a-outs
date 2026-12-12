@@ -1,6 +1,6 @@
 import { describe, expect, test } from '@jest/globals';
 import { PRODUCT_ID } from '../features';
-import { LOCKED, errorKind, findFamilyPurchase, needsAcknowledge, syncPremium, unlockedBy } from '../purchases';
+import { LOCKED, errorKind, familyPrice, findFamilyPurchase, needsAcknowledge, syncPremium, unlockedBy } from '../purchases';
 
 const NOW = new Date('2026-12-11T10:00:00Z');
 
@@ -55,5 +55,19 @@ describe('syncPremium (vérification au lancement)', () => {
   test('pas acheté : le mode test ne survit que là où il est proposé', () => {
     expect(syncPremium(test_, false, true, NOW)).toBe(test_);
     expect(syncPremium(test_, false, false, NOW)).toEqual(LOCKED);
+  });
+});
+
+describe('familyPrice', () => {
+  test('le prix de Google Play, tel quel', () => {
+    expect(familyPrice([{ id: PRODUCT_ID, displayPrice: '4,99 €', productStatusAndroid: 'ok' }])).toBe('4,99 €');
+    expect(familyPrice([{ id: PRODUCT_ID, displayPrice: '4,99 €' }])).toBe('4,99 €');
+  });
+  test('produit absent, pas encore créé ou sans prix : null (« Achat bientôt disponible »)', () => {
+    expect(familyPrice(null)).toBeNull();
+    expect(familyPrice([{ id: 'autre', displayPrice: '1 €' }])).toBeNull();
+    expect(familyPrice([{ id: PRODUCT_ID, displayPrice: '', productStatusAndroid: 'not-found' }])).toBeNull();
+    expect(familyPrice([{ id: PRODUCT_ID, displayPrice: '4,99 €', productStatusAndroid: 'no-offers-available' }])).toBeNull();
+    expect(familyPrice([{ id: PRODUCT_ID, displayPrice: '  ' }])).toBeNull();
   });
 });
