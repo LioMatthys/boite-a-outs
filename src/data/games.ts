@@ -93,8 +93,8 @@ export const GAMES: {
     id: 'voiture',
     title: { fr: 'En voiture', es: 'En el coche' },
     desc: {
-      fr: 'Bingo de la route, devinettes, plaques et « ni oui ni non » pour les trajets.',
-      es: 'Bingo de carretera, adivinanzas, matrículas y «ni sí ni no» para los viajes.',
+      fr: 'Bingo de la route, devinettes et plaques pour les trajets.',
+      es: 'Bingo de carretera, adivinanzas y matrículas para los viajes.',
     },
     age: { fr: 'Dès 4 ans', es: 'Desde 4 años' },
     players: { fr: '2 joueurs et +', es: '2 jugadores o más' },

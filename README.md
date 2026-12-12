@@ -15,7 +15,7 @@ Les petits outils de la famille : une appli Android (Expo / React Native) pour s
 | 🤔 **Devine qui** | Téléphone sur le front (inclinaison) ou mimes, 5 thèmes | ✅ |
 | 🎲 **Dés & tirage** | Dés, « qui commence » (doigts sur l'écran), roue de la chance | ✅ |
 | 📖 **Histoires du soir** | Héros + lieu + objet magique + rebondissement à tirer, puis à raconter ensemble | Famille |
-| 🚗 **En voiture** | Bingo de la route, devinettes, plaques d'immatriculation, « ni oui ni non » | Famille |
+| 🚗 **En voiture** | Bingo de la route, devinettes, plaques d'immatriculation | Famille |
 | 🌙 **Veilleuse** | Berceuses enchaînées ou répétées, lumière étoilée, arrêt progressif, feu vert du réveil | 2 berceuses |
 
 « Famille » désigne **Tribukit Famille**, un achat unique qui débloque tout (voir [docs/PRODUCTISATION.md](docs/PRODUCTISATION.md)). Le partage gratuit / payant se règle dans [src/premium/features.ts](src/premium/features.ts).

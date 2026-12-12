@@ -1,26 +1,22 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import { useKeepAwake } from 'expo-keep-awake';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { confirmDialog } from '@/components/Dialog';
-import { TimerRing } from '@/components/TimerRing';
 import { Button, Card, Chip, Gradient, Row, Screen, Segmented, T } from '@/components/ui';
 import { shuffle } from '@/data/games';
-import { BINGO, PLATES, RIDDLES, TRAP_QUESTIONS, bingoLines, newPlate, plateText } from '@/data/voiture';
-import { useCountdown } from '@/hooks/useCountdown';
+import { BINGO, PLATES, RIDDLES, bingoLines, newPlate, plateText } from '@/data/voiture';
 import { useSfx } from '@/hooks/useSfx';
 import { L, Lang, useLang, useT } from '@/i18n';
 import { PremiumGate } from '@/premium/PremiumGate';
 import { useStoredState } from '@/storage/useStoredState';
 import { colors, fonts, radius, shadow, space } from '@/theme';
 
-type Tab = 'bingo' | 'devinettes' | 'plaques' | 'ouinon';
+type Tab = 'bingo' | 'devinettes' | 'plaques';
 const TABS: { key: Tab; label: L }[] = [
   { key: 'bingo', label: { fr: 'Bingo', es: 'Bingo' } },
   { key: 'devinettes', label: { fr: 'Devinettes', es: 'Adivinanzas' } },
   { key: 'plaques', label: { fr: 'Plaques', es: 'Matrículas' } },
-  { key: 'ouinon', label: { fr: 'Oui / non', es: 'Sí / no' } },
 ];
 
 export default function Voiture() {
@@ -35,15 +31,16 @@ export default function Voiture() {
 function VoitureGames() {
   const t = useT();
   const lang = useLang();
-  const [tab, setTab] = useStoredState<Tab>('voiture.tab', 'bingo');
+  const [stored, setTab] = useStoredState<Tab>('voiture.tab', 'bingo');
+  // un onglet enregistré qui n'existe plus (« Oui / non », retiré) retombe sur le bingo
+  const tab = TABS.some((o) => o.key === stored) ? stored : 'bingo';
   return (
     <Screen contentStyle={{ gap: space.md }}>
       <Segmented options={TABS.map((o) => ({ key: o.key, label: t(o.label) }))} value={tab} onChange={setTab} />
       {tab === 'bingo' && <Bingo />}
-      {/* langue changée : nouvelles listes (devinettes, questions) et plaque au format du pays */}
+      {/* langue changée : nouvelles devinettes et plaque au format du pays */}
       {tab === 'devinettes' && <Devinettes key={lang} lang={lang} />}
       {tab === 'plaques' && <Plaques key={lang} lang={lang} />}
-      {tab === 'ouinon' && <OuiNon key={lang} lang={lang} />}
     </Screen>
   );
 }
@@ -297,110 +294,6 @@ function Plaques({ lang }: { lang: Lang }) {
   );
 }
 
-// ---------------------------------------------------------------------------
-// Ni oui ni non
-// ---------------------------------------------------------------------------
-const GOAL_SEC = 60;
-
-/** Garde l'écran allumé tant qu'il est affiché (seulement pendant le chrono). */
-function KeepAwake() {
-  useKeepAwake();
-  return null;
-}
-
-function OuiNon({ lang }: { lang: Lang }) {
-  const t = useT();
-  const [best, setBest] = useStoredState('voiture.ouinonBest', 0);
-  const buzz = useSfx('buzz');
-  const ding = useSfx('ding');
-  const [questions, setQuestions] = useState(() => shuffle(TRAP_QUESTIONS[lang]));
-  const [q, setQ] = useState(0);
-  const [result, setResult] = useState<{ held: number; won: boolean } | null>(null);
-  const timer = useCountdown(GOAL_SEC, () => {
-    ding();
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-    setResult({ held: GOAL_SEC, won: true });
-    setBest(GOAL_SEC);
-  });
-  const running = timer.status === 'running';
-
-  const start = () => {
-    setResult(null);
-    timer.start(GOAL_SEC);
-  };
-  const lost = () => {
-    const held = Math.floor(GOAL_SEC - timer.remainingSec);
-    timer.pause();
-    buzz();
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
-    setResult({ held, won: false });
-    setBest((b) => Math.max(b, held));
-  };
-  const nextQuestion = () => {
-    if (q + 1 >= questions.length) {
-      setQuestions(shuffle(TRAP_QUESTIONS[lang]));
-      setQ(0);
-    } else {
-      setQ(q + 1);
-    }
-  };
-
-  return (
-    <>
-      {running && <KeepAwake />}
-      <T variant="caption" center>
-        {t({ fr: 'Tiens 1 minute sans dire « oui » ni « non » !', es: '¡Aguanta 1 minuto sin decir «sí» ni «no»!' })}
-      </T>
-      <View style={{ alignItems: 'center' }}>
-        <TimerRing progress={timer.progress} size={190} gradient="voiture" danger={result?.won === false}>
-          <Text style={styles.ringBig}>
-            {result ? (result.won ? '🏆' : `${result.held} s`) : `${Math.ceil(timer.remainingSec)}`}
-          </Text>
-          <Text style={styles.ringSmall}>
-            {result
-              ? result.won
-                ? t({ fr: 'Gagné !', es: '¡Has ganado!' })
-                : t({ fr: 'Perdu !', es: '¡Has perdido!' })
-              : t({ fr: 'secondes', es: 'segundos' })}
-          </Text>
-        </TimerRing>
-      </View>
-
-      <Pressable onPress={nextQuestion}>
-        <Card>
-          <T variant="overline">{t({ fr: 'Question piège', es: 'Pregunta trampa' })}</T>
-          <T variant="h2">{questions[q]}</T>
-          <Row gap={4} style={{ alignSelf: 'flex-end' }}>
-            <T variant="label" color={colors.primaryText}>
-              {t({ fr: 'Autre question', es: 'Otra pregunta' })}
-            </T>
-            <Ionicons name="chevron-forward" size={14} color={colors.primaryText} />
-          </Row>
-        </Card>
-      </Pressable>
-
-      {running ? (
-        // l'adulte appuie dès que l'enfant laisse échapper un « oui » ou un « non »
-        <Button title={t({ fr: 'Perdu !', es: '¡Pillado!' })} icon="close" variant="danger" size="lg" onPress={lost} />
-      ) : (
-        <Button
-          title={result ? t({ fr: 'Rejouer', es: 'Otra vez' }) : t({ fr: 'Go !', es: '¡Vamos!' })}
-          icon="play"
-          gradient="voiture"
-          size="lg"
-          onPress={start}
-        />
-      )}
-      {best > 0 && (
-        <T variant="caption" center>
-          {t({ fr: 'Record : ', es: 'Récord: ' })}
-          {best >= GOAL_SEC ? t({ fr: '1 minute', es: '1 minuto' }) : `${best} s`}
-        </T>
-      )}
-    </>
-  );
-}
-
 const styles = StyleSheet.create({
   banner: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, padding: 12, borderRadius: radius.lg },
   bannerText: { fontFamily: fonts.black, fontSize: 20, color: colors.white },
@@ -451,6 +344,4 @@ const styles = StyleSheet.create({
   },
   letter: { width: 56, height: 56, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   letterText: { fontFamily: fonts.black, fontSize: 28, color: colors.white },
-  ringBig: { fontFamily: fonts.black, fontSize: 44, color: colors.text, fontVariant: ['tabular-nums'] },
-  ringSmall: { fontFamily: fonts.bold, fontSize: 13, color: colors.muted },
 });

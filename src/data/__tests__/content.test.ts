@@ -13,7 +13,7 @@ import {
 } from '../games';
 import { Board, GOAL_MAX, STICKERS, isComplete, pickSticker, withSticker } from '../gommettes';
 import { totalMinutes } from '../routines';
-import { BINGO, RIDDLES, TRAP_QUESTIONS, bingoLines } from '../voiture';
+import { BINGO, RIDDLES, bingoLines } from '../voiture';
 
 jest.mock('@/storage/useStoredState', () => ({ useStoredState: jest.fn() }));
 
@@ -40,7 +40,6 @@ describe('contenus', () => {
     expect(dup(TIMESUP_WORDS[lang])).toEqual([]);
     for (const t of GUESS_THEMES) expect(dup(t.cards.map((c) => c.word[lang]))).toEqual([]);
     expect(dup(RIDDLES[lang].map((r) => r.q))).toEqual([]);
-    expect(dup(TRAP_QUESTIONS[lang])).toEqual([]);
   });
   test.each(LANGS)('la marque « Time’s Up » n’apparaît plus dans l’app (%s)', (lang) => {
     for (const g of GAMES) expect(`${g.title[lang]} ${g.short?.[lang] ?? ''} ${g.desc[lang]}`).not.toMatch(/time.?s up/i);

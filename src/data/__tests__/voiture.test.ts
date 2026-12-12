@@ -1,6 +1,6 @@
 import { describe, expect, test } from '@jest/globals';
 import { LANGS } from '@/i18n';
-import { BINGO, PLATES, RIDDLES, TRAP_QUESTIONS, newPlate, plateText } from '../voiture';
+import { BINGO, PLATES, RIDDLES, newPlate, plateText } from '../voiture';
 
 const dup = (l: string[]) => l.filter((x, i) => l.indexOf(x) !== i);
 
@@ -8,20 +8,15 @@ describe('en voiture : les deux langues', () => {
   test('chaque case du bingo a un libellé dans chaque langue', () => {
     for (const b of BINGO) for (const lang of LANGS) expect(b.label[lang].trim()).not.toBe('');
   });
-  test('devinettes et questions pièges : autant de contenu en espagnol, sans doublon', () => {
+  test('devinettes : autant de contenu en espagnol, sans doublon', () => {
     for (const lang of LANGS) {
       expect(RIDDLES[lang].length).toBeGreaterThanOrEqual(RIDDLES.fr.length * 0.8);
-      expect(TRAP_QUESTIONS[lang].length).toBeGreaterThanOrEqual(TRAP_QUESTIONS.fr.length * 0.8);
       expect(dup(RIDDLES[lang].map((r) => r.q))).toEqual([]);
-      expect(dup(TRAP_QUESTIONS[lang])).toEqual([]);
       for (const r of RIDDLES[lang]) {
         expect(r.q.trim()).not.toBe('');
         expect(r.a.trim()).not.toBe('');
       }
     }
-  });
-  test('ponctuation espagnole : ¿…? pour chaque question piège', () => {
-    for (const q of TRAP_QUESTIONS.es) expect(q).toMatch(/^¿.*\?$/);
   });
 });
 

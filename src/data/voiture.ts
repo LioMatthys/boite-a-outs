@@ -121,67 +121,6 @@ export const RIDDLES: L<{ q: string; a: string }[]> = {
   ],
 };
 
-// ---------- Ni oui ni non ----------
-/** En espagnol, le jeu devient « Ni sí ni no » : des questions qui poussent à répondre « sí » ou « no ». */
-export const TRAP_QUESTIONS: L<string[]> = {
-  fr: [
-    'Tu aimes les frites ?',
-    'Tu es sûr ?',
-    'C’est toi qui as mangé le dernier gâteau ?',
-    'Tu as déjà vu un éléphant ?',
-    'Il fait beau aujourd’hui ?',
-    'Tu sais nager ?',
-    'Tu aimes l’école ?',
-    'C’est bientôt ton anniversaire ?',
-    'Tu as faim ?',
-    'Tu dors avec un doudou ?',
-    'Le ciel est bleu ?',
-    'Tu as bien compris la règle ?',
-    'Tu as dit « non » tout à l’heure ?',
-    'Tu t’es brossé les dents ce matin ?',
-    'On est bientôt arrivés ?',
-    'Tu veux une glace ?',
-    'Deux plus deux, ça fait quatre ?',
-    'Tu es fatigué ?',
-    'Tu m’entends bien ?',
-    'Tu as déjà fait du vélo ?',
-    'Tu es prêt pour la question suivante ?',
-    'Tu préfères le chocolat ?',
-    'Tu as un animal à la maison ?',
-    'C’est facile, ce jeu ?',
-    'Tu veux arrêter ?',
-  ],
-  // tournures sans accord masculin/féminin (« ¿Seguro? », « ¿Tienes sueño? »), et le « ¿A que…? » qui appelle un « sí »
-  es: [
-    '¿Te gustan las patatas fritas?',
-    '¿Seguro?',
-    '¿Te has comido tú la última galleta?',
-    '¿Has visto alguna vez un elefante?',
-    '¿Hace bueno hoy?',
-    '¿Sabes nadar?',
-    '¿Te gusta el cole?',
-    '¿Falta poco para tu cumpleaños?',
-    '¿Tienes hambre?',
-    '¿Duermes con un peluche?',
-    '¿El cielo es azul?',
-    '¿Has entendido bien las reglas?',
-    '¿Has dicho «no» hace un momento?',
-    '¿Te has lavado los dientes esta mañana?',
-    '¿Queda mucho para llegar?',
-    '¿Quieres un helado?',
-    '¿Dos más dos son cuatro?',
-    '¿Tienes sueño?',
-    '¿Me oyes bien?',
-    '¿Sabes montar en bici?',
-    '¿Pasamos a la siguiente pregunta?',
-    '¿Prefieres el chocolate?',
-    '¿Tienes una mascota en casa?',
-    '¿A que este juego es fácil?',
-    '¿Quieres dejarlo ya?',
-    '¿Te gusta la tortilla de patatas?',
-  ],
-};
-
 // ---------- Plaques ----------
 export type Plate = { letters: string[]; digits: number[] };
 
