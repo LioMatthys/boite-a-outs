@@ -66,7 +66,7 @@ Expo Go is enough for most work. The night light's background or lock-screen aud
   - The stored `premium` value is only a cache. `usePremiumSync()`, mounted in the root layout, reconciles it with Google Play at launch (relocks a refunded purchase; keeps the cache when the store is unreachable).
   - A paid purchase must be acknowledged (`finishTransaction`, `isConsumable: false`), otherwise Google refunds it after 3 days.
   - Pure rules (`syncPremium`, `errorKind`, `findFamilyPurchase`) live in `purchases.ts` and are unit-tested; `billing-android.test.ts` drives the flow against a fake store.
-  - The native module loads lazily, so importing expo-iap is safe in Expo Go, where every call answers `unavailable` and `/premium` shows "Achat bientôt disponible". The "mode test" unlock exists only when `TEST_UNLOCK` (`__DEV__`).
+  - The native module loads lazily, so importing expo-iap is safe in Expo Go, where every call answers `unavailable` and `/premium` shows "Achat bientôt disponible". The "mode test" unlock exists only when `TEST_UNLOCK`: in `__DEV__`, and in preview APKs, whose EAS profile sets `EXPO_PUBLIC_TEST_UNLOCK=1`. Never set it in the `production` profile.
   - Step G (family account) will switch to RevenueCat and pick up existing purchases with `syncPurchases`; see docs/PRODUCTISATION.md, steps D and G.
 - Anything that buys or leaves the app (purchase, browser, e-mail, Play Store) goes through `confirmParent()` from `src/components/Dialog.tsx`: a multiplication question, Google Play's parental gate for apps children use.
 

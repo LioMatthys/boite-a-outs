@@ -15,11 +15,17 @@ export const DISPLAY_PRICE = '4,99 €';
 export const BILLING_READY = true;
 
 /**
- * Bouton « mode test » du paywall, qui débloque tout sur l'appareil sans payer : seulement en
- * développement (ou si la facturation est débranchée). Dans un build Google Play, un déblocage
- * de test est retiré au lancement (usePremiumSync).
+ * Builds « preview » (APK installé à la main, jamais publié) : eas.json y pose
+ * EXPO_PUBLIC_TEST_UNLOCK=1, remplacé à la compilation. Absent du profil « production ».
  */
-export const TEST_UNLOCK = !BILLING_READY || __DEV__;
+const PREVIEW_UNLOCK = process.env.EXPO_PUBLIC_TEST_UNLOCK === '1';
+
+/**
+ * Bouton « mode test » du paywall, qui débloque tout sur l'appareil sans payer : seulement en
+ * développement, dans les builds preview, ou si la facturation est débranchée. Dans un build
+ * Google Play, un déblocage de test est retiré au lancement (usePremiumSync).
+ */
+export const TEST_UNLOCK = !BILLING_READY || __DEV__ || PREVIEW_UNLOCK;
 
 /** Limites de la version gratuite. */
 export const FREE_LIMITS = {
