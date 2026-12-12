@@ -128,7 +128,7 @@ Le pas-à-pas complet est dans [play-store.md](play-store.md) : réponses aux fo
 Fait dans le code (version 1.1.0) :
 - [src/premium/billing.ts](../src/premium/billing.ts) : connexion à Google Play, achat, restauration, prix lu sur le store. Un achat payé est confirmé tout de suite (sinon Google le rembourse sous 3 jours). Un paiement en attente débloque l'app quand Google le valide.
 - `usePremiumSync()`, monté dans le layout racine : au lancement, le déblocage stocké est recalé sur Google Play (achat remboursé → reverrouillé ; store injoignable → rien ne change).
-- `BILLING_READY = true`. Le bouton « mode test » ne reste qu'en développement (`__DEV__`) et dans les APK preview (`EXPO_PUBLIC_TEST_UNLOCK=1`, posé par le profil `preview` d'eas.json) ; un déblocage de test est retiré au lancement d'un build Google Play.
+- `BILLING_READY = true`. Le bouton « mode test » ne reste qu'en développement (`__DEV__`) et dans les APK preview (canal EAS Update `preview`, lu à l'exécution) ; un déblocage de test est retiré au lancement d'un build Google Play.
 - Barrière parentale (une multiplication) avant l'achat et avant toute sortie de l'app.
 - Dans Expo Go, Google Play n'existe pas : l'écran affiche « Achat bientôt disponible » et garde le mode test.
 

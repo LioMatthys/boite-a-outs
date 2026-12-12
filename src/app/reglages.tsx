@@ -2,6 +2,7 @@ import * as Application from 'expo-application';
 import Constants from 'expo-constants';
 import * as Linking from 'expo-linking';
 import * as StoreReview from 'expo-store-review';
+import * as Updates from 'expo-updates';
 import { ActivityIndicator, Platform } from 'react-native';
 import { confirmParent, showMessage } from '@/components/Dialog';
 import { FamilyEditor } from '@/components/FamilyEditor';
@@ -28,7 +29,46 @@ function deviceInfo() {
   const system =
     Platform.OS === 'android' ? `Android ${c.Release ?? '?'} (API ${Platform.Version})` : `${Platform.OS} ${Platform.Version}`;
   const model = [c.Manufacturer, c.Model].filter(Boolean).join(' ');
-  return { app: `Tribukit ${version} (${build})`, system, model };
+  const ota = otaId();
+  return { app: `Tribukit ${version} (${build})${ota ? ` · OTA ${ota}` : ''}`, system, model };
+}
+
+/**
+ * Mise à jour OTA qui tourne : identifiant court, ou null avec le code d'origine du build.
+ * Seulement dans les APK preview : ailleurs expo-updates est éteint (app.config.ts).
+ */
+const otaId = () => (Updates.isEnabled && !Updates.isEmbeddedLaunch && Updates.updateId ? Updates.updateId.slice(0, 8) : null);
+
+const pad = (n: number) => String(n).padStart(2, '0');
+
+/** APK preview : quelle mise à jour OTA tourne, et si une nouvelle attend le prochain lancement. */
+function OtaInfo() {
+  return Updates.isEnabled ? <OtaDetails /> : null;
+}
+
+function OtaDetails() {
+  const t = useT();
+  const { isUpdatePending } = Updates.useUpdates();
+  const id = otaId();
+  const d = Updates.createdAt;
+  const when = d ? `${pad(d.getDate())}/${pad(d.getMonth() + 1)} ${pad(d.getHours())}:${pad(d.getMinutes())}` : '';
+  return (
+    <>
+      <T variant="caption">
+        {id
+          ? t({ fr: `Mise à jour de test ${id} du ${when}`, es: `Actualización de prueba ${id} del ${when}` })
+          : t({ fr: 'Code d’origine de l’APK', es: 'Código original del APK' })}
+      </T>
+      {isUpdatePending && (
+        <T variant="caption" color={colors.primaryText}>
+          {t({
+            fr: 'Nouvelle mise à jour téléchargée : fermez puis rouvrez l’appli.',
+            es: 'Nueva actualización descargada: cierra y vuelve a abrir la app.',
+          })}
+        </T>
+      )}
+    </>
+  );
 }
 
 /** Sortie de l'app (navigateur, e-mail, Google Play) : derrière la barrière parentale. */
@@ -174,6 +214,7 @@ export default function Reglages() {
       <Section title={t({ fr: 'À propos', es: 'Acerca de' })}>
         <Card>
           <T variant="h3">Tribukit {Constants.expoConfig?.version ?? ''}</T>
+          <OtaInfo />
           <T variant="caption">
             {t({
               fr: 'Les petits outils de la famille. Aucune donnée ne quitte votre téléphone : pas de compte, pas de publicité, pas de suivi.',

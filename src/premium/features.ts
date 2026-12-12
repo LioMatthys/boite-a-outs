@@ -3,6 +3,7 @@
  * Seule source de vérité : les écrans n'utilisent que ces constantes et ces fonctions.
  * Voir docs/PRODUCTISATION.md pour le raisonnement.
  */
+import * as Updates from 'expo-updates';
 import type { IconName } from '@/components/ui';
 import type { L } from '@/i18n';
 
@@ -15,17 +16,18 @@ export const DISPLAY_PRICE = '4,99 €';
 export const BILLING_READY = true;
 
 /**
- * Builds « preview » (APK installé à la main, jamais publié) : eas.json y pose
- * EXPO_PUBLIC_TEST_UNLOCK=1, remplacé à la compilation. Absent du profil « production ».
+ * APK preview (installé à la main, jamais publié) : le seul build sur le canal EAS Update
+ * « preview » (eas.json). Le canal est lu à l'exécution : il reste vrai après une mise à jour
+ * OTA, compilée hors du profil de build. Le build Google Play n'a pas de canal.
  */
-const PREVIEW_UNLOCK = process.env.EXPO_PUBLIC_TEST_UNLOCK === '1';
+const PREVIEW_BUILD = Updates.channel === 'preview';
 
 /**
  * Bouton « mode test » du paywall, qui débloque tout sur l'appareil sans payer : seulement en
- * développement, dans les builds preview, ou si la facturation est débranchée. Dans un build
+ * développement, dans les APK preview, ou si la facturation est débranchée. Dans un build
  * Google Play, un déblocage de test est retiré au lancement (usePremiumSync).
  */
-export const TEST_UNLOCK = !BILLING_READY || __DEV__ || PREVIEW_UNLOCK;
+export const TEST_UNLOCK = !BILLING_READY || __DEV__ || PREVIEW_BUILD;
 
 /** Limites de la version gratuite. */
 export const FREE_LIMITS = {

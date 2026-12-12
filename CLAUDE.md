@@ -27,6 +27,16 @@ Tests are only picked up under `src/**/__tests__/**/*.test.ts(x)`. They import f
 
 Expo Go is enough for most work. The night light's background or lock-screen audio needs a development build (EAS profile `development`, then `npx expo start --dev-client`). The EAS profiles in `eas.json` build an APK for `development` and `preview`, and an AAB for `production`.
 
+CI (`.github/workflows/ci.yml`) runs typecheck, `npx eslint .` and jest on every push to `main` and on pull requests. It never builds or publishes anything.
+
+Over-the-air updates (expo-updates, EAS Update) exist only in preview APKs:
+
+- `app.json` keeps `updates.enabled: false`. `app.config.ts` turns it on only when `TRIBUKIT_OTA=1`, which only the `preview` profile sets, along with the `preview` channel. The Play Store build never contacts Expo's servers. With updates on, the app sends an installation ID and launch errors to Expo, which the Play Data safety form would have to declare, while the listing says « aucune donnée collectée ». Turning it on in `production` therefore means changing the Data safety form, the privacy policy, the listing and the Réglages « À propos » text first.
+- Publish with `npx eas-cli@latest update --channel preview --message "…"`. The update downloads at launch and applies at the next cold start. Never call `Updates.reloadAsync()`: a forced restart crashed natively in Filia, our other Expo app.
+- `runtimeVersion` follows the app version (`appVersion` policy). After a native change (new module, config plugin, permission, icon or splash), install a new preview build before publishing updates that need it. Older preview APKs of the same version would receive the update too.
+- An update is bundled locally, outside the build profile, so its `env` does not apply. Preview-only behavior reads `Updates.channel === 'preview'` at runtime instead of a build-time variable.
+- Réglages › À propos shows the running update and a pending one, in preview APKs only.
+
 `android.blockedPermissions` in `app.json` strips permissions that native modules or the Expo template add but the app does not use: activity recognition, system settings, external storage and overlay. The Play Store declarations and the privacy policy rely on that short list. A feature that needs one of these permissions must remove it from the list, and the policy must be updated. Store release steps are in [docs/play-store.md](docs/play-store.md). The privacy policy is published from the `gh-pages` branch. The brand home page `site/index.html` (FR/ES, texts taken from the Play Store listing) is not published yet: the policy currently sits at the gh-pages root. The tester sign-up page is published there too; its source is in `site/testeurs/`: a static page plus an Apps Script that adds testers to a Workspace group (setup in docs/play-store.md, section 6 bis). It is not part of the app bundle.
 
 ## Architecture
@@ -66,7 +76,7 @@ Expo Go is enough for most work. The night light's background or lock-screen aud
   - The stored `premium` value is only a cache. `usePremiumSync()`, mounted in the root layout, reconciles it with Google Play at launch (relocks a refunded purchase; keeps the cache when the store is unreachable).
   - A paid purchase must be acknowledged (`finishTransaction`, `isConsumable: false`), otherwise Google refunds it after 3 days.
   - Pure rules (`syncPremium`, `errorKind`, `findFamilyPurchase`) live in `purchases.ts` and are unit-tested; `billing-android.test.ts` drives the flow against a fake store.
-  - The native module loads lazily, so importing expo-iap is safe in Expo Go, where every call answers `unavailable` and `/premium` shows "Achat bientôt disponible". The "mode test" unlock exists only when `TEST_UNLOCK`: in `__DEV__`, and in preview APKs, whose EAS profile sets `EXPO_PUBLIC_TEST_UNLOCK=1`. Never set it in the `production` profile.
+  - The native module loads lazily, so importing expo-iap is safe in Expo Go, where every call answers `unavailable` and `/premium` shows "Achat bientôt disponible". The "mode test" unlock exists only when `TEST_UNLOCK`: in `__DEV__`, and in preview APKs (`Updates.channel === 'preview'`). Never give the `production` profile that channel.
   - Step G (family account) will switch to RevenueCat and pick up existing purchases with `syncPurchases`; see docs/PRODUCTISATION.md, steps D and G.
 - Anything that buys or leaves the app (purchase, browser, e-mail, Play Store) goes through `confirmParent()` from `src/components/Dialog.tsx`: a multiplication question, Google Play's parental gate for apps children use.
 

@@ -1,0 +1,41 @@
+name: CI
+
+# Filet de sécurité à chaque push sur main et à chaque pull request : typecheck, lint et
+# tests unitaires. La CI ne build ni ne publie rien : les builds EAS, les mises à jour et
+# la page gh-pages se lancent à la main.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app:
+    name: Typecheck, lint, tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          # même version que sur le poste de dev (les scripts de scripts/ importent du .ts)
+          node-version: '24'
+          cache: npm
+
+      - run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        # `expo lint` échoue quand le chemin contient des accents : eslint directement, comme en local
+        run: npx eslint .
+
+      - name: Tests
+        run: npx jest --ci
