@@ -281,16 +281,13 @@ Prévisualiser en local : servir le dossier `site/`, par exemple avec `npx http-
 
 Une première version évitait la page Google Groups :
 - le testeur se connectait avec Google ;
-- le script `site/testeurs/inscription.gs` l'ajoutait au groupe Workspace `testeurs@tribukit.com` par l'API Admin.
+- un script Apps Script, `site/testeurs/inscription.gs`, l'ajoutait au groupe Workspace `testeurs@tribukit.com` par l'API Admin.
 
 La Play Console refuse ce groupe avec « Au moins un de ces groupes Google n'existe pas ou vous n'y avez pas accès », même quand le compte de la console en est propriétaire. Un compte développeur n'accepte qu'un groupe `@googlegroups.com`, ou un groupe Workspace sur **son propre domaine**, et le nôtre est un Gmail personnel. Cette solution ne marcherait qu'avec un compte développeur d'organisation sur le Workspace.
 
-Restent en place sans servir :
-- le groupe `testeurs@tribukit.com` ;
-- le projet Google Cloud « Tribukit » et son client OAuth « Page testeur » ;
-- le script Apps Script déployé.
+Tout a été supprimé le 13 décembre 2026 : le groupe Workspace, le script, son projet Google Cloud et le client OAuth « Page testeur ». Le projet Google Cloud « Tribukit » est gardé, vide : il pourra porter le compte de service dont RevenueCat aura besoin à l'étape G. Le domaine tribukit.com reste déclaré dans le Workspace, sa validation étant liée au TXT de la zone DNS.
 
-La mise en place détaillée est dans l'historique git de ce fichier.
+Le script et la mise en place détaillée sont dans l'historique git, avant le commit qui a retiré `inscription.gs`.
 
 ### tribukit.com
 
