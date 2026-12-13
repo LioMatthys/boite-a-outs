@@ -1,0 +1,114 @@
+/*
+ * Tribukit : variables de la marque pour le site (préfixe --tk-), thèmes clair et sombre, police Nunito.
+ * Généré par `npm run brand` depuis src/brand/palette.ts : ne pas modifier à la main.
+ * Règles d'usage : docs/marque.md.
+ */
+@font-face {
+  font-family: 'Nunito';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('fonts/nunito-600.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Nunito';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('fonts/nunito-700.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Nunito';
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url('fonts/nunito-800.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Nunito';
+  font-style: normal;
+  font-weight: 900;
+  font-display: swap;
+  src: url('fonts/nunito-900.ttf') format('truetype');
+}
+:root {
+  color-scheme: light dark;
+  --tk-soleil: #FFA25A;
+  --tk-corail: #FF7A6B;
+  --tk-rose: #FF6A88;
+  --tk-framboise: #C93D5B;
+  --tk-prune: #2E1F2B;
+  --tk-aubergine: #4B2E58;
+  --tk-nuit: #5B3F9E;
+  --tk-lavande: #8E6FE8;
+  --tk-miel: #FFB547;
+  --tk-creme: #FFF3E6;
+  --tk-degrade-marque: linear-gradient(135deg, #FFA25A, #FF6A88);
+  --tk-degrade-marque-douce: linear-gradient(135deg, #FFE3CF, #FFD3DE);
+  --tk-degrade-action: linear-gradient(135deg, #E85D4A, #D6457E);
+  --tk-degrade-nuit: linear-gradient(135deg, #130E28, #2A1A47, #5A2E5E);
+  --tk-action-a: #E85D4A;
+  --tk-action-b: #D6457E;
+  --tk-outil-agenda: linear-gradient(135deg, #FFB067, #FF7A6B);
+  --tk-outil-sablier: linear-gradient(135deg, #FFCB66, #FF8F5A);
+  --tk-outil-petit-bac: linear-gradient(135deg, #FF955C, #FF5F7E);
+  --tk-outil-times-up: linear-gradient(135deg, #FF6A88, #DF5AB6);
+  --tk-outil-devine: linear-gradient(135deg, #B57CF0, #FF7AA8);
+  --tk-outil-des: linear-gradient(135deg, #8E7CF2, #D46BD6);
+  --tk-outil-veilleuse: linear-gradient(135deg, #5B3F9E, #C2648F);
+  --tk-outil-routines: linear-gradient(135deg, #FF9966, #FF5E62);
+  --tk-outil-gommettes: linear-gradient(135deg, #FF8FC0, #EE5C93);
+  --tk-outil-histoires: linear-gradient(135deg, #7B8CF5, #B07CF0);
+  --tk-outil-voiture: linear-gradient(135deg, #FFC65C, #FF8A4C);
+  --tk-outil-avent: linear-gradient(135deg, #FF6B6B, #D93A4E);
+  --tk-outil-sapin: linear-gradient(135deg, #3CBF8C, #1E8A62);
+  --tk-outil-noel: linear-gradient(135deg, #FFD978, #F5A524);
+  --tk-outil-tronc: linear-gradient(135deg, #A86F4C, #7A4B32);
+  --tk-outil-morning: linear-gradient(135deg, #FFE08A, #8EDB8A, #3CBF8C);
+  --tk-outil-success: linear-gradient(135deg, #3CCB95, #1FA97A);
+  --tk-outil-danger: linear-gradient(135deg, #FF7A7A, #EF4E6A);
+  --tk-personne-1: #FF8A5C;
+  --tk-personne-2: #FF6A88;
+  --tk-personne-3: #B57CF0;
+  --tk-personne-4: #4FB3E8;
+  --tk-personne-5: #2FBF9B;
+  --tk-personne-6: #F5B83D;
+  --tk-personne-7: #DF5AB6;
+  --tk-personne-8: #7C8CF8;
+  --tk-fond: #FFF8F4;
+  --tk-surface: #FFFFFF;
+  --tk-surface-douce: #FFF1EA;
+  --tk-surface-appuyee: #FFE6DA;
+  --tk-bordure: #F6E2D9;
+  --tk-texte: #2E1F2B;
+  --tk-texte-doux: #5C4A57;
+  --tk-texte-discret: #7E6B77;
+  --tk-accent: #C93D5B;
+  --tk-succes: #137C59;
+  --tk-danger: #C42B47;
+  --tk-attention: #F5A524;
+  --tk-halo-a: #FFE3CF;
+  --tk-halo-b: #FFD3DE;
+  --tk-ombre: 0 10px 30px rgba(201, 61, 91, 0.13);
+  --tk-voile: rgba(46,31,43,0.45);
+  --tk-police: 'Nunito', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --tk-fond: #17111A;
+    --tk-surface: #231A24;
+    --tk-surface-douce: #2E2231;
+    --tk-surface-appuyee: #3A2B3C;
+    --tk-bordure: #3A2C3A;
+    --tk-texte: #F8EEF1;
+    --tk-texte-doux: #DCCBD3;
+    --tk-texte-discret: #B5A2AD;
+    --tk-accent: #FF8FA6;
+    --tk-succes: #3FBF8F;
+    --tk-danger: #FF8A9C;
+    --tk-halo-a: #3B2030;
+    --tk-halo-b: #2C1D3B;
+    --tk-ombre: 0 10px 30px rgba(0, 0, 0, 0.35);
+    --tk-voile: rgba(0, 0, 0, 0.6);
+  }
+}
