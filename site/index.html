@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Tribukit · Les petits outils de la famille</title>
-  <meta name="description" content="Le matin qui traîne, l'écran qui ne s'éteint pas, le noir qui fait peur : six petits outils pour ces moments-là, dans une seule appli Android.">
+  <meta name="description" content="Le matin qui traîne, le soir qui s'éternise, les limites qu'on a du mal à tenir : six petits outils pour ces moments-là, dans une seule appli Android.">
   <meta name="theme-color" content="#FFF8F4">
   <meta property="og:title" content="Tribukit · Les petits outils de la famille">
   <meta property="og:description" content="Agenda, routines, gommettes, sablier, jeux et veilleuse pour toute la famille.">
@@ -51,6 +51,8 @@
     .kicker { margin: 0 0 16px; color: #C93D5B; font-size: 13px; font-weight: 900; letter-spacing: 0.14em; text-transform: uppercase; }
     h1 { margin: 0 0 22px; font-size: clamp(30px, 3.5vw, 44px); text-wrap: balance; line-height: 1.04; font-weight: 900; letter-spacing: -0.035em; }
     h1 > span > span { display: block; text-wrap: balance; }
+    /* Garde la fin de phrase d'un bloc : la ligne se coupe après « Les limites ». */
+    h1 .nw { white-space: nowrap; }
     h1 .l2 { color: #C93D5B; }
     h1 .l3 { color: #5B3F9E; }
     .lead { max-width: 30em; margin: 0 0 26px; color: #5C4A57; font-size: 18px; }
@@ -156,8 +158,8 @@
     <div>
       <p class="kicker"><span class="fr" lang="fr">Bientôt sur Google Play</span><span class="es" lang="es">Muy pronto en Google Play</span></p>
       <h1>
-        <span class="fr" lang="fr"><span>Le matin qui traîne.</span><span class="l2">L’écran qui ne s’éteint pas.</span><span class="l3">Le noir qui fait peur.</span></span>
-        <span class="es" lang="es"><span>La mañana que se alarga.</span><span class="l2">La pantalla que no se apaga.</span><span class="l3">La oscuridad que da miedo.</span></span>
+        <span class="fr" lang="fr"><span>Le matin qui traîne.</span><span class="l2">Le soir qui s’éternise.</span><span class="l3">Les limites <span class="nw">qu’on a du mal à tenir.</span></span></span>
+        <span class="es" lang="es"><span>La mañana que se alarga.</span><span class="l2">La noche que se eterniza.</span><span class="l3">Los límites <span class="nw">que cuesta mantener.</span></span></span>
       </h1>
       <p class="lead">
         <span class="fr" lang="fr">Tribukit rassemble six petits outils pour ces moments-là. Les enfants comprennent seuls, en images, et les parents n’ont plus à tout répéter.</span>
