@@ -1,6 +1,11 @@
 /**
  * Inscription des testeurs Tribukit (Google Apps Script, déployé en application Web).
  *
+ * N'EST PLUS UTILISÉ : la Play Console refuse le groupe Workspace testeurs@tribukit.com, car un
+ * compte développeur personnel n'accepte que les groupes @googlegroups.com. La page testeurs envoie
+ * maintenant vers ce groupe-là. Gardé au cas où un compte développeur d'organisation le permettrait
+ * (docs/play-store.md, section 6 bis).
+ *
  * La page site/testeurs/index.html envoie ici le jeton « Se connecter avec Google »
  * du testeur. Le script vérifie ce jeton auprès de Google, puis ajoute l'adresse au
  * groupe Google Workspace déclaré comme liste de testeurs dans la Play Console.

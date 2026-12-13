@@ -17,11 +17,14 @@
   <!-- Couleurs et police de la marque : générées par `npm run brand` (docs/marque.md) -->
   <link rel="stylesheet" href="../assets/tribukit.css">
   <!--
-    Page d'inscription des testeurs du test fermé Google Play.
-    Publiée sur la branche gh-pages, dans testeurs/. Mise en place : docs/play-store.md,
-    section « Page d'inscription des testeurs ». Le script serveur est inscription.gs.
-    Tant que CONFIG.clientId ou CONFIG.scriptUrl est vide, la page tourne en mode démo :
-    rien n'est envoyé. ?demo force ce mode ; ?demo=2, 3 ou 4 ouvre directement une étape.
+    Page d'inscription des testeurs du test fermé Google Play, publiée sur https://tribukit.com/testeurs/
+    (branche gh-pages). Mise en place : docs/play-store.md, section 6 bis.
+    Le testeur rejoint lui-même le groupe Google testeurs-tribukit@googlegroups.com, déclaré dans la
+    Play Console : la page n'envoie rien, elle garde seulement la progression dans le navigateur.
+    La page du groupe s'ouvre dans un nouvel onglet. Quand le testeur revient (touche Retour sur
+    Android, qui ferme l'onglet), l'étape 1 passe à « fait » : impossible de vérifier l'adhésion,
+    les groupes @googlegroups.com n'ont pas d'API. inscription.gs n'est plus utilisé (voir la doc).
+    ?demo raccourcit l'attente ; ?demo=2, 3 ou 4 ouvre directement une étape.
     Le parcours est un « pass testeur » : un billet crème sur un ciel de nuit, toujours sombre quel
     que soit le thème du téléphone. Chaque étape finie reçoit un tampon, et le talon est tamponné
     « Accès validé » quand l'installation est possible.
@@ -120,20 +123,11 @@
     .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 56px; padding: 12px 22px; border: 0; border-radius: 999px; cursor: pointer; text-decoration: none; background: var(--tk-degrade-action); color: #fff; font: 800 19px var(--tk-police); box-shadow: 0 8px 20px rgba(214, 69, 126, 0.28); }
     .btn:active { transform: scale(0.98); }
     .btn svg { width: 18px; height: 18px; }
-    .google { display: inline-flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 22px 0 14px; border: 1px solid #DADCE0; border-radius: 999px; background: #fff; color: #1F1F1F; cursor: pointer; font: 500 15px Roboto, system-ui, sans-serif; }
-    .google svg { width: 20px; height: 20px; }
     .link { display: inline-block; margin-top: 10px; padding: 6px 0; border: 0; background: none; cursor: pointer; color: var(--rouge); font: 800 15px var(--tk-police); text-align: left; text-decoration: underline; text-underline-offset: 3px; }
     .step[data-state="done"] .link { margin-top: 2px; font-size: 14px; }
-    .ticket .btn:focus-visible, .ticket .link:focus-visible, .ticket .google:focus-visible, .ticket a:focus-visible { outline: 3px solid var(--rouge); outline-offset: 3px; }
+    .ticket .btn:focus-visible, .ticket .link:focus-visible, .ticket a:focus-visible { outline: 3px solid var(--rouge); outline-offset: 3px; }
     .lang button:focus-visible, .brand:focus-visible, footer a:focus-visible, .after a:focus-visible { outline: 3px solid var(--tk-miel); outline-offset: 3px; }
-    .gsi { display: flex; min-height: 44px; }
-    .step.busy .gsi, .step.busy .google { opacity: 0.4; pointer-events: none; }
-    .status { margin: 10px 0 0 !important; font-weight: 800; color: var(--encre) !important; }
-    .status:empty { display: none; }
-    .status.error { color: #C42B47 !important; }
-    .fallback { margin: 8px 0 0; font-size: 15px; }
-    .fallback[hidden] { display: none; }
-    .fallback a, .body a:not(.btn):not(.link) { color: var(--rouge); }
+    .body a:not(.btn):not(.link) { color: var(--rouge); }
 
     /* compte à rebours façon panneau des départs */
     .board-label { margin: 4px 0 8px !important; font-size: 12.5px; font-weight: 900; letter-spacing: 0.12em; text-transform: uppercase; color: var(--encre-discrete) !important; }
@@ -207,20 +201,17 @@
           <h2 data-t="s1Title"></h2>
           <div class="body">
             <div class="todo">
-              <p data-t="s1Text"></p>
-              <div class="gsi" id="gsi">
-                <button type="button" class="google" id="demoGoogle" hidden>
-                  <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
-                  <span data-t="google"></span>
-                </button>
-              </div>
-              <p class="status" id="status" role="status" aria-live="polite"></p>
-              <p class="fallback" id="fallback" hidden data-t-html="fallback"></p>
+              <p data-t-html="s1Text"></p>
+              <a class="btn" id="joinGroup" target="_blank" rel="noopener">
+                <span data-t="s1Button"></span>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </a>
+              <p class="hint" data-t="s1Hint"></p>
               <button type="button" class="link" id="skip1" data-t="s1Skip"></button>
             </div>
             <div class="done">
               <p class="ok" id="s1Done"></p>
-              <button type="button" class="link" id="change" data-t="s1Change"></button>
+              <a class="link" id="joinAgain" target="_blank" rel="noopener" data-t="s1Again"></a>
             </div>
           </div>
         </div>
@@ -237,6 +228,7 @@
                 <span data-t="s2Button"></span>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
               </a>
+              <p class="hint" data-t-html="s2Missing"></p>
             </div>
             <div class="done">
               <p class="ok" data-t="s2Done"></p>
@@ -292,12 +284,10 @@
   'use strict';
 
   const CONFIG = {
-    /** ID client OAuth « Application Web » (Google Cloud › Google Auth Platform › Clients). */
-    clientId: '86725115547-aqdlab5r7k34f9pgevrnflf7hgg4ruqm.apps.googleusercontent.com',
-    /** URL « /exec » du script inscription.gs déployé en application Web. */
-    scriptUrl:
-      'https://script.google.com/macros/s/AKfycbzjoSS5yjSVFwpW6jgnqSK8v0pVdNAFAN7SJpsYaBpVoDPD8ZGcWG_6dlzDSfuzftUm/exec',
-    /** Secours si la connexion échoue : l'ancien groupe Google, toujours déclaré dans la Play Console. */
+    /**
+     * Groupe des testeurs, déclaré dans la Play Console (test fermé › Testeurs). Un compte développeur
+     * personnel n'accepte que les groupes @googlegroups.com : pas de groupe Workspace d'une autre organisation.
+     */
     groupUrl: 'https://groups.google.com/g/testeurs-tribukit',
     optInUrl: 'https://play.google.com/apps/testing/com.tribukit.app',
     storeUrl: 'https://play.google.com/store/apps/details?id=com.tribukit.app',
@@ -311,7 +301,7 @@
   const TEXT = {
     fr: {
       pageTitle: 'Tribukit · Devenir testeur',
-      demo: 'Mode démo : rien n\'est envoyé.',
+      demo: 'Mode démo : attente raccourcie à 20 secondes.',
       kicker: 'Avant-première',
       title: 'Teste Tribukit avant tout le monde',
       lead: 'Agenda des enfants, routines, gommettes, sablier, jeux et veilleuse : la boîte à outils des familles. Avant la sortie, Google demande 12 testeurs pendant 14 jours. Merci pour ton aide ! 🙏',
@@ -323,21 +313,19 @@
       valid: 'Accès validé',
       stampDone: 'Fait',
       notAndroid: 'Tribukit n\'existe pour l\'instant que sur Android. Ouvre cette page sur ton téléphone Android.',
-      webview: 'Google bloque la connexion dans cette fenêtre. Ouvre la page dans Chrome : menu ⋮, puis « Ouvrir dans Chrome ».',
-      s1Title: 'Connecte-toi avec Google',
-      s1Text: 'Ton compte rejoint la liste des testeurs. Ton adresse ne sert à rien d\'autre.',
-      google: 'Continuer avec Google',
-      s1Busy: 'Un instant…',
+      webview: 'Ouvre plutôt cette page dans Chrome : menu ⋮, puis « Ouvrir dans Chrome ». C\'est là que ton compte Google est connecté.',
+      s1Title: 'Rejoins le groupe des testeurs',
+      s1Text: 'Sur la page Google Groups, touche <strong>« Rejoindre le groupe »</strong> et confirme. Touche ensuite <strong>← Retour</strong> pour revenir ici.',
+      s1Button: 'Ouvrir le groupe',
+      s1Hint: 'Utilise le même compte Google que sur le Play Store de ton téléphone.',
       s1Skip: 'Déjà dans le groupe des testeurs ? Passer à l\'étape 2',
-      s1Done: 'Compte inscrit : {email}',
+      s1Done: 'Page du groupe ouverte.',
       s1Skipped: 'Étape passée.',
-      s1Change: 'Changer de compte',
-      errGeneric: 'L\'inscription n\'a pas marché. Réessaie dans un instant.',
-      errAccount: 'Ce compte Google n\'a pas d\'adresse vérifiée. Essaie avec un autre compte.',
-      fallback: 'Toujours bloqué ? <a href="{group}" target="_blank" rel="noopener">Rejoins le groupe Google</a>, puis reviens ici et touche « Passer à l\'étape 2 ».',
+      s1Again: 'Je n\'ai pas touché « Rejoindre le groupe » : rouvrir la page',
       s2Title: 'Deviens testeur',
       s2Text: 'Sur la page Google Play, touche <strong>« Devenir testeur »</strong>, puis reviens ici.',
       s2Button: 'Ouvrir Google Play',
+      s2Missing: 'Google Play dit que l\'appli n\'est pas disponible ? Tu n\'es pas encore dans le groupe : <a href="{group}" target="_blank" rel="noopener">rejoins-le</a>, puis réessaie.',
       s2Done: 'Page Google Play ouverte.',
       s2Again: 'Je n\'ai pas touché « Devenir testeur » : rouvrir la page',
       s3Title: 'Installe l\'appli',
@@ -352,12 +340,12 @@
       afterDays: 'jours de test',
       afterTitle: 'Et ensuite ?',
       afterText: 'Garde l\'appli au moins 14 jours et ouvre-la de temps en temps. Une idée, un bug ? Écris à <a href="mailto:{contact}">{contact}</a>.',
-      privacy: 'Ton adresse Google sert uniquement à t\'ajouter à la liste des testeurs de Google Play.',
+      privacy: 'Cette page n\'enregistre rien : tu t\'inscris directement chez Google, dans Google Groups et sur Google Play.',
       privacyLink: 'Politique de confidentialité',
     },
     es: {
       pageTitle: 'Tribukit · Hazte tester',
-      demo: 'Modo demo: no se envía nada.',
+      demo: 'Modo demo: espera reducida a 20 segundos.',
       kicker: 'Preestreno',
       title: 'Prueba Tribukit antes que nadie',
       lead: 'Agenda de los niños, rutinas, pegatinas, reloj de arena, juegos y luz quitamiedos: la caja de herramientas de las familias. Antes del lanzamiento, Google pide 12 testers durante 14 días. ¡Gracias por tu ayuda! 🙏',
@@ -369,21 +357,19 @@
       valid: 'Acceso validado',
       stampDone: 'Hecho',
       notAndroid: 'De momento, Tribukit solo existe para Android. Abre esta página en tu móvil Android.',
-      webview: 'Google bloquea el inicio de sesión en esta ventana. Abre la página en Chrome: menú ⋮ y luego «Abrir en Chrome».',
-      s1Title: 'Conéctate con Google',
-      s1Text: 'Tu cuenta entra en la lista de testers. Tu dirección no se usa para nada más.',
-      google: 'Continuar con Google',
-      s1Busy: 'Un momento…',
+      webview: 'Mejor abre esta página en Chrome: menú ⋮ y luego «Abrir en Chrome». Ahí es donde está conectada tu cuenta de Google.',
+      s1Title: 'Únete al grupo de testers',
+      s1Text: 'En la página de Grupos de Google, toca <strong>«Unirse al grupo»</strong> y confirma. Después toca <strong>← Atrás</strong> para volver aquí.',
+      s1Button: 'Abrir el grupo',
+      s1Hint: 'Usa la misma cuenta de Google que en Play Store de tu móvil.',
       s1Skip: '¿Ya estás en el grupo de testers? Ir al paso 2',
-      s1Done: 'Cuenta inscrita: {email}',
+      s1Done: 'Página del grupo abierta.',
       s1Skipped: 'Paso omitido.',
-      s1Change: 'Cambiar de cuenta',
-      errGeneric: 'La inscripción no ha funcionado. Vuelve a intentarlo en un momento.',
-      errAccount: 'Esta cuenta de Google no tiene una dirección verificada. Prueba con otra cuenta.',
-      fallback: '¿Sigue sin funcionar? <a href="{group}" target="_blank" rel="noopener">Únete al grupo de Google</a>, vuelve aquí y toca «Ir al paso 2».',
+      s1Again: 'No he tocado «Unirse al grupo»: volver a abrir',
       s2Title: 'Hazte tester',
       s2Text: 'En la página de Google Play, toca <strong>«Convertirse en tester»</strong> y vuelve aquí.',
       s2Button: 'Abrir Google Play',
+      s2Missing: '¿Google Play dice que la app no está disponible? Aún no estás en el grupo: <a href="{group}" target="_blank" rel="noopener">únete</a> y vuelve a intentarlo.',
       s2Done: 'Página de Google Play abierta.',
       s2Again: 'No he tocado «Convertirse en tester»: volver a abrir',
       s3Title: 'Instala la app',
@@ -398,16 +384,17 @@
       afterDays: 'días de prueba',
       afterTitle: '¿Y después?',
       afterText: 'Mantén la app instalada al menos 14 días y ábrela de vez en cuando. ¿Una idea, un fallo? Escribe a <a href="mailto:{contact}">{contact}</a>.',
-      privacy: 'Tu dirección de Google solo sirve para añadirte a la lista de testers de Google Play.',
+      privacy: 'Esta página no guarda nada: te inscribes directamente en Google, en Grupos de Google y en Google Play.',
       privacyLink: 'Política de privacidad',
     },
   };
 
   const $ = (id) => document.getElementById(id);
   const params = new URLSearchParams(location.search);
-  const demo = !CONFIG.clientId || !CONFIG.scriptUrl || params.has('demo');
+  const demo = params.has('demo');
   const WAIT = demo ? 20 : CONFIG.waitSeconds;
-  const KEY = demo ? 'tribukit-testeurs-demo' : 'tribukit-testeurs';
+  // « -2 » : l'ancienne version inscrivait dans un groupe Workspace que Play refuse, on repart de zéro.
+  const KEY = demo ? 'tribukit-testeurs-demo' : 'tribukit-testeurs-2';
 
   // --- État (localStorage pour reprendre le parcours au retour de Google Play) ---
   const read = (key) => { try { return localStorage.getItem(key); } catch { return null; } };
@@ -419,7 +406,7 @@
   if (demo && params.get('demo')) {
     const step = Number(params.get('demo'));
     state = {};
-    if (step >= 2) Object.assign(state, { joined: true, email: 'emma.exemple@gmail.com' });
+    if (step >= 2) state.joined = true;
     if (step >= 3) state.optInAt = Date.now() - (step >= 4 ? WAIT * 1000 : 6000);
   }
 
@@ -436,7 +423,6 @@
     document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t, VARS); });
     document.querySelectorAll('[data-t-html]').forEach((el) => { el.innerHTML = t(el.dataset.tHtml, VARS); });
     document.querySelectorAll('[data-lang]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
-    renderGoogleButton();
     render();
   }
 
@@ -447,6 +433,8 @@
   }));
 
   // --- Liens fixes ---
+  $('joinGroup').href = CONFIG.groupUrl;
+  $('joinAgain').href = CONFIG.groupUrl;
   $('optIn').href = CONFIG.optInUrl;
   $('optInAgain').href = CONFIG.optInUrl;
   $('install').href = CONFIG.storeUrl;
@@ -476,7 +464,7 @@
     setStep('step2', !joined ? 'locked' : opted ? 'done' : 'active');
     setStep('step3', !opted ? 'locked' : remaining > 0 ? 'waiting' : 'ready');
 
-    $('s1Done').textContent = state.email ? t('s1Done', { email: state.email }) : t('s1Skipped');
+    $('s1Done').textContent = t(state.skipped ? 's1Skipped' : 's1Done');
     $('clock').textContent = fmt(remaining);
     $('clock').setAttribute('aria-label', t('clockLabel', { time: fmt(remaining) }));
     $('barFill').style.width = `${opted ? Math.min(100, (elapsed / WAIT) * 100) : 0}%`;
@@ -486,92 +474,38 @@
     if (!waiting && ticker) { clearInterval(ticker); ticker = null; }
   }
 
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
-
-  // --- Étape 1 : connexion Google puis inscription au groupe ---
-  function setStatus(message, isError = false) {
-    $('status').textContent = message;
-    $('status').classList.toggle('error', isError);
+  // --- Étape 1 : rejoindre le groupe Google ---
+  // La page du groupe s'ouvre dans un nouvel onglet. Revenir ici (Retour sur Android ferme l'onglet)
+  // vaut « groupe rejoint » : aucune API ne permet de le vérifier. Si l'onglet a été déchargé
+  // entre-temps, la page se recharge et la même règle s'applique au démarrage.
+  function backFromGroup() {
+    if (document.hidden || state.joined || !state.groupOpenedAt) return;
+    if (Date.now() - state.groupOpenedAt < 1500) return;
+    state.joined = true;
+    save();
   }
 
-  async function register(credential) {
-    $('step1').classList.add('busy');
-    setStatus(t('s1Busy'));
-    try {
-      let result;
-      if (demo) {
-        await new Promise((resolve) => setTimeout(resolve, 900));
-        result = { ok: true, email: 'emma.exemple@gmail.com' };
-      } else {
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 25000);
-        // text/plain : requête « simple », sans pré-vérification CORS qu'Apps Script ne gère pas.
-        const res = await fetch(CONFIG.scriptUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ credential }),
-          signal: controller.signal,
-        });
-        clearTimeout(timer);
-        result = await res.json();
-      }
-      if (!result.ok) throw new Error(result.error || 'inconnu');
-      state = { joined: true, email: result.email };
-      save();
-      setStatus('');
-      $('fallback').hidden = true;
-      render();
-    } catch (err) {
-      setStatus(t(err.message === 'compte' ? 'errAccount' : 'errGeneric'), true);
-      $('fallback').hidden = false;
-    } finally {
-      $('step1').classList.remove('busy');
-    }
-  }
+  // Rouvrir le groupe repart de l'étape 1 : « Devenir testeur » avant d'être membre ne compte pas.
+  const openGroup = () => {
+    state = { groupOpenedAt: Date.now() };
+    save();
+    setTimeout(render, 0);
+  };
+  $('joinGroup').addEventListener('click', openGroup);
+  $('joinAgain').addEventListener('click', openGroup);
 
-  function renderGoogleButton() {
-    if (demo || !window.google?.accounts?.id) return;
-    const box = $('gsi');
-    box.replaceChildren();
-    window.google.accounts.id.renderButton(box, {
-      type: 'standard', theme: 'outline', size: 'large', shape: 'pill',
-      text: 'continue_with', logo_alignment: 'left', locale: lang,
-    });
-  }
-
-  if (demo) {
-    $('demoGoogle').hidden = false;
-    $('demoGoogle').addEventListener('click', () => register('demo'));
-  } else {
-    const script = document.createElement('script');
-    script.src = 'https://accounts.google.com/gsi/client';
-    script.async = true;
-    script.onload = () => {
-      window.google.accounts.id.initialize({
-        client_id: CONFIG.clientId,
-        callback: (response) => register(response.credential),
-        ux_mode: 'popup',
-        context: 'signin',
-      });
-      renderGoogleButton();
-    };
-    script.onerror = () => {
-      setStatus(t('errGeneric'), true);
-      $('fallback').hidden = false;
-    };
-    document.head.appendChild(script);
-  }
+  // focus : sur ordinateur, le groupe peut s'ouvrir dans une fenêtre à part, sans masquer cette page.
+  const onReturn = () => {
+    if (document.hidden) return;
+    backFromGroup();
+    render();
+  };
+  document.addEventListener('visibilitychange', onReturn);
+  window.addEventListener('focus', onReturn);
 
   $('skip1').addEventListener('click', () => {
-    state = { joined: true };
+    state = { joined: true, skipped: true };
     save();
-    render();
-  });
-
-  $('change').addEventListener('click', () => {
-    state = {};
-    save();
-    window.google?.accounts?.id?.disableAutoSelect();
     render();
   });
 
@@ -592,6 +526,7 @@
     render();
   });
 
+  backFromGroup();
   applyLang();
 })();
 </script>
