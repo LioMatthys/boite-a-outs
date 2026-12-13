@@ -5,12 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Tribukit · Devenir testeur</title>
   <meta name="description" content="Teste Tribukit, la boîte à outils des familles, avant sa sortie sur Google Play.">
-  <meta name="theme-color" content="#FFF8F4" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#17111A" media="(prefers-color-scheme: dark)">
-  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#130E28">
   <meta property="og:title" content="Tribukit · Devenir testeur">
   <meta property="og:description" content="Teste Tribukit, la boîte à outils des familles, avant sa sortie sur Google Play.">
-  <meta property="og:image" content="https://liomatthys.github.io/boite-a-outs/assets/partage-fr.png">
+  <meta property="og:image" content="https://tribukit.com/assets/partage-fr.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
@@ -24,188 +22,145 @@
     section « Page d'inscription des testeurs ». Le script serveur est inscription.gs.
     Tant que CONFIG.clientId ou CONFIG.scriptUrl est vide, la page tourne en mode démo :
     rien n'est envoyé. ?demo force ce mode ; ?demo=2, 3 ou 4 ouvre directement une étape.
+    Le parcours est un « pass testeur » : un billet crème sur un ciel de nuit, toujours sombre quel
+    que soit le thème du téléphone. Chaque étape finie reçoit un tampon, et le talon est tamponné
+    « Accès validé » quand l'installation est possible.
   -->
   <style>
     * { box-sizing: border-box; }
-    html { -webkit-text-size-adjust: 100%; }
+    html { -webkit-text-size-adjust: 100%; color-scheme: dark; }
     body {
-      margin: 0;
-      min-height: 100vh;
-      overflow-x: hidden;
-      background: var(--tk-fond);
-      color: var(--tk-texte);
-      font: 600 16px/1.5 var(--tk-police);
+      --creme: #FFF3E6; --creme-doux: rgba(255, 243, 230, 0.8); --lien-nuit: #FFC2CF;
+      --encre: #2E1F2B; --encre-douce: #5C4A57; --encre-discrete: #7E6B77; --rouge: #C93D5B; --vert: #137C59;
+      margin: 0; min-height: 100vh; overflow-x: hidden; color: var(--creme); font: 600 16px/1.5 var(--tk-police);
+      background: #1E1436 linear-gradient(180deg, #130E28 0%, #2A1A47 55%, #5A2E5E 100%) fixed;
     }
-    .glow {
-      position: fixed;
-      top: -25vh; left: -20vw; right: -20vw;
-      height: 75vh;
-      z-index: -1;
-      pointer-events: none;
-      background:
-        radial-gradient(closest-side at 22% 45%, var(--tk-halo-a), transparent),
-        radial-gradient(closest-side at 80% 35%, var(--tk-halo-b), transparent);
-    }
-    main { max-width: 560px; margin: 0 auto; padding: 14px 16px 40px; }
-    a { color: var(--tk-accent); }
+    main { max-width: 560px; margin: 0 auto; padding: 14px 18px 44px; }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
+    /* ciel étoilé */
+    .sky, .sky::after { position: fixed; inset: 0; z-index: -1; pointer-events: none; content: ''; }
+    .sky { background-image:
+      radial-gradient(1.6px 1.6px at 6% 9%, #fff 50%, transparent 52%), radial-gradient(1.2px 1.2px at 19% 27%, #fff 50%, transparent 52%),
+      radial-gradient(2px 2px at 33% 6%, #FFE3CF 50%, transparent 52%), radial-gradient(1.2px 1.2px at 46% 19%, #fff 50%, transparent 52%),
+      radial-gradient(1.6px 1.6px at 61% 4%, #fff 50%, transparent 52%), radial-gradient(1.2px 1.2px at 74% 23%, #fff 50%, transparent 52%),
+      radial-gradient(2px 2px at 89% 11%, #FFD3DE 50%, transparent 52%), radial-gradient(1.2px 1.2px at 95% 34%, #fff 50%, transparent 52%),
+      radial-gradient(1.4px 1.4px at 3% 48%, #fff 50%, transparent 52%), radial-gradient(1.2px 1.2px at 97% 62%, #fff 50%, transparent 52%),
+      radial-gradient(1.6px 1.6px at 8% 78%, #fff 50%, transparent 52%), radial-gradient(1.2px 1.2px at 92% 88%, #fff 50%, transparent 52%); opacity: 0.85; }
+    .sky::after { background-image:
+      radial-gradient(1.8px 1.8px at 13% 16%, #fff 50%, transparent 52%), radial-gradient(1.5px 1.5px at 54% 12%, #fff 50%, transparent 52%),
+      radial-gradient(1.8px 1.8px at 81% 29%, #fff 50%, transparent 52%), radial-gradient(1.5px 1.5px at 5% 63%, #fff 50%, transparent 52%),
+      radial-gradient(1.8px 1.8px at 94% 47%, #fff 50%, transparent 52%); animation: twinkle 3.2s ease-in-out infinite alternate; }
+    @keyframes twinkle { from { opacity: 0.15; } to { opacity: 1; } }
+
+    a { color: var(--lien-nuit); }
     .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-    .brand { display: flex; align-items: center; gap: 10px; font-weight: 900; font-size: 22px; letter-spacing: -0.3px; }
-    .brand svg { width: 44px; height: 44px; border-radius: 12px; box-shadow: 0 4px 14px rgba(232, 93, 74, 0.25); }
-    .lang { display: flex; padding: 3px; border-radius: 999px; background: var(--tk-surface); border: 1px solid var(--tk-bordure); }
-    .lang button {
-      min-width: 44px; min-height: 36px; padding: 0 12px;
-      border: 0; border-radius: 999px; background: none; color: var(--tk-texte-discret);
-      font-family: inherit; font-size: 14px; font-weight: 800; cursor: pointer;
-    }
-    .lang button[aria-pressed="true"] { background: var(--tk-surface-douce); color: var(--tk-texte); }
+    .brand { display: block; line-height: 0; }
+    .brand img { height: 42px; width: auto; }
+    .lang { display: flex; padding: 3px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.16); }
+    .lang button { min-width: 44px; min-height: 36px; padding: 0 12px; border: 0; border-radius: 999px; background: none; color: var(--creme-doux); font: 800 14px var(--tk-police); cursor: pointer; }
+    .lang button[aria-pressed="true"] { background: var(--creme); color: var(--encre); }
+    .demo { margin: 14px 0 0; padding: 8px 14px; border-radius: 14px; border: 1.5px dashed rgba(255, 243, 230, 0.45); color: var(--creme-doux); font-size: 14px; text-align: center; }
 
-    .demo {
-      margin: 14px 0 0; padding: 8px 14px; border-radius: 14px;
-      border: 1.5px dashed var(--tk-texte-discret); color: var(--tk-texte-discret); font-size: 14px; text-align: center;
-    }
+    .hero { padding: 30px 0 4px; text-align: center; }
+    .kicker { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 14px; padding: 6px 14px; border-radius: 999px; background: rgba(255, 181, 71, 0.13); border: 1px solid rgba(255, 181, 71, 0.4); color: var(--tk-miel); font-size: 13px; font-weight: 900; letter-spacing: 0.12em; text-transform: uppercase; }
+    .kicker svg { width: 15px; height: 15px; }
+    h1 { margin: 0 0 12px; font-size: clamp(32px, 9vw, 46px); line-height: 1.06; font-weight: 900; letter-spacing: -0.03em; }
+    .lead { margin: 0 auto; max-width: 30em; color: var(--creme-doux); font-size: 17px; }
+    .facts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 18px 0 0; padding: 0; list-style: none; }
+    .facts li { padding: 6px 12px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.14); font-size: 14px; font-weight: 800; }
 
-    .hero { padding: 22px 2px 4px; }
-    h1 { margin: 0 0 10px; font-size: clamp(29px, 8.4vw, 38px); line-height: 1.15; font-weight: 700; letter-spacing: -0.4px; }
-    .lead { margin: 0 0 14px; color: var(--tk-texte-doux); font-size: 17px; }
-    .facts { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
-    .facts li { padding: 6px 12px; border-radius: 999px; background: var(--tk-surface-douce); font-size: 14px; font-weight: 800; }
-
-    .notice {
-      display: flex; gap: 12px; align-items: flex-start;
-      margin: 16px 0 0; padding: 14px 16px; border-radius: 18px;
-      background: var(--tk-surface); border: 1.5px solid var(--tk-accent);
-    }
+    .notice { display: flex; gap: 12px; align-items: flex-start; margin: 16px 0 0; padding: 14px 16px; border-radius: 18px; background: rgba(255, 255, 255, 0.08); border: 1.5px solid var(--tk-miel); }
     .notice[hidden] { display: none; }
     .notice p { margin: 0; }
-    .notice svg { flex: none; width: 24px; height: 24px; margin-top: 1px; }
+    .notice svg { flex: none; width: 24px; height: 24px; margin-top: 1px; color: var(--tk-miel); }
 
-    .steps { display: grid; gap: 14px; margin: 18px 0 0; padding: 0; list-style: none; }
-    .step {
-      display: flex; gap: 14px; padding: 18px 18px 18px 16px;
-      background: var(--tk-surface); border: 1.5px solid var(--tk-bordure); border-radius: 22px;
-      transition: opacity 0.25s, border-color 0.25s, box-shadow 0.25s;
+    /* ---------- le billet : talon + parcours, séparés par une ligne prédécoupée ---------- */
+    .ticket { margin: 28px 0 0; color-scheme: light; filter: drop-shadow(0 18px 34px rgba(0, 0, 0, 0.4)); }
+    .stub, .steps {
+      --encoche: 14px;
+      -webkit-mask: radial-gradient(circle var(--encoche) at 0 var(--y), transparent 98%, #000) left / 51% 100% no-repeat, radial-gradient(circle var(--encoche) at 100% var(--y), transparent 98%, #000) right / 51% 100% no-repeat;
+      mask: radial-gradient(circle var(--encoche) at 0 var(--y), transparent 98%, #000) left / 51% 100% no-repeat, radial-gradient(circle var(--encoche) at 100% var(--y), transparent 98%, #000) right / 51% 100% no-repeat;
     }
-    .step[data-state="active"], .step[data-state="waiting"], .step[data-state="ready"] {
-      border-color: var(--tk-action-a); box-shadow: var(--tk-ombre);
-    }
-    .step[data-state="locked"] { opacity: 0.55; }
-    .badge {
-      flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%;
-      color: #fff; font-size: 17px; font-weight: 900;
-      background: var(--tk-degrade-action);
-    }
-    .badge svg { display: none; width: 20px; height: 20px; }
-    .step[data-state="locked"] .badge { background: var(--tk-surface-douce); color: var(--tk-texte-discret); }
-    .step[data-state="done"] .badge { background: var(--tk-succes); }
-    .step[data-state="done"] .badge span { display: none; }
-    .step[data-state="done"] .badge svg { display: block; }
-    .body { flex: 1; min-width: 0; }
-    h2 { margin: 5px 0 6px; font-size: 19px; line-height: 1.3; font-weight: 900; }
-    .body p { margin: 0 0 12px; color: var(--tk-texte-doux); }
-    .body p.ok { margin: 0; color: var(--tk-texte); font-weight: 800; overflow-wrap: anywhere; }
+    .stub { --y: 100%; position: relative; display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 22px 24px 24px; border-radius: 24px 24px 0 0; background: var(--tk-degrade-marque); color: var(--encre); }
+    .stub small { display: block; font-size: 12px; font-weight: 900; letter-spacing: 0.16em; text-transform: uppercase; opacity: 0.85; }
+    .stub strong { display: block; margin: 2px 0 4px; font-size: clamp(25px, 7.4vw, 31px); line-height: 1.05; font-weight: 900; letter-spacing: 0.02em; text-transform: uppercase; }
+    .stub span.sub { font-size: 14px; font-weight: 800; }
+    .seal { position: relative; flex: none; display: grid; place-items: center; width: 74px; height: 74px; border-radius: 50%; background: var(--creme); transform: rotate(-8deg); box-shadow: 0 0 0 4px rgba(255, 243, 230, 0.4); }
+    .seal img { width: 50px; height: 50px; }
+    .valid { position: absolute; right: 12px; bottom: 12px; display: none; padding: 3px 10px; border: 3px solid var(--encre); border-radius: 10px; color: var(--encre); font-size: 14px; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; transform: rotate(-11deg); background: rgba(255, 243, 230, 0.35); }
+    .ticket:has(#step3[data-state="ready"]) .valid { display: block; animation: stamp 0.45s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+    @keyframes stamp { from { transform: rotate(-11deg) scale(1.8); opacity: 0; } to { transform: rotate(-11deg) scale(1); opacity: 1; } }
 
-    .step[data-state="done"] .todo, .step:not([data-state="done"]) .done { display: none; }
+    .steps { --y: 0; position: relative; margin: 0; padding: 8px 0 6px; list-style: none; border-radius: 0 0 24px 24px; background: #FFFBF7; color: var(--encre); overflow: hidden; }
+    .steps::before { content: ''; position: absolute; top: 0; left: calc(var(--encoche) + 8px); right: calc(var(--encoche) + 8px); border-top: 3px dashed rgba(46, 31, 43, 0.2); }
+    .step { display: grid; grid-template-columns: 56px 1fr; gap: 16px; align-items: start; padding: 20px 22px; transition: background 0.25s; }
+    .step + .step { border-top: 1.5px dashed #EED9CF; }
+    .step[data-state="active"], .step[data-state="waiting"], .step[data-state="ready"] { background: #FFF1EA; }
+    h2 { margin: 12px 0 0; font-size: 18px; line-height: 1.3; font-weight: 900; }
+    .body p { margin: 4px 0 12px; color: var(--encre-douce); }
+    .body p.ok { margin: 2px 0 0; color: var(--encre); font-weight: 800; overflow-wrap: anywhere; }
+    .step[data-state="locked"] h2 { color: var(--encre-discrete); }
+    .step[data-state="done"] .body p.ok { color: var(--encre-douce); font-size: 15px; }
+
+    /* tampons : pointillés (à venir), numéro (en cours), « Fait » (terminé) */
+    .stamp { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; border: 2.5px dashed rgba(126, 107, 119, 0.55); color: var(--encre-discrete); font-size: 22px; font-weight: 900; }
+    .stamp .word { display: none; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+    .step[data-state="active"] .stamp, .step[data-state="waiting"] .stamp, .step[data-state="ready"] .stamp { border: 0; background: var(--tk-degrade-action); color: #fff; animation: pulse 2.2s ease-in-out infinite; }
+    @keyframes pulse { 0%, 100% { box-shadow: 0 0 0 5px rgba(214, 69, 126, 0.18); } 50% { box-shadow: 0 0 0 10px rgba(214, 69, 126, 0.06); } }
+    .step[data-state="done"] .stamp { border: 4px double var(--vert); color: var(--vert); transform: rotate(-14deg); background: rgba(19, 124, 89, 0.06); }
+    .step[data-state="done"] .stamp .num { display: none; }
+    .step[data-state="done"] .stamp .word { display: block; }
+
+    .step[data-state="done"] .todo, .step:not([data-state="done"]) .done, .step[data-state="locked"] .todo { display: none; }
     .later, .wait, .ready { display: none; }
     .step[data-state="locked"] .later, .step[data-state="waiting"] .wait, .step[data-state="ready"] .ready { display: block; }
+    .later p { margin: 2px 0 0; font-size: 14.5px; color: var(--encre-discrete); }
 
-    .btn {
-      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-      width: 100%; max-width: 340px; min-height: 54px; padding: 12px 22px;
-      border: 0; border-radius: 999px; cursor: pointer; text-decoration: none;
-      background: var(--tk-degrade-action); color: #fff;
-      font-family: inherit; font-size: 19px; font-weight: 800;
-      box-shadow: 0 8px 20px rgba(214, 69, 126, 0.28);
-    }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 56px; padding: 12px 22px; border: 0; border-radius: 999px; cursor: pointer; text-decoration: none; background: var(--tk-degrade-action); color: #fff; font: 800 19px var(--tk-police); box-shadow: 0 8px 20px rgba(214, 69, 126, 0.28); }
     .btn:active { transform: scale(0.98); }
     .btn svg { width: 18px; height: 18px; }
-    .google {
-      display: inline-flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 22px 0 14px;
-      border: 1px solid #DADCE0; border-radius: 999px; background: #fff; color: #1F1F1F; cursor: pointer;
-      font: 500 15px Roboto, system-ui, sans-serif;
-    }
+    .google { display: inline-flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 22px 0 14px; border: 1px solid #DADCE0; border-radius: 999px; background: #fff; color: #1F1F1F; cursor: pointer; font: 500 15px Roboto, system-ui, sans-serif; }
     .google svg { width: 20px; height: 20px; }
-    .link {
-      display: inline-block; margin-top: 10px; padding: 6px 0; border: 0; background: none; cursor: pointer; text-align: left;
-      color: var(--tk-accent); font-family: inherit; font-size: 15px; font-weight: 800;
-      text-decoration: underline; text-underline-offset: 3px;
-    }
-    .btn:focus-visible, .link:focus-visible, .lang button:focus-visible, .google:focus-visible, a:focus-visible {
-      outline: 3px solid var(--tk-accent); outline-offset: 3px;
-    }
-
-    .gsi { min-height: 44px; }
+    .link { display: inline-block; margin-top: 10px; padding: 6px 0; border: 0; background: none; cursor: pointer; color: var(--rouge); font: 800 15px var(--tk-police); text-align: left; text-decoration: underline; text-underline-offset: 3px; }
+    .step[data-state="done"] .link { margin-top: 2px; font-size: 14px; }
+    .ticket .btn:focus-visible, .ticket .link:focus-visible, .ticket .google:focus-visible, .ticket a:focus-visible { outline: 3px solid var(--rouge); outline-offset: 3px; }
+    .lang button:focus-visible, .brand:focus-visible, footer a:focus-visible, .after a:focus-visible { outline: 3px solid var(--tk-miel); outline-offset: 3px; }
+    .gsi { display: flex; min-height: 44px; }
     .step.busy .gsi, .step.busy .google { opacity: 0.4; pointer-events: none; }
-    .status { margin: 10px 0 0; font-weight: 800; }
+    .status { margin: 10px 0 0 !important; font-weight: 800; color: var(--encre) !important; }
     .status:empty { display: none; }
-    .status.error { color: var(--tk-danger); }
+    .status.error { color: #C42B47 !important; }
     .fallback { margin: 8px 0 0; font-size: 15px; }
     .fallback[hidden] { display: none; }
+    .fallback a, .body a:not(.btn):not(.link) { color: var(--rouge); }
 
-    .timer { display: flex; align-items: center; gap: 14px; margin: 2px 0 4px; }
-    .clock { min-width: 3.4ch; font-size: 34px; font-weight: 900; letter-spacing: -0.5px; font-variant-numeric: tabular-nums; }
-    .bar { flex: 1; height: 10px; overflow: hidden; border-radius: 999px; background: var(--tk-surface-douce); }
-    .bar i { display: block; width: 0; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--tk-action-a), var(--tk-action-b)); transition: width 1s linear; }
-    .body .ready p.ok { margin-bottom: 12px; }
-    .body p.hint { margin: 12px 0 0; font-size: 14px; color: var(--tk-texte-discret); }
+    /* compte à rebours façon panneau des départs */
+    .board-label { margin: 4px 0 8px !important; font-size: 12.5px; font-weight: 900; letter-spacing: 0.12em; text-transform: uppercase; color: var(--encre-discrete) !important; }
+    .board { position: relative; display: inline-block; padding: 6px 20px; border-radius: 16px; background: var(--encre); color: var(--creme); font-size: 50px; line-height: 1.15; font-weight: 900; letter-spacing: 1px; font-variant-numeric: tabular-nums; box-shadow: inset 0 -6px 0 rgba(0, 0, 0, 0.25); }
+    .board::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 2px; background: rgba(0, 0, 0, 0.5); }
+    .bar { max-width: 240px; height: 8px; margin: 14px 0 0; border-radius: 8px; background: #F3DDD3; overflow: hidden; }
+    .bar i { display: block; width: 0; height: 100%; background: var(--tk-degrade-action); transition: width 1s linear; }
+    .ready .ok { margin: 2px 0 12px !important; font-size: 20px; }
+    .body p.hint { margin: 12px 0 0; font-size: 14px; color: var(--encre-discrete); }
 
-    .after { margin-top: 18px; padding: 18px; border-radius: 22px; background: var(--tk-surface-douce); }
-    .after h2 { margin-top: 0; }
-    .after p { margin: 0; color: var(--tk-texte-doux); }
-    footer { margin-top: 22px; color: var(--tk-texte-discret); font-size: 14px; text-align: center; }
+    /* ---------- après le billet ---------- */
+    .after { display: grid; grid-template-columns: auto 1fr; gap: 18px; align-items: center; margin-top: 30px; padding: 22px; border-radius: 24px; background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.12); }
+    .days { text-align: center; }
+    .days strong { display: block; font-size: 64px; line-height: 0.9; font-weight: 900; letter-spacing: -0.04em; background: linear-gradient(135deg, var(--tk-miel), var(--tk-rose)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .days span { display: block; margin-top: 6px; color: var(--creme-doux); font-size: 12px; font-weight: 900; letter-spacing: 0.1em; text-transform: uppercase; }
+    .after h2 { margin: 0 0 4px; font-size: 19px; }
+    .after p { margin: 0; color: var(--creme-doux); }
+    @media (max-width: 380px) { .after { grid-template-columns: 1fr; text-align: center; } }
+    footer { margin-top: 26px; color: var(--creme-doux); font-size: 14px; text-align: center; }
     footer p { margin: 0 0 6px; }
   </style>
 </head>
 <body>
-<div class="glow" aria-hidden="true"></div>
+<div class="sky" aria-hidden="true"></div>
 <main>
   <header class="top">
-    <div class="brand">
-      <svg viewBox="0 0 100 100" aria-hidden="true">
-        <defs>
-          <linearGradient id="ibox" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFA25A"/><stop offset="1" stop-color="#FF6A88"/></linearGradient>
-          <mask id="ilune" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
-            <rect width="100" height="100" fill="#fff"/><circle cx="79" cy="22.5" r="8" fill="#000"/>
-          </mask>
-          <g id="isablier" transform="translate(24 45) rotate(-14) scale(1.2)">
-            <path d="M-5.6 -11 L5.6 -11 L0 -0.6 Z M0 0.6 L5.6 11 L-5.6 11 Z" fill="#FFE3A3" stroke="#FFE3A3" stroke-width="2" stroke-linejoin="round"/>
-            <path d="M-2.8 -6 L2.8 -6 L0 -1.6 Z" fill="#FF8F5A"/>
-            <path d="M0 4.6 L4.2 10.4 L-4.2 10.4 Z" fill="#FF8F5A"/>
-            <rect x="-8" y="-15" width="16" height="3.6" rx="1.8" fill="#4B2E58"/>
-            <rect x="-8" y="11.4" width="16" height="3.6" rx="1.8" fill="#4B2E58"/>
-          </g>
-          <g id="imanette" transform="translate(69 52) rotate(16) scale(1.15)">
-            <path d="M-9 -6.5 L9 -6.5 Q12.5 -6.5 13.2 -3 L14.6 4.6 Q15.4 9 11.6 9 Q9.4 9 8 6 L6.6 3.5 L-6.6 3.5 L-8 6 Q-9.4 9 -11.6 9 Q-15.4 9 -14.6 4.6 L-13.2 -3 Q-12.5 -6.5 -9 -6.5 Z" fill="#8E6FE8"/>
-            <path d="M-8.4 -2.1 h4.8 v1.9 h-4.8 Z M-6.95 -3.55 h1.9 v4.8 h-1.9 Z" fill="#FFFFFF"/>
-            <circle cx="5.2" cy="-2.6" r="1.35" fill="#FFFFFF"/>
-            <circle cx="8" cy="-0.1" r="1.35" fill="#FFFFFF"/>
-          </g>
-          <g id="iagenda" transform="translate(45 45) rotate(-4) scale(1.15)">
-            <rect x="-10" y="-11" width="20" height="26" rx="3.5" fill="#FFFFFF" stroke="#F1D3C4" stroke-width="0.7"/>
-            <path d="M-10 -7.5 A3.5 3.5 0 0 1 -6.5 -11 L6.5 -11 A3.5 3.5 0 0 1 10 -7.5 L10 -4 L-10 -4 Z" fill="#FF7A6B"/>
-            <rect x="-6.3" y="-14" width="2.6" height="6" rx="1.3" fill="#4B2E58"/>
-            <rect x="3.7" y="-14" width="2.6" height="6" rx="1.3" fill="#4B2E58"/>
-            <circle cx="-5" cy="1" r="1.6" fill="#FFC9BF"/><circle cx="0" cy="1" r="1.6" fill="#FFC9BF"/><circle cx="5" cy="1" r="1.6" fill="#FFC9BF"/>
-            <circle cx="-5" cy="7" r="1.6" fill="#FFC9BF"/><circle cx="0" cy="7" r="2.1" fill="#FF7A6B"/><circle cx="5" cy="7" r="1.6" fill="#FFC9BF"/>
-          </g>
-          <g id="iboite">
-            <rect x="11" y="62" width="78" height="26" rx="6" fill="url(#ibox)"/>
-            <rect x="11" y="62" width="78" height="6.5" rx="3" fill="#D9466A" opacity="0.35"/>
-            <rect x="43.5" y="65" width="13" height="8.5" rx="2.4" fill="#FFFFFF"/>
-          </g>
-        </defs>
-        <rect width="100" height="100" rx="22" fill="#FFF3E6"/>
-        <g transform="translate(50 50) scale(0.84) translate(-50 -50)">
-          <rect x="16" y="56" width="68" height="10" rx="3" fill="#E9C6B3"/>
-          <circle cx="74" cy="27" r="14" fill="#FFE7A0" opacity="0.7"/>
-          <circle cx="74" cy="27" r="9.5" fill="#5B3F9E" mask="url(#ilune)"/>
-          <path d="M0 -3.2 L0.85 -0.85 L3.2 0 L0.85 0.85 L0 3.2 L-0.85 0.85 L-3.2 0 L-0.85 -0.85 Z" transform="translate(55 16)" fill="#FFB547"/>
-          <path d="M0 -3.2 L0.85 -0.85 L3.2 0 L0.85 0.85 L0 3.2 L-0.85 0.85 L-3.2 0 L-0.85 -0.85 Z" transform="translate(37 17) scale(.75)" fill="#FFB547"/>
-          <use href="#isablier"/><use href="#imanette"/><use href="#iagenda"/><use href="#iboite"/>
-        </g>
-      </svg>
-      <span>Tribukit</span>
-    </div>
+    <a class="brand" href="../"><img src="../assets/tribukit-logo-horizontal-sombre.svg" alt="Tribukit" height="42"></a>
     <div class="lang" role="group" aria-label="Langue · Idioma">
       <button type="button" data-lang="fr" aria-pressed="true" lang="fr">FR</button>
       <button type="button" data-lang="es" aria-pressed="false" lang="es">ES</button>
@@ -215,6 +170,7 @@
   <p class="demo" id="demo" hidden data-t="demo"></p>
 
   <section class="hero">
+    <p class="kicker"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1.5l2.6 7.9 7.9 2.6-7.9 2.6-2.6 7.9-2.6-7.9L1.5 12l7.9-2.6z"/></svg><span data-t="kicker"></span></p>
     <h1 data-t="title"></h1>
     <p class="lead" data-t="lead"></p>
     <ul class="facts">
@@ -233,76 +189,96 @@
     <p data-t="webview"></p>
   </div>
 
-  <ol class="steps">
-    <li class="step" id="step1" data-state="active">
-      <div class="badge" aria-hidden="true"><span>1</span><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-      <div class="body">
-        <h2 data-t="s1Title"></h2>
-        <div class="todo">
-          <p data-t="s1Text"></p>
-          <div class="gsi" id="gsi">
-            <button type="button" class="google" id="demoGoogle" hidden>
-              <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
-              <span data-t="google"></span>
-            </button>
-          </div>
-          <p class="status" id="status" role="status" aria-live="polite"></p>
-          <p class="fallback" id="fallback" hidden data-t-html="fallback"></p>
-          <button type="button" class="link" id="skip1" data-t="s1Skip"></button>
-        </div>
-        <div class="done">
-          <p class="ok" id="s1Done"></p>
-          <button type="button" class="link" id="change" data-t="s1Change"></button>
-        </div>
+  <div class="ticket">
+    <div class="stub">
+      <div>
+        <small>Tribukit · Android</small>
+        <strong data-t="pass"></strong>
+        <span class="sub" data-t="passSub"></span>
       </div>
-    </li>
+      <div class="seal" aria-hidden="true"><img src="../assets/tribukit-symbole.svg" alt="" width="50" height="50"></div>
+      <span class="valid" aria-hidden="true" data-t="valid"></span>
+    </div>
 
-    <li class="step" id="step2" data-state="locked">
-      <div class="badge" aria-hidden="true"><span>2</span><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-      <div class="body">
-        <h2 data-t="s2Title"></h2>
-        <div class="todo">
-          <p data-t-html="s2Text"></p>
-          <a class="btn" id="optIn" target="_blank" rel="noopener">
-            <span data-t="s2Button"></span>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </a>
-        </div>
-        <div class="done">
-          <p class="ok" data-t="s2Done"></p>
-          <a class="link" id="optInAgain" target="_blank" rel="noopener" data-t="s2Again"></a>
-        </div>
-      </div>
-    </li>
-
-    <li class="step" id="step3" data-state="locked">
-      <div class="badge" aria-hidden="true"><span>3</span><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-      <div class="body">
-        <h2 data-t="s3Title"></h2>
-        <div class="later"><p data-t="s3Later"></p></div>
-        <div class="wait">
-          <p data-t="s3Wait"></p>
-          <div class="timer">
-            <span class="clock" id="clock">5:00</span>
-            <div class="bar" aria-hidden="true"><i id="barFill"></i></div>
+    <ol class="steps">
+      <li class="step" id="step1" data-state="active">
+        <div class="stamp" aria-hidden="true"><span class="num">1</span><span class="word" data-t="stampDone"></span></div>
+        <div>
+          <h2 data-t="s1Title"></h2>
+          <div class="body">
+            <div class="todo">
+              <p data-t="s1Text"></p>
+              <div class="gsi" id="gsi">
+                <button type="button" class="google" id="demoGoogle" hidden>
+                  <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+                  <span data-t="google"></span>
+                </button>
+              </div>
+              <p class="status" id="status" role="status" aria-live="polite"></p>
+              <p class="fallback" id="fallback" hidden data-t-html="fallback"></p>
+              <button type="button" class="link" id="skip1" data-t="s1Skip"></button>
+            </div>
+            <div class="done">
+              <p class="ok" id="s1Done"></p>
+              <button type="button" class="link" id="change" data-t="s1Change"></button>
+            </div>
           </div>
-          <button type="button" class="link" id="skip3" data-t="s3Skip"></button>
         </div>
-        <div class="ready">
-          <p class="ok" data-t="s3Ready"></p>
-          <a class="btn" id="install" target="_blank" rel="noopener">
-            <span data-t="s3Button"></span>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </a>
-          <p class="hint" data-t="s3Error"></p>
+      </li>
+
+      <li class="step" id="step2" data-state="locked">
+        <div class="stamp" aria-hidden="true"><span class="num">2</span><span class="word" data-t="stampDone"></span></div>
+        <div>
+          <h2 data-t="s2Title"></h2>
+          <div class="body">
+            <div class="todo">
+              <p data-t-html="s2Text"></p>
+              <a class="btn" id="optIn" target="_blank" rel="noopener">
+                <span data-t="s2Button"></span>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </a>
+            </div>
+            <div class="done">
+              <p class="ok" data-t="s2Done"></p>
+              <a class="link" id="optInAgain" target="_blank" rel="noopener" data-t="s2Again"></a>
+            </div>
+          </div>
         </div>
-      </div>
-    </li>
-  </ol>
+      </li>
+
+      <li class="step" id="step3" data-state="locked">
+        <div class="stamp" aria-hidden="true"><span class="num">3</span><span class="word" data-t="stampDone"></span></div>
+        <div>
+          <h2 data-t="s3Title"></h2>
+          <div class="body">
+            <div class="later"><p data-t="s3Later"></p></div>
+            <div class="wait">
+              <p data-t="s3Wait"></p>
+              <p class="board-label" data-t="boardLabel"></p>
+              <span class="board" id="clock">5:00</span>
+              <div class="bar" aria-hidden="true"><i id="barFill"></i></div>
+              <button type="button" class="link" id="skip3" data-t="s3Skip"></button>
+            </div>
+            <div class="ready">
+              <p class="ok" data-t="s3Ready"></p>
+              <a class="btn" id="install" target="_blank" rel="noopener">
+                <span data-t="s3Button"></span>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </a>
+              <p class="hint" data-t="s3Error"></p>
+            </div>
+          </div>
+        </div>
+      </li>
+    </ol>
+  </div>
 
   <section class="after">
-    <h2 data-t="afterTitle"></h2>
-    <p data-t-html="afterText"></p>
+    <div class="days" aria-hidden="true"><strong>14</strong><span data-t="afterDays"></span></div>
+    <div>
+      <h2 data-t="afterTitle"></h2>
+      <p data-t-html="afterText"></p>
+    </div>
   </section>
 
   <footer>
@@ -325,7 +301,8 @@
     groupUrl: 'https://groups.google.com/g/testeurs-tribukit',
     optInUrl: 'https://play.google.com/apps/testing/com.tribukit.app',
     storeUrl: 'https://play.google.com/store/apps/details?id=com.tribukit.app',
-    privacyUrl: 'https://liomatthys.github.io/boite-a-outs/',
+    /** Relatif : le lien marche sur tribukit.com comme sur l'ancienne adresse github.io. */
+    privacyUrl: '../confidentialite/',
     contact: 'matthys.lio@gmail.com',
     /** Délai constaté entre « Devenir testeur » et une installation qui fonctionne. */
     waitSeconds: 300,
@@ -335,11 +312,16 @@
     fr: {
       pageTitle: 'Tribukit · Devenir testeur',
       demo: 'Mode démo : rien n\'est envoyé.',
+      kicker: 'Avant-première',
       title: 'Teste Tribukit avant tout le monde',
       lead: 'Agenda des enfants, routines, gommettes, sablier, jeux et veilleuse : la boîte à outils des familles. Avant la sortie, Google demande 12 testeurs pendant 14 jours. Merci pour ton aide ! 🙏',
       fact1: '👣 3 étapes',
       fact2: '⏱️ 5 minutes',
       fact3: '📱 Android',
+      pass: 'Pass testeur',
+      passSub: 'Valable 14 jours · 1 famille',
+      valid: 'Accès validé',
+      stampDone: 'Fait',
       notAndroid: 'Tribukit n\'existe pour l\'instant que sur Android. Ouvre cette page sur ton téléphone Android.',
       webview: 'Google bloque la connexion dans cette fenêtre. Ouvre la page dans Chrome : menu ⋮, puis « Ouvrir dans Chrome ».',
       s1Title: 'Connecte-toi avec Google',
@@ -361,11 +343,13 @@
       s3Title: 'Installe l\'appli',
       s3Later: 'Le bouton d\'installation apparaîtra ici, 5 minutes après l\'étape 2.',
       s3Wait: 'Google met environ 5 minutes à activer ton accès. Garde cette page ouverte.',
+      boardLabel: 'Ouverture de l\'accès dans',
       s3Skip: 'Testeur depuis un moment déjà ? Installer maintenant',
       s3Ready: 'C\'est prêt !',
       s3Button: 'Installer Tribukit',
       s3Error: 'Google Play affiche « Une erreur s\'est produite » ? Attends encore quelques minutes, puis réessaie.',
       clockLabel: 'Temps restant : {time}',
+      afterDays: 'jours de test',
       afterTitle: 'Et ensuite ?',
       afterText: 'Garde l\'appli au moins 14 jours et ouvre-la de temps en temps. Une idée, un bug ? Écris à <a href="mailto:{contact}">{contact}</a>.',
       privacy: 'Ton adresse Google sert uniquement à t\'ajouter à la liste des testeurs de Google Play.',
@@ -374,11 +358,16 @@
     es: {
       pageTitle: 'Tribukit · Hazte tester',
       demo: 'Modo demo: no se envía nada.',
+      kicker: 'Preestreno',
       title: 'Prueba Tribukit antes que nadie',
       lead: 'Agenda de los niños, rutinas, pegatinas, reloj de arena, juegos y luz quitamiedos: la caja de herramientas de las familias. Antes del lanzamiento, Google pide 12 testers durante 14 días. ¡Gracias por tu ayuda! 🙏',
       fact1: '👣 3 pasos',
       fact2: '⏱️ 5 minutos',
       fact3: '📱 Android',
+      pass: 'Pase de tester',
+      passSub: 'Válido 14 días · 1 familia',
+      valid: 'Acceso validado',
+      stampDone: 'Hecho',
       notAndroid: 'De momento, Tribukit solo existe para Android. Abre esta página en tu móvil Android.',
       webview: 'Google bloquea el inicio de sesión en esta ventana. Abre la página en Chrome: menú ⋮ y luego «Abrir en Chrome».',
       s1Title: 'Conéctate con Google',
@@ -400,11 +389,13 @@
       s3Title: 'Instala la app',
       s3Later: 'El botón de instalación aparecerá aquí, 5 minutos después del paso 2.',
       s3Wait: 'Google tarda unos 5 minutos en activar tu acceso. Deja esta página abierta.',
+      boardLabel: 'Tu acceso se abre en',
       s3Skip: '¿Ya eres tester desde hace rato? Instalar ya',
       s3Ready: '¡Listo!',
       s3Button: 'Instalar Tribukit',
       s3Error: '¿Google Play muestra un error? Espera unos minutos más y vuelve a intentarlo.',
       clockLabel: 'Tiempo restante: {time}',
+      afterDays: 'días de prueba',
       afterTitle: '¿Y después?',
       afterText: 'Mantén la app instalada al menos 14 días y ábrela de vez en cuando. ¿Una idea, un fallo? Escribe a <a href="mailto:{contact}">{contact}</a>.',
       privacy: 'Tu dirección de Google solo sirve para añadirte a la lista de testers de Google Play.',

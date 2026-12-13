@@ -9,7 +9,7 @@ Le pas-à-pas dans la Play Console, de la création du compte jusqu'à la demand
 | **Compte** | Personnel. Un compte personnel créé après le 13 novembre 2023 doit faire un **test fermé avec au moins 12 testeurs, inscrits sans interruption pendant 14 jours**, avant de pouvoir demander l'accès à la production. Un test ouvert ou interne ne compte pas. |
 | **Appli** | `com.tribukit.app`, version 1.0.0. Le `versionCode` est géré par EAS et s'incrémente à chaque build de production. Le premier AAB envoyé est le **6** : le 2 déclarait des permissions inutiles, le 3 n'ouvrait pas les fichiers reçus par WhatsApp, le 4 a été annulé (pas de lien vers la politique dans l'appli), le 5 n'avait pas les 20 gommettes visibles sur les captures. |
 | **Fichier à envoyer** | L'AAB du build de production EAS. Le premier envoi se fait à la main dans la console : Google n'accepte pas de dépôt automatique (`eas submit`) tant que l'appli n'a pas reçu un premier fichier. |
-| **Politique de confidentialité** | https://liomatthys.github.io/boite-a-outs/ (français et espagnol sur la même page). Source : branche `gh-pages`, voir [politique-confidentialite.md](politique-confidentialite.md). |
+| **Politique de confidentialité** | https://tribukit.com/confidentialite/ (français et espagnol sur la même page). Source : branche `gh-pages`, voir [politique-confidentialite.md](politique-confidentialite.md). Jusqu'au versionCode 8, l'appli et la console donnaient l'ancienne adresse https://liomatthys.github.io/boite-a-outs/, qui ouvre maintenant l'accueil du site. |
 | **Contact public** | matthys.lio@gmail.com |
 | **Testeurs** | Groupe Google `testeurs-tribukit@googlegroups.com`, que chacun rejoint seul sur https://groups.google.com/g/testeurs-tribukit |
 
@@ -41,7 +41,7 @@ Le plus simple : **Tableau de bord › Afficher les tâches**, qui mène à chaq
 
 | Formulaire | Réponse |
 | --- | --- |
-| Règles de confidentialité | https://liomatthys.github.io/boite-a-outs/ |
+| Règles de confidentialité | https://tribukit.com/confidentialite/ |
 | Accès à l'appli | **Toutes les fonctionnalités sont disponibles sans accès spécial.** Il n'y a pas de connexion. Les fonctions payantes se débloquent avec « Débloquer en mode test » sur l'écran Tribukit Famille, tant que la facturation n'est pas branchée. |
 | Annonces | **Non**, l'appli ne contient pas d'annonces. |
 | Classification du contenu | Questionnaire IARC, voir ci-dessous. |
@@ -273,9 +273,9 @@ Mise en place, avec le compte administrateur du Workspace :
    - Autoriser les membres externes : admin.google.com › Applications › Google Workspace › Groupes Google pour les entreprises › Paramètres de partage › « Les propriétaires de groupes peuvent autoriser les membres externes à l'organisation ».
    - Créer le groupe dans admin.google.com › Annuaire › Groupes, en choisissant tribukit.com après le @ (`testeurs@tribukit.com`). Accès personnalisé : conversations, publication et liste des membres réservées aux propriétaires, « Seuls les utilisateurs invités » peuvent rejoindre (le script ajoute les testeurs avec les droits d'admin), membres externes autorisés.
 2. **Connexion Google** : console.cloud.google.com › nouveau projet « Tribukit » › Google Auth Platform.
-   - **Branding** : nom « Tribukit », adresse d'assistance, domaine autorisé `liomatthys.github.io`, plus tard `tribukit.com`. Pas de logo, sinon Google exige une validation.
+   - **Branding** : nom « Tribukit », adresse d'assistance, domaines autorisés `liomatthys.github.io` et `tribukit.com`. Pas de logo, sinon Google exige une validation.
    - **Audience** : type « Externe », puis **Publier l'application**. En mode « Test », seuls les comptes listés peuvent se connecter.
-   - **Clients › Créer un client › Application Web** : origines JavaScript `https://liomatthys.github.io`, puis `http://localhost` et `http://localhost:8080` pour la prévisualisation, et plus tard `https://tribukit.com`. Copier l'ID client.
+   - **Clients › Créer un client › Application Web** : origines JavaScript `https://tribukit.com` et `https://liomatthys.github.io`, puis `http://localhost` et `http://localhost:8080` pour la prévisualisation. Copier l'ID client.
    - La page ne demande que l'adresse e-mail : aucune validation Google n'est nécessaire.
 3. **Script** : script.google.com › Nouveau projet, **créé par le compte admin du Workspace**. Le navigateur est souvent connecté à plusieurs comptes : vérifier l'avatar en haut à droite. Un projet qui appartient à un autre compte (le Gmail perso, par exemple) reçoit « Not Authorized to access this resource/api » de l'API Admin.
    - Coller `inscription.gs` et renseigner `CLIENT_ID` et `GROUP`.
@@ -283,13 +283,13 @@ Mise en place, avec le compte administrateur du Workspace :
    - Exécuter `verifierGroupe` (pas `doPost`, qui attend le jeton envoyé par la page) et accepter les autorisations. Le journal doit afficher « Groupe trouvé ».
    - **Déployer › Nouveau déploiement › Application Web** : exécuter en tant que « Moi », accès « Tout le monde ». Si « Tout le monde » n'est pas proposé, autoriser le partage hors du domaine dans admin.google.com › Applications › Google Workspace › Drive et Docs › Partage. Copier l'URL qui finit par `/exec`.
    - Après une modification du script : **Gérer les déploiements › Modifier › Nouvelle version**. L'URL reste la même.
-4. **Page** : renseigner `CONFIG.clientId` et `CONFIG.scriptUrl` dans `index.html`, puis copier le fichier dans `testeurs/index.html` sur la branche gh-pages. Il est alors publié sur https://liomatthys.github.io/boite-a-outs/testeurs/.
+4. **Page** : renseigner `CONFIG.clientId` et `CONFIG.scriptUrl` dans `index.html`, puis copier le fichier dans `testeurs/index.html` sur la branche gh-pages, avec le kit `assets/` à jour. Il est alors publié sur https://tribukit.com/testeurs/.
 5. **Play Console** : test fermé › Testeurs, cocher aussi le nouveau groupe. Garder l'ancien groupe @googlegroups.com : ses membres restent testeurs, et la page le propose en secours si la connexion échoue.
-6. **tribukit.com**, facultatif :
-   - Dans la zone DNS OVH, remplacer les enregistrements A par `185.199.108.153`, `185.199.109.153`, `185.199.110.153` et `185.199.111.153`, et faire pointer `www` en CNAME vers `liomatthys.github.io.`.
-   - Sur GitHub, Settings › Pages › Custom domain : `tribukit.com`, puis cocher « Enforce HTTPS ».
-   - Ajouter `https://tribukit.com` aux origines du client OAuth.
-   - L'ancienne adresse redirige vers tribukit.com, et la politique reste à la racine. Le lien de l'appli et celui de la Play Console continuent donc de fonctionner.
+6. **tribukit.com** : le site entier y est publié (voir [politique-confidentialite.md](politique-confidentialite.md)).
+   - Zone DNS OVH : quatre enregistrements A sur le domaine nu, `185.199.108.153`, `185.199.109.153`, `185.199.110.153` et `185.199.111.153`, et `www` en CNAME vers `liomatthys.github.io.`. Les MX et les TXT de la messagerie OVH et de Google ne bougent pas.
+   - Sur GitHub, Settings › Pages › Custom domain : `tribukit.com` (le fichier `CNAME` de la branche), puis « Enforce HTTPS » une fois le certificat émis.
+   - `https://tribukit.com` doit rester dans les origines du client OAuth, sinon la connexion Google de la page casse.
+   - L'ancienne adresse redirige vers tribukit.com en gardant le chemin : https://liomatthys.github.io/boite-a-outs/testeurs/ mène à la page testeurs, et la racine à l'accueil.
 
 Prévisualiser en local : servir le dossier `site/`, par exemple avec `npx http-server site -p 8080`, puis ouvrir http://localhost:8080/testeurs/?demo. Avec `?demo=2`, `3` ou `4`, la page s'ouvre directement sur une étape.
 

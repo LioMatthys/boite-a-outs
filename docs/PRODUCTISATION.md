@@ -113,7 +113,7 @@ Le pas-à-pas complet est dans [play-store.md](play-store.md) : réponses aux fo
 1. Créer le compte développeur **personnel**. Il impose un **test fermé avec au moins 12 testeurs, inscrits pendant 14 jours**, avant la production.
 2. Créer l'appli « Tribukit » : gratuite, français par défaut.
 3. Remplir les déclarations :
-   - politique de confidentialité : https://liomatthys.github.io/boite-a-outs/, en ligne (voir [politique-confidentialite.md](politique-confidentialite.md)) ;
+   - politique de confidentialité : https://tribukit.com/confidentialite/, en ligne (voir [politique-confidentialite.md](politique-confidentialite.md)) ;
    - aucune donnée collectée, pas de publicité ;
    - public cible avec enfants, donc les règles « Familles » ;
    - service de premier plan « lecture multimédia », avec une vidéo de la veilleuse.

@@ -16,7 +16,7 @@ import { usePremium } from '@/premium/usePremium';
 import { colors } from '@/theme';
 
 // Publiée depuis la branche gh-pages (docs/politique-confidentialite.md). Google exige ce lien dans l'appli.
-const PRIVACY_URL = 'https://liomatthys.github.io/boite-a-outs/';
+const PRIVACY_URL = 'https://tribukit.com/confidentialite/';
 /** Adresse de contact publique (fiche Play Store et politique de confidentialité). */
 const CONTACT_EMAIL = 'matthys.lio@gmail.com';
 const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.tribukit.app';
