@@ -11,6 +11,7 @@ import { useAgenda } from '@/data/agenda';
 import { useRoutinePause } from '@/data/routines';
 import { formatBackupDate, useFamilyBackup } from '@/hooks/useFamilyBackup';
 import { LangSetting, useLang, useLangSetting, useT } from '@/i18n';
+import { CLOSED_TEST_BUILD } from '@/premium/features';
 import { openPremium } from '@/premium/PremiumGate';
 import { usePremium } from '@/premium/usePremium';
 import { colors } from '@/theme';
@@ -30,7 +31,8 @@ function deviceInfo() {
     Platform.OS === 'android' ? `Android ${c.Release ?? '?'} (API ${Platform.Version})` : `${Platform.OS} ${Platform.Version}`;
   const model = [c.Manufacturer, c.Model].filter(Boolean).join(' ');
   const ota = otaId();
-  return { app: `Tribukit ${version} (${build})${ota ? ` · OTA ${ota}` : ''}`, system, model };
+  const app = `Tribukit ${version} (${build})${ota ? ` · OTA ${ota}` : ''}${CLOSED_TEST_BUILD ? ' · test fermé' : ''}`;
+  return { app, system, model };
 }
 
 /**
@@ -215,6 +217,14 @@ export default function Reglages() {
         <Card>
           <T variant="h3">Tribukit {Constants.expoConfig?.version ?? ''}</T>
           <OtaInfo />
+          {CLOSED_TEST_BUILD && (
+            <T variant="caption">
+              {t({
+                fr: 'Version de test : Tribukit Famille se débloque gratuitement depuis son écran.',
+                es: 'Versión de prueba: Tribukit Familia se desbloquea gratis desde su pantalla.',
+              })}
+            </T>
+          )}
           <T variant="caption">
             {t({
               fr: 'Les petits outils de la famille. Aucune donnée ne quitte votre téléphone : pas de compte, pas de publicité, pas de suivi.',

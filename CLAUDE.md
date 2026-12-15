@@ -25,7 +25,7 @@ npx expo-doctor
 
 Tests are only picked up under `src/**/__tests__/**/*.test.ts(x)`. They import from `@jest/globals`. `jest.setup.js` swaps AsyncStorage for its in-memory mock. Tests of pure data modules mock `@/storage/useStoredState` or `expo-notifications` as needed. Storage tests call `__resetStoreForTests()`.
 
-Expo Go is enough for most work. The night light's background or lock-screen audio needs a development build (EAS profile `development`, then `npx expo start --dev-client`). The EAS profiles in `eas.json` build an APK for `development` and `preview`, and an AAB for `production`.
+Expo Go is enough for most work. The night light's background or lock-screen audio needs a development build (EAS profile `development`, then `npx expo start --dev-client`). The EAS profiles in `eas.json` build an APK for `development` and `preview`, and an AAB for `production` and `closed-test`.
 
 CI (`.github/workflows/ci.yml`) runs typecheck, `npx eslint .` and jest on every push to `main` and on pull requests. It never builds or publishes anything.
 
@@ -76,7 +76,7 @@ Over-the-air updates (expo-updates, EAS Update) exist only in preview APKs:
   - The stored `premium` value is only a cache. `usePremiumSync()`, mounted in the root layout, reconciles it with Google Play at launch (relocks a refunded purchase; keeps the cache when the store is unreachable).
   - A paid purchase must be acknowledged (`finishTransaction`, `isConsumable: false`), otherwise Google refunds it after 3 days.
   - Pure rules (`syncPremium`, `errorKind`, `findFamilyPurchase`) live in `purchases.ts` and are unit-tested; `billing-android.test.ts` drives the flow against a fake store.
-  - The native module loads lazily, so importing expo-iap is safe in Expo Go, where every call answers `unavailable` and `/premium` shows "Achat bientôt disponible". The "mode test" unlock exists only when `TEST_UNLOCK`: in `__DEV__`, and in preview APKs (`Updates.channel === 'preview'`). Never give the `production` profile that channel.
+  - The native module loads lazily, so importing expo-iap is safe in Expo Go, where every call answers `unavailable` and `/premium` shows "Achat bientôt disponible". The "mode test" unlock exists only when `TEST_UNLOCK`: in `__DEV__`, in preview APKs (`Updates.channel === 'preview'`), and in the closed-test AAB. That AAB comes from the `closed-test` profile, which sets `TRIBUKIT_CLOSED_TEST=1`; `app.config.ts` turns it into `extra.closedTest`, read as `CLOSED_TEST_BUILD`. It lets testers try the paid features before the in-app product exists. Never give the `production` profile that channel or that variable, and never promote a closed-test build to production (docs/play-store.md, section 8 bis). `src/premium/__tests__/closed-test.test.ts` checks that only `closed-test` sets the variable.
   - Step G (family account) will switch to RevenueCat and pick up existing purchases with `syncPurchases`; see docs/PRODUCTISATION.md, steps D and G.
 - Anything that buys or leaves the app (purchase, browser, e-mail, Play Store) goes through `confirmParent()` from `src/components/Dialog.tsx`: a multiplication question, Google Play's parental gate for apps children use.
 

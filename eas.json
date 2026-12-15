@@ -18,6 +18,11 @@
     "production": {
       "autoIncrement": true,
       "android": { "buildType": "app-bundle" }
+    },
+    "closed-test": {
+      "autoIncrement": true,
+      "env": { "TRIBUKIT_CLOSED_TEST": "1" },
+      "android": { "buildType": "app-bundle" }
     }
   },
   "submit": {

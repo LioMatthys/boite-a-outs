@@ -5,7 +5,7 @@ import { ActivityIndicator, Image, StyleSheet, View } from 'react-native';
 import { confirmParent, showMessage } from '@/components/Dialog';
 import { Button, Card, Row, Screen, T } from '@/components/ui';
 import { useT } from '@/i18n';
-import { PERKS, TEST_UNLOCK } from '@/premium/features';
+import { CLOSED_TEST_BUILD, PERKS, TEST_UNLOCK } from '@/premium/features';
 import { usePremium, useStorePrice } from '@/premium/usePremium';
 import { colors, space } from '@/theme';
 
@@ -114,6 +114,26 @@ export default function Premium() {
               })}
         </T>
       </View>
+
+      {CLOSED_TEST_BUILD && (
+        // testeurs du test fermé : l'achat n'existe pas encore, le mode test le remplace
+        <Card>
+          <Row gap={12} style={{ alignItems: 'flex-start' }}>
+            <Ionicons name="construct-outline" size={20} color={colors.primaryText} />
+            <T variant="caption" style={{ flex: 1 }}>
+              {p.premium
+                ? t({
+                    fr: `Version de test. Dites-nous dans Réglages › Donner mon avis si Tribukit Famille vaut ${price} pour vous.`,
+                    es: `Versión de prueba. Cuéntanos en Ajustes › Dar mi opinión si Tribukit Familia vale ${price} para ti.`,
+                  })
+                : t({
+                    fr: 'Version de test : l’achat n’est pas encore ouvert. Touchez « Débloquer en mode test » pour tout essayer gratuitement.',
+                    es: 'Versión de prueba: la compra aún no está abierta. Toca «Desbloquear en modo de prueba» para probarlo todo gratis.',
+                  })}
+            </T>
+          </Row>
+        </Card>
+      )}
 
       <Card style={{ gap: space.md }}>
         {PERKS.map((perk) => (

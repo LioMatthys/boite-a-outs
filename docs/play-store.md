@@ -347,3 +347,28 @@ Nouveau : Tribukit Famille, en un seul achat (tous les jeux, toute la veilleuse,
 Novedad: Tribukit Familia, con un solo pago (todos los juegos, toda la luz quitamiedos, rutinas y pegatinas sin límite). Una tarjeta «Primer paso» en el inicio para empezar la primera rutina. Y en Ajustes, «Dar mi opinión»: ¡tus comentarios nos ayudan mucho!
 </es-ES>
 ```
+
+## 8 bis. Build de test fermé : essayer Tribukit Famille avant l'achat
+
+Le produit `tribukit_famille` attend un profil de paiement, qui attend lui-même la société Grabuge Studio. D'ici là, le build de production affiche « Achat bientôt disponible » : les testeurs ne peuvent pas essayer les fonctions payantes. Le profil EAS `closed-test` construit un AAB qui garde le bouton « Débloquer en mode test » :
+
+- `eas.json` pose `TRIBUKIT_CLOSED_TEST=1`. `app.config.ts` le range dans `extra.closedTest`, que lit `CLOSED_TEST_BUILD` (`src/premium/features.ts`) ;
+- l'écran Tribukit Famille explique que l'achat n'est pas encore ouvert, puis demande aux testeurs qui ont tout débloqué si ça vaut le prix. Réglages › À propos affiche « Version de test ». Les messages « Donner mon avis » portent la mention « test fermé » ;
+- pas d'OTA, comme en production : la Sécurité des données ne change pas.
+
+1. `npx eas-cli@latest build -p android --profile closed-test`. Le `versionCode` suit le même compteur que la production.
+2. **Tests fermés › Alpha › Créer une version** : importer l'AAB. Nom : `1.1.0 (` + `versionCode` + `) test`. Notes de version : ci-dessous.
+3. **Enregistrer › Publier.** La release part à l'examen.
+
+> ⚠️ **Ne jamais promouvoir ce build en production** : tout y serait gratuit, pour tout le monde. La production repart d'un nouveau build du profil `production`, avec un `versionCode` plus grand, une fois l'achat vérifié (section 8). Les testeurs qui reçoivent ensuite ce build retrouvent la version gratuite : leur déblocage de test est retiré au lancement (`usePremiumSync`).
+
+### Notes de version du test fermé
+
+```text
+<fr-FR>
+Version de test : Tribukit Famille n'est pas encore en vente. Sur son écran, « Débloquer en mode test » ouvre tout gratuitement : jeux, veilleuse, routines et gommettes sans limite. Dites-nous si ça vaut 4,99 € : Réglages › Donner mon avis.
+</fr-FR>
+<es-ES>
+Versión de prueba: Tribukit Familia aún no está a la venta. En su pantalla, «Desbloquear en modo de prueba» lo abre todo gratis: juegos, luz quitamiedos, rutinas y pegatinas sin límite. Cuéntanos si vale 4,99 €: Ajustes › Dar mi opinión.
+</es-ES>
+```

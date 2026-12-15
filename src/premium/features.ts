@@ -3,6 +3,7 @@
  * Seule source de vérité : les écrans n'utilisent que ces constantes et ces fonctions.
  * Voir docs/PRODUCTISATION.md pour le raisonnement.
  */
+import Constants from 'expo-constants';
 import * as Updates from 'expo-updates';
 import type { IconName } from '@/components/ui';
 import type { L } from '@/i18n';
@@ -23,11 +24,20 @@ export const BILLING_READY = true;
 const PREVIEW_BUILD = Updates.channel === 'preview';
 
 /**
- * Bouton « mode test » du paywall, qui débloque tout sur l'appareil sans payer : seulement en
- * développement, dans les APK preview, ou si la facturation est débranchée. Dans un build
- * Google Play, un déblocage de test est retiré au lancement (usePremiumSync).
+ * AAB du test fermé (profil EAS « closed-test », drapeau posé par app.config.ts) : envoyé aux
+ * testeurs sur Google Play tant que l'achat n'existe pas encore, pour qu'ils essaient Tribukit
+ * Famille. Ne doit jamais partir en production, où tout deviendrait gratuit : la production
+ * repart d'un nouveau build du profil « production » (docs/play-store.md, section 8 bis).
  */
-export const TEST_UNLOCK = !BILLING_READY || __DEV__ || PREVIEW_BUILD;
+export const CLOSED_TEST_BUILD = Constants.expoConfig?.extra?.closedTest === true;
+
+/**
+ * Bouton « mode test » du paywall, qui débloque tout sur l'appareil sans payer : seulement en
+ * développement, dans les APK preview, dans le build de test fermé, ou si la facturation est
+ * débranchée. Dans un build de production, un déblocage de test est retiré au lancement
+ * (usePremiumSync).
+ */
+export const TEST_UNLOCK = !BILLING_READY || __DEV__ || PREVIEW_BUILD || CLOSED_TEST_BUILD;
 
 /** Limites de la version gratuite. */
 export const FREE_LIMITS = {
