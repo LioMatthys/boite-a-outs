@@ -5,7 +5,7 @@ import { ActivityIndicator, Image, StyleSheet, View } from 'react-native';
 import { confirmParent, showMessage } from '@/components/Dialog';
 import { Button, Card, Row, Screen, T } from '@/components/ui';
 import { useT } from '@/i18n';
-import { CLOSED_TEST_BUILD, PERKS, TEST_UNLOCK } from '@/premium/features';
+import { CLOSED_TEST_BUILD, FREE_LIMITS, PERKS, TEST_UNLOCK } from '@/premium/features';
 import { usePremium, useStorePrice } from '@/premium/usePremium';
 import { colors, space } from '@/theme';
 
@@ -152,8 +152,8 @@ export default function Premium() {
 
       <T variant="caption" center>
         {t({
-          fr: 'Toujours gratuits : l’agenda et ses rappels, le sablier, les dés, le petit bac, Devine qui, deux routines, deux tableaux de gommettes, la veilleuse avec deux berceuses, et la sauvegarde.',
-          es: 'Siempre gratis: la agenda y sus recordatorios, el reloj de arena, los dados, el Stop, Adivina, dos rutinas, dos tablas de pegatinas, la luz quitamiedos con dos nanas y la copia de seguridad.',
+          fr: `Toujours gratuits : l’agenda et ses rappels, le sablier, les dés, le petit bac, Devine qui, les routines (${FREE_LIMITS.routinesPerChild} par enfant) et les gommettes pour ${FREE_LIMITS.children} enfants, la veilleuse avec ${FREE_LIMITS.songs} berceuses, et la sauvegarde.`,
+          es: `Siempre gratis: la agenda y sus recordatorios, el reloj de arena, los dados, el Stop, Adivina, las rutinas (${FREE_LIMITS.routinesPerChild} por niño) y las pegatinas para ${FREE_LIMITS.children} niños, la luz quitamiedos con ${FREE_LIMITS.songs} nanas y la copia de seguridad.`,
         })}
       </T>
 

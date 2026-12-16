@@ -41,10 +41,10 @@ export const TEST_UNLOCK = !BILLING_READY || __DEV__ || PREVIEW_BUILD || CLOSED_
 
 /** Limites de la version gratuite. */
 export const FREE_LIMITS = {
-  /** routines (les deux proposées au départ : matin et soir) */
-  routines: 2,
-  /** tableaux de gommettes (un par enfant) */
-  boards: 2,
+  /** enfants dont les routines et le tableau de gommettes sont gratuits (les premiers de la famille) */
+  children: 2,
+  /** routines par enfant (les premières de sa liste) ; les suivantes restent visibles, grisées */
+  routinesPerChild: 2,
   /** berceuses de la veilleuse (les premières de la liste) */
   songs: 2,
 } as const;
@@ -69,7 +69,10 @@ export const PERKS: { icon: IconName; title: L; desc: L }[] = [
   {
     icon: 'checkmark-done',
     title: { fr: 'Routines illimitées', es: 'Rutinas ilimitadas' },
-    desc: { fr: 'Matin, soir, bain, devoirs… autant que vous voulez.', es: 'Mañana, noche, baño, deberes… todas las que quieras.' },
+    desc: {
+      fr: 'Pour chaque enfant : matin, soir, bain, devoirs… autant que vous voulez.',
+      es: 'Para cada peque: mañana, noche, baño, deberes… todas las que quieras.',
+    },
   },
   {
     icon: 'star',
@@ -90,12 +93,12 @@ export const PERKS: { icon: IconName; title: L; desc: L }[] = [
 export const FEATURE_PITCH: Record<PremiumFeature, L> = {
   game: { fr: 'Ce jeu fait partie de Tribukit Famille.', es: 'Este juego forma parte de Tribukit Familia.' },
   routines: {
-    fr: `La version gratuite garde ${FREE_LIMITS.routines} routines. Créez-en autant que vous voulez avec Tribukit Famille.`,
-    es: `La versión gratuita incluye ${FREE_LIMITS.routines} rutinas. Crea todas las que quieras con Tribukit Familia.`,
+    fr: `La version gratuite comprend les routines de ${FREE_LIMITS.children} enfants (${FREE_LIMITS.routinesPerChild} par enfant). Des routines pour toute la tribu, sans limite, avec Tribukit Famille.`,
+    es: `La versión gratuita incluye las rutinas de ${FREE_LIMITS.children} niños (${FREE_LIMITS.routinesPerChild} por niño). Rutinas para toda la tribu, sin límite, con Tribukit Familia.`,
   },
   boards: {
-    fr: `La version gratuite propose ${FREE_LIMITS.boards} tableaux de gommettes. Un tableau pour chaque enfant avec Tribukit Famille.`,
-    es: `La versión gratuita ofrece ${FREE_LIMITS.boards} tablas de pegatinas. Una tabla para cada peque con Tribukit Familia.`,
+    fr: `La version gratuite propose ${FREE_LIMITS.children} tableaux de gommettes. Un tableau pour chaque enfant avec Tribukit Famille.`,
+    es: `La versión gratuita ofrece ${FREE_LIMITS.children} tablas de pegatinas. Una tabla para cada peque con Tribukit Familia.`,
   },
   songs: { fr: 'Cette berceuse fait partie de Tribukit Famille.', es: 'Esta nana forma parte de Tribukit Familia.' },
   wake: { fr: 'Le feu vert du réveil fait partie de Tribukit Famille.', es: 'La luz verde del despertar forma parte de Tribukit Familia.' },
@@ -103,8 +106,10 @@ export const FEATURE_PITCH: Record<PremiumFeature, L> = {
 
 // ---------- règles (fonctions pures, testées) ----------
 export const isGameLocked = (gameId: string, premium: boolean) => !premium && PREMIUM_GAMES.includes(gameId);
-export const canAddRoutine = (count: number, premium: boolean) => premium || count < FREE_LIMITS.routines;
-/** Le tableau n° `index` (0 = premier enfant) est-il verrouillé ? */
-export const isBoardLocked = (index: number, premium: boolean) => !premium && index >= FREE_LIMITS.boards;
+/** Routines et gommettes de l'enfant n° `index` (0 = premier de la famille) : verrouillées ? L'agenda et la roue, jamais. */
+export const isChildLocked = (index: number, premium: boolean) => !premium && index >= FREE_LIMITS.children;
+/** La routine n° `index` de l'enfant n° `child` est-elle verrouillée ? */
+export const isRoutineLocked = (child: number, index: number, premium: boolean) =>
+  isChildLocked(child, premium) || (!premium && index >= FREE_LIMITS.routinesPerChild);
 export const isSongLocked = (index: number, premium: boolean) => !premium && index >= FREE_LIMITS.songs;
 export const isWakeLocked = (premium: boolean) => !premium;

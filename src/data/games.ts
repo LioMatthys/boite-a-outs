@@ -124,19 +124,47 @@ export const isGameInSeason = (id: string, today: Date) => id !== 'avent' || adv
 
 // ---------- roue du tirage (Dés & tirage) ----------
 
+export const WHEEL_KEY = 'roue.entries';
 /** Cases enregistrées par défaut, avec des prénoms d'exemple : la roue n'a jamais été modifiée. */
 export const WHEEL_SAMPLE: L<string[]> = { fr: ['Papa', 'Maman', 'Léa', 'Tom'], es: ['Papá', 'Mamá', 'Lucía', 'Hugo'] };
 const PARENTS: L<string[]> = { fr: ['Papa', 'Maman'], es: ['Papá', 'Mamá'] };
 
-/**
- * Cases affichées sur la roue. Tant qu'elle n'a pas été modifiée, elle suit la famille : Papa, Maman
- * et les enfants enregistrés, dans la langue courante. Une roue modifiée reste telle quelle.
- */
-export function wheelEntries(stored: unknown, lang: Lang, kids: string[]): string[] {
+/** Cases choisies par l'utilisateur, ou `null` si la roue n'a jamais été modifiée (ou est illisible). */
+function customWheel(stored: unknown): string[] | null {
   const list = Array.isArray(stored) && stored.every((e) => typeof e === 'string') ? (stored as string[]) : null;
   const untouched =
     !list || Object.values(WHEEL_SAMPLE).some((d) => d.length === list.length && d.every((e, i) => e === list[i]));
-  return untouched ? [...PARENTS[lang], ...kids] : list;
+  return untouched ? null : list;
+}
+
+/**
+ * Cases affichées sur la roue. Tant qu'elle n'a pas été modifiée, elle suit la famille : Papa, Maman
+ * et les enfants enregistrés, dans la langue courante. Une roue modifiée s'affiche telle quelle
+ * (elle suit les enfants ajoutés ou retirés par `wheelAfterFamilyChange`).
+ */
+export const wheelEntries = (stored: unknown, lang: Lang, kids: string[]): string[] =>
+  customWheel(stored) ?? [...PARENTS[lang], ...kids];
+
+const sameName = (a: string, b: string) => a.trim().toLocaleLowerCase('fr') === b.trim().toLocaleLowerCase('fr');
+const hasName = (list: readonly string[], name: string) => list.some((n) => sameName(n, name));
+
+/**
+ * Roue à enregistrer quand la famille change (prénoms avant, puis après) : un enfant ajouté y entre, un enfant
+ * retiré en sort. Les autres cases ne bougent pas : un prénom enlevé de la roue à la main n'y revient pas.
+ * Une roue sans aucun prénom de la famille (desserts, gages…) n'est pas touchée.
+ */
+export function wheelAfterFamilyChange(stored: unknown, before: string[], after: string[]): unknown {
+  const list = customWheel(stored);
+  // jamais modifiée : elle suit déjà la famille à l'affichage
+  if (!list) return stored;
+  const family = [...PARENTS.fr, ...PARENTS.es, ...before];
+  if (!list.some((e) => hasName(family, e))) return stored;
+  const gone = before.filter((n) => !hasName(after, n));
+  const kept = list.filter((e) => !hasName(gone, e));
+  const added = after.filter((n) => !hasName(before, n) && !hasName(kept, n));
+  const next = [...kept, ...added];
+  // moins de deux cases : la roue ne tourne plus, elle repart de la famille
+  return next.length < 2 ? WHEEL_SAMPLE.fr : next;
 }
 
 // ---------- Petit bac ----------

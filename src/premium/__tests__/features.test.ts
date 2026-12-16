@@ -4,9 +4,9 @@ import {
   FREE_LIMITS,
   PERKS,
   PREMIUM_GAMES,
-  canAddRoutine,
-  isBoardLocked,
+  isChildLocked,
   isGameLocked,
+  isRoutineLocked,
   isSongLocked,
   isWakeLocked,
 } from '../features';
@@ -23,14 +23,18 @@ describe('version gratuite', () => {
   test('au moins deux jeux restent gratuits', () => {
     expect(GAMES.filter((g) => !isGameLocked(g.id, false)).length).toBeGreaterThanOrEqual(2);
   });
-  test('routines : on peut ajouter jusqu’à la limite', () => {
-    expect(canAddRoutine(FREE_LIMITS.routines - 1, false)).toBe(true);
-    expect(canAddRoutine(FREE_LIMITS.routines, false)).toBe(false);
+  test('routines : les premières de chaque enfant sont libres, les suivantes verrouillées', () => {
+    const last = FREE_LIMITS.children - 1;
+    for (const child of [0, last]) {
+      expect(isRoutineLocked(child, FREE_LIMITS.routinesPerChild - 1, false)).toBe(false);
+      expect(isRoutineLocked(child, FREE_LIMITS.routinesPerChild, false)).toBe(true);
+    }
   });
-  test('gommettes : les premiers tableaux sont libres', () => {
-    expect(isBoardLocked(0, false)).toBe(false);
-    expect(isBoardLocked(FREE_LIMITS.boards - 1, false)).toBe(false);
-    expect(isBoardLocked(FREE_LIMITS.boards, false)).toBe(true);
+  test('routines et gommettes : libres pour les premiers enfants, verrouillées ensuite', () => {
+    expect(isChildLocked(0, false)).toBe(false);
+    expect(isChildLocked(FREE_LIMITS.children - 1, false)).toBe(false);
+    expect(isChildLocked(FREE_LIMITS.children, false)).toBe(true);
+    expect(isRoutineLocked(FREE_LIMITS.children, 0, false)).toBe(true);
   });
   test('veilleuse : les premières berceuses sont libres, il en reste à débloquer', () => {
     expect(isSongLocked(0, false)).toBe(false);
@@ -42,8 +46,8 @@ describe('version gratuite', () => {
 
 test('Tribukit Famille débloque tout', () => {
   for (const id of PREMIUM_GAMES) expect(isGameLocked(id, true)).toBe(false);
-  expect(canAddRoutine(99, true)).toBe(true);
-  expect(isBoardLocked(99, true)).toBe(false);
+  expect(isRoutineLocked(99, 99, true)).toBe(false);
+  expect(isChildLocked(99, true)).toBe(false);
   expect(isSongLocked(99, true)).toBe(false);
   expect(isWakeLocked(true)).toBe(false);
 });
@@ -64,8 +68,8 @@ describe('textes de l’offre, en français et en espagnol', () => {
   });
   test('les accroches citent les vraies limites dans les deux langues', () => {
     for (const lang of ['fr', 'es'] as const) {
-      expect(FEATURE_PITCH.routines[lang]).toContain(String(FREE_LIMITS.routines));
-      expect(FEATURE_PITCH.boards[lang]).toContain(String(FREE_LIMITS.boards));
+      expect(FEATURE_PITCH.routines[lang]).toContain(String(FREE_LIMITS.routinesPerChild));
+      expect(FEATURE_PITCH.boards[lang]).toContain(String(FREE_LIMITS.children));
     }
   });
 });

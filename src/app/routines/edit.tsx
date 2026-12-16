@@ -4,8 +4,8 @@ import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { confirmDialog, showMessage } from '@/components/Dialog';
 import { Picto } from '@/components/Picto';
-import { Button, Card, Gradient, IconBadge, IconButton, Input, Row, Screen, Section, Stepper, T } from '@/components/ui';
-import { uid } from '@/data/agenda';
+import { Avatar, Button, Card, Gradient, IconBadge, IconButton, Input, Row, Screen, Section, Stepper, T } from '@/components/ui';
+import { Member, uid, useAgenda } from '@/data/agenda';
 import { ROUTINE_GRADIENTS, ROUTINE_ICONS, Routine, RoutineStep, STEP_ICONS, useRoutines } from '@/data/routines';
 import { useConfirmLeave } from '@/hooks/useConfirmLeave';
 import { L, useT } from '@/i18n';
@@ -32,15 +32,18 @@ const GRADIENT_NAMES: Partial<Record<GradientName, L>> = {
 };
 
 export default function EditRoutine() {
-  const { id } = useLocalSearchParams<{ id?: string }>();
-  const { routines, loaded } = useRoutines();
-  if (!loaded) return null;
-  const existing = id ? routines.find((r) => r.id === id) : undefined;
-  // clé = paramètre de route (et non la routine) : une suppression ne remonte pas un formulaire vide
-  return <RoutineForm key={id ?? 'new'} existing={existing} />;
+  const { enfant, id } = useLocalSearchParams<{ enfant?: string; id?: string }>();
+  const { members, loaded: familyLoaded } = useAgenda();
+  const { routinesOf, loaded } = useRoutines();
+  if (!loaded || !familyLoaded) return null;
+  const kid = members.find((m) => m.id === enfant) ?? members[0];
+  if (!kid) return null;
+  const existing = id ? routinesOf(kid.id).find((r) => r.id === id) : undefined;
+  // clé = paramètres de route (et non la routine) : une suppression ne remonte pas un formulaire vide
+  return <RoutineForm key={`${kid.id}/${id ?? 'new'}`} kid={kid} existing={existing} />;
 }
 
-function RoutineForm({ existing: found }: { existing?: Routine }) {
+function RoutineForm({ kid, existing: found }: { kid: Member; existing?: Routine }) {
   const t = useT();
   const { saveRoutine, deleteRoutine } = useRoutines();
   // figée à l'ouverture : l'écran ne change pas pendant sa fermeture après une suppression
@@ -101,7 +104,7 @@ function RoutineForm({ existing: found }: { existing?: Routine }) {
       void showMessage({ title: t({ fr: 'Ajoutez au moins une étape', es: 'Añade al menos un paso' }), icon: 'list' });
       return;
     }
-    saveRoutine({ id: existing?.id ?? uid(), title: title.trim(), icon, gradient, steps: clean });
+    saveRoutine(kid.id, { id: existing?.id ?? uid(), title: title.trim(), icon, gradient, steps: clean });
     setLeaving(true);
   };
 
@@ -109,12 +112,13 @@ function RoutineForm({ existing: found }: { existing?: Routine }) {
     if (!existing) return;
     void confirmDialog({
       title: t({ fr: `Supprimer « ${existing.title} » ?`, es: `¿Eliminar «${existing.title}»?` }),
+      message: t({ fr: `Seulement pour ${kid.name}.`, es: `Solo para ${kid.name}.` }),
       confirmLabel: t({ fr: 'Supprimer', es: 'Eliminar' }),
       icon: 'trash-outline',
       destructive: true,
     }).then((ok) => {
       if (!ok) return;
-      deleteRoutine(existing.id);
+      deleteRoutine(kid.id, existing.id);
       setLeaving(true);
     });
   };
@@ -150,6 +154,13 @@ function RoutineForm({ existing: found }: { existing?: Routine }) {
             : t({ fr: 'Nouvelle routine', es: 'Nueva rutina' }),
         }}
       />
+
+      <Row gap={12}>
+        <Avatar name={kid.name} color={kid.color} size={44} />
+        <T variant="h2" numberOfLines={1} style={{ flex: 1 }}>
+          {kid.name}
+        </T>
+      </Row>
 
       <Section title={t({ fr: 'Nom', es: 'Nombre' })}>
         <Input

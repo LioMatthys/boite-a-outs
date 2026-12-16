@@ -7,7 +7,7 @@ Les petits outils de la famille : une appli Android (Expo / React Native) pour s
 | Outil | Ce qu'il fait | Gratuit |
 | --- | --- | --- |
 | 📅 **Agenda** | Semaine de la famille, événements par membre (couleurs), récurrence hebdo, rappels (15 min, 1 h, le matin, la veille) | ✅ |
-| ✅ **Routines** | Matin / soir en pictos, une étape à la fois avec chrono, gommette gagnée à la fin | 2 routines |
+| ✅ **Routines** | Chaque enfant a les siennes : matin / soir en pictos, une étape à la fois avec chrono, gommette gagnée à la fin | 2 enfants, 2 routines chacun |
 | ⭐ **Gommettes** | Un tableau par enfant, objectif et récompense au choix | 2 tableaux |
 | ⏳ **Sablier** | Sablier animé, durées rapides, notification de fin même app fermée | ✅ |
 | ✏️ **Petit bac** | Tirage de lettre, catégories éditables, chrono, scores | ✅ |

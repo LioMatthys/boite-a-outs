@@ -6,7 +6,7 @@ import { PlayersEditor, usePlayers } from '@/components/PlayersEditor';
 import { Button, Card, Gradient, Row, Screen, Segmented, Stepper, T } from '@/components/ui';
 import { useWheel } from '@/components/Wheel';
 import { useAgenda } from '@/data/agenda';
-import { WHEEL_SAMPLE, wheelEntries } from '@/data/games';
+import { WHEEL_KEY, WHEEL_SAMPLE, wheelEntries } from '@/data/games';
 import { useLang, useT } from '@/i18n';
 import { useStoredState } from '@/storage/useStoredState';
 import { colors, fonts, personColor, radius, space } from '@/theme';
@@ -264,8 +264,8 @@ function WheelTab() {
   const t = useT();
   const lang = useLang();
   const { members } = useAgenda();
-  const [stored, setEntries] = usePlayers('roue.entries', WHEEL_SAMPLE.fr);
-  // roue jamais modifiée : Papa, Maman et les enfants enregistrés
+  const [stored, setEntries] = usePlayers(WHEEL_KEY, WHEEL_SAMPLE.fr);
+  // roue jamais modifiée : Papa, Maman et les enfants ; modifiée, elle suit les enfants ajoutés ou retirés (setMembers)
   const entries = useMemo(() => wheelEntries(stored, lang, members.map((m) => m.name)), [stored, lang, members]);
   const [result, setResult] = useState<string | null>(null);
   const wheel = useWheel(entries, (r) => {

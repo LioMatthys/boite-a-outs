@@ -22,7 +22,7 @@ import { GOAL_MAX, GOAL_MIN, isComplete, seriesOf, stickerOf, useBoards } from '
 import { useSfx } from '@/hooks/useSfx';
 import { useT } from '@/i18n';
 import { LockBadge, openPremium } from '@/premium/PremiumGate';
-import { FEATURE_PITCH, isBoardLocked } from '@/premium/features';
+import { FEATURE_PITCH, isChildLocked } from '@/premium/features';
 import { usePremium } from '@/premium/usePremium';
 import { colors, fonts, radius, shadow, space } from '@/theme';
 
@@ -73,7 +73,7 @@ export default function Gommettes() {
         <>
           {/* version gratuite : les premiers tableaux, puis une invitation au nom de l'enfant */}
           {kids.map((k, i) =>
-            isBoardLocked(i, premium) ? (
+            isChildLocked(i, premium) ? (
               <LockedBoard key={k.id} kid={k} />
             ) : fresh?.kid === k.id ? (
               <View key={k.id} onLayout={(e) => reveal(e.nativeEvent.layout.y)}>

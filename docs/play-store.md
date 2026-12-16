@@ -366,9 +366,9 @@ Le produit `tribukit_famille` attend un profil de paiement, qui attend lui-même
 
 ```text
 <fr-FR>
-Version de test : Tribukit Famille n'est pas encore en vente. Sur son écran, « Débloquer en mode test » ouvre tout gratuitement : jeux, veilleuse, routines et gommettes sans limite. Dites-nous si ça vaut 4,99 € : Réglages › Donner mon avis.
+Version de test : Tribukit Famille n'est pas encore en vente. Sur son écran, « Débloquer en mode test » ouvre tout gratuitement : jeux, veilleuse, routines et gommettes sans limite. Dites-nous si ça vaut 4,99 € : Réglages › Donner mon avis. Nouveau : chaque enfant a maintenant ses propres routines.
 </fr-FR>
 <es-ES>
-Versión de prueba: Tribukit Familia aún no está a la venta. En su pantalla, «Desbloquear en modo de prueba» lo abre todo gratis: juegos, luz quitamiedos, rutinas y pegatinas sin límite. Cuéntanos si vale 4,99 €: Ajustes › Dar mi opinión.
+Versión de prueba: Tribukit Familia aún no está a la venta. En su pantalla, «Desbloquear en modo de prueba» lo abre todo gratis: juegos, luz quitamiedos, rutinas y pegatinas sin límite. Cuéntanos si vale 4,99 €: Ajustes › Dar mi opinión. Novedad: ahora cada niño tiene sus propias rutinas.
 </es-ES>
 ```

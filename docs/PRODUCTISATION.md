@@ -25,7 +25,7 @@ Ce document fixe :
 | Agenda de la famille + rappels | ✅ complet | — |
 | Sablier | ✅ complet | — |
 | Dés & tirage, Petit bac, Devine qui | ✅ complets | — |
-| Routines | 2 routines (matin, soir) | illimitées |
+| Routines | 2 enfants, 2 routines chacun (matin, soir) ; sans doute 1 par la suite, la deuxième restera visible, grisée | pour chaque enfant, sans limite |
 | Gommettes | 2 tableaux (2 enfants) | un par enfant, sans limite |
 | Veilleuse | lumière + 2 berceuses + minuterie | toutes les berceuses + feu vert du réveil |
 | Trois manches, Histoires du soir, En voiture | — | ✅ |
@@ -69,7 +69,8 @@ Le partage gratuit / payant est défini à un seul endroit : [src/premium/featur
 | **Partage et routines (3 déc.)** | Le fichier « Partager famille » reçu par WhatsApp, e-mail ou Drive s'ouvre directement dans Tribukit (« Ouvrir avec Tribukit ») : un écran montre les enfants du fichier, puis demande avant de remplacer les données. Routines : le bouton pause peut être masqué (Réglages › Routines), et le choix cercle / sablier se fait sur deux grosses pastilles. |
 | **Google Play (2 déc.)** | Build de production sans les permissions inutiles, avec le partage du 3 déc., le lien vers la politique dans Réglages › À propos et 20 gommettes sans doublon dans un tableau (`versionCode` 6, premier envoi à la Play Console). Politique de confidentialité en français et en espagnol en ligne sur GitHub Pages. Pas-à-pas de la Play Console et textes de la fiche dans [play-store.md](play-store.md). |
 | **Avant le test fermé (version 1.1.0, 11 déc.)** | Achat de Tribukit Famille par Google Play (`expo-iap`, étape D), prix lu sur le store. Barrière parentale (une multiplication) avant l'achat et avant toute sortie de l'appli. Carte « Premier pas » sur l'accueil : lancer la routine du matin (ou du soir) avec les enfants, jusqu'à la première routine finie. Demande d'avis Google Play dans l'appli après la 3e routine finie ou un tableau de gommettes rempli, au plus une fois tous les 60 jours. Réglages › À propos : « Donner mon avis ou signaler un bug » (e-mail avec la version de l'appli et du téléphone) et « Noter Tribukit ». |
-| **Bienvenue** | Au premier lancement, on saisit les prénoms des enfants (au moins un) avant d'ouvrir l'appli, ou on charge le fichier « Partager famille » de l'autre parent. La famille ne compte que les enfants : plus de membre « Toute la famille ». Un seul enfant : il est choisi d'office dans les routines. Sauvegarde renommée « Partager famille » / « Charger famille ». |
+| **Routines par enfant (16 déc.)** | Chaque enfant a ses propres routines : on le choisit par son avatar en haut de l'écran, et on peut y ajouter un enfant. Au départ, il reprend les routines déjà réglées par la famille ; les changer pour un enfant ne touche pas les autres. La roue du tirage suit les enfants ajoutés ou retirés, même si elle a été modifiée. Version gratuite : 2 routines pour chacun des 2 premiers enfants, comme les gommettes ; au-delà, grisées ou sous cadenas. |
+| **Bienvenue** | Au premier lancement, on saisit les prénoms des enfants (au moins un) avant d'ouvrir l'appli, ou on charge le fichier « Partager famille » de l'autre parent. La famille ne compte que les enfants : plus de membre « Toute la famille ». Sauvegarde renommée « Partager famille » / « Charger famille ». |
 
 ---
 

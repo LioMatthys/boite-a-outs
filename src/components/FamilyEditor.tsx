@@ -6,6 +6,52 @@ import { colors, personColor } from '@/theme';
 import { confirmDialog } from './Dialog';
 import { Avatar, Card, IconButton, Input, Row, T } from './ui';
 
+/** Champ « prénom » et bouton « + » : ajoute un enfant à la famille (Réglages, gommettes, agenda, routines). */
+export function AddChildRow({
+  members,
+  onChange,
+  onAdded,
+  autoFocus,
+}: {
+  members: Member[];
+  onChange: (m: Member[]) => void;
+  onAdded?: (m: Member) => void;
+  autoFocus?: boolean;
+}) {
+  const t = useT();
+  const [name, setName] = useState('');
+  const add = () => {
+    if (!name.trim()) return;
+    const child = newMember(name, members.length);
+    onChange([...members, child]);
+    setName('');
+    onAdded?.(child);
+  };
+  return (
+    <Row>
+      <Input
+        style={{ flex: 1 }}
+        placeholder={t({ fr: 'Prénom (ex. Léa)', es: 'Nombre (p. ej. Lucía)' })}
+        value={name}
+        onChangeText={setName}
+        onSubmitEditing={add}
+        autoFocus={autoFocus}
+        autoCapitalize="words"
+        returnKeyType="done"
+        accessibilityLabel={t({ fr: 'Prénom du nouvel enfant', es: 'Nombre del nuevo niño' })}
+      />
+      <IconButton
+        icon="add"
+        onPress={add}
+        bg={colors.primary}
+        color={colors.white}
+        size={46}
+        accessibilityLabel={t({ fr: 'Ajouter', es: 'Añadir' })}
+      />
+    </Row>
+  );
+}
+
 /**
  * Enfants de la famille (agenda, routines, gommettes). `title` : déjà traduit par l'appelant.
  * Il en reste toujours au moins un : le dernier ne peut pas être retiré.
@@ -20,12 +66,6 @@ export function FamilyEditor({
   title?: string;
 }) {
   const t = useT();
-  const [name, setName] = useState('');
-  const add = () => {
-    if (!name.trim()) return;
-    onChange([...members, newMember(name, members.length)]);
-    setName('');
-  };
   const cycleColor = (m: Member) => {
     const i = colors.people.indexOf(m.color);
     onChange(members.map((x) => (x.id === m.id ? { ...x, color: personColor(i + 1) } : x)));
@@ -35,8 +75,8 @@ export function FamilyEditor({
     void confirmDialog({
       title: t({ fr: `Retirer ${m.name} ?`, es: `¿Quitar a ${m.name}?` }),
       message: t({
-        fr: 'Son tableau de gommettes et sa place dans l’agenda seront perdus.',
-        es: 'Se perderán su tabla de pegatinas y su lugar en la agenda.',
+        fr: 'Ses routines, son tableau de gommettes et sa place dans l’agenda seront perdus.',
+        es: 'Se perderán sus rutinas, su tabla de pegatinas y su lugar en la agenda.',
       }),
       confirmLabel: t({ fr: 'Retirer', es: 'Quitar' }),
       icon: 'person-remove-outline',
@@ -73,25 +113,7 @@ export function FamilyEditor({
           )}
         </Row>
       ))}
-      <Row>
-        <Input
-          style={{ flex: 1 }}
-          placeholder={t({ fr: 'Prénom (ex. Léa)', es: 'Nombre (p. ej. Lucía)' })}
-          value={name}
-          onChangeText={setName}
-          onSubmitEditing={add}
-          returnKeyType="done"
-          accessibilityLabel={t({ fr: 'Prénom du nouvel enfant', es: 'Nombre del nuevo niño' })}
-        />
-        <IconButton
-          icon="add"
-          onPress={add}
-          bg={colors.primary}
-          color={colors.white}
-          size={46}
-          accessibilityLabel={t({ fr: 'Ajouter', es: 'Añadir' })}
-        />
-      </Row>
+      <AddChildRow members={members} onChange={onChange} />
     </Card>
   );
 }

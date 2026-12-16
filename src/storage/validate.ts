@@ -38,6 +38,16 @@ const step = (v: unknown) => isObj(v) && isStr(v.id) && isStr(v.label) && isStr(
 const routine = (v: unknown) =>
   isObj(v) && isStr(v.id) && isStr(v.title) && isStr(v.icon) && isStr(v.gradient) && Array.isArray(v.steps) && v.steps.every(step);
 
+/** Routines par enfant : une liste abîmée est écartée, l'enfant repart alors de la liste commune. */
+const routinesByChild: Check = (v) => {
+  if (!isObj(v)) return undefined;
+  return Object.fromEntries(
+    Object.entries(v)
+      .filter(([, list]) => Array.isArray(list))
+      .map(([child, list]) => [child, (list as unknown[]).filter(routine)]),
+  );
+};
+
 const board = (v: unknown) =>
   isObj(v) &&
   (v.goal === undefined || isNum(v.goal)) &&
@@ -58,6 +68,7 @@ export const CHECKS: Record<string, Check> = {
     return list && list.length > 0 ? list : undefined;
   },
   'routines.list': listOf(routine),
+  'routines.parEnfant': routinesByChild,
   'routines.chrono': (v) => (v === 'anneau' || v === 'sablier' ? v : undefined),
   'routines.pause': (v) => (typeof v === 'boolean' ? v : undefined),
   'gommettes.boards': boards,

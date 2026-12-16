@@ -1,5 +1,5 @@
 import { describe, expect, jest, test } from '@jest/globals';
-import { Routine, defaultRoutines, localizeRoutine } from '../routines';
+import { Routine, defaultRoutines, localizeRoutine, routinesOfChild, withChildRoutines } from '../routines';
 
 jest.mock('@/storage/useStoredState', () => ({ useStoredState: jest.fn() }));
 
@@ -62,5 +62,35 @@ describe('affichage dans la langue de l’appli', () => {
     expect(localizeRoutine(null as never, 'es')).toBeNull();
     const broken = { ...matin(fr), steps: 'oups' } as never as Routine;
     expect(localizeRoutine(broken, 'es').steps).toBe('oups');
+  });
+});
+
+describe('routines par enfant', () => {
+  const ids = (list: Routine[]) => list.map((r) => r.id);
+  const bain: Routine = { id: 'bain', title: 'Bain', icon: 'water', gradient: 'des', steps: [] };
+
+  test('un enfant sans réglage a les routines de départ', () => {
+    expect(ids(routinesOfChild({}, fr, 'lea'))).toEqual(['matin', 'soir']);
+  });
+  test('les routines réglées avant (liste commune) se retrouvent chez chaque enfant', () => {
+    expect(ids(routinesOfChild({}, [bain], 'lea'))).toEqual(['bain']);
+    expect(ids(routinesOfChild({}, [bain], 'tom'))).toEqual(['bain']);
+  });
+  test('changer les routines d’un enfant ne touche pas celles des autres', () => {
+    const all = withChildRoutines({}, fr, 'lea', (list) => [...list, bain]);
+    expect(ids(routinesOfChild(all, fr, 'lea'))).toEqual(['matin', 'soir', 'bain']);
+    expect(ids(routinesOfChild(all, fr, 'tom'))).toEqual(['matin', 'soir']);
+    // puis l'autre enfant : le premier garde les siennes
+    const both = withChildRoutines(all, fr, 'tom', (list) => list.slice(1));
+    expect(ids(routinesOfChild(both, fr, 'lea'))).toEqual(['matin', 'soir', 'bain']);
+    expect(ids(routinesOfChild(both, fr, 'tom'))).toEqual(['soir']);
+  });
+  test('tout supprimer est un choix : les routines de départ ne reviennent pas', () => {
+    expect(routinesOfChild(withChildRoutines({}, fr, 'lea', () => []), fr, 'lea')).toEqual([]);
+  });
+  test('une donnée abîmée : on repart de la liste commune, puis des routines de départ', () => {
+    expect(ids(routinesOfChild(null, [bain], 'lea'))).toEqual(['bain']);
+    expect(ids(routinesOfChild({ lea: 'oups' }, [bain], 'lea'))).toEqual(['bain']);
+    expect(ids(routinesOfChild([], 'oups', 'lea'))).toEqual(['matin', 'soir']);
   });
 });

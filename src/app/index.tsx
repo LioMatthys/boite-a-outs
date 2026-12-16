@@ -12,7 +12,7 @@ import { useReviewPrompt } from '@/hooks/useReviewPrompt';
 import { useToday } from '@/hooks/useToday';
 import { L, useLang, useT } from '@/i18n';
 import { LockBadge, openPremium } from '@/premium/PremiumGate';
-import { isGameLocked } from '@/premium/features';
+import { isGameLocked, isRoutineLocked } from '@/premium/features';
 import { usePremium } from '@/premium/usePremium';
 import { GradientName, colors, fonts, radius, shadow, space } from '@/theme';
 
@@ -103,24 +103,33 @@ function Tile({
 }
 
 /**
- * Premier pas, tant qu'aucune routine n'a été menée au bout : lancer celle du matin (ou du soir)
- * avec les enfants, gommette à la clé. C'est le cœur de l'app ; le reste se découvre ensuite.
+ * Premier pas, tant qu'aucune routine n'a été menée au bout : lancer celle du matin (ou du soir),
+ * gommette à la clé. C'est le cœur de l'app ; le reste se découvre ensuite. Un seul enfant : sa routine
+ * s'ouvre directement ; plusieurs : on choisit d'abord l'enfant, chacun a les siennes.
  */
 function FirstStep({ kids, now }: { kids: Member[]; now: Date }) {
   const t = useT();
   const { engagement, loaded, hideFirstStep } = useEngagement();
-  const { routines, loaded: routinesLoaded } = useRoutines();
-  if (!loaded || !routinesLoaded || !showFirstStep(engagement)) return null;
-  const routine = routines.find((r) => r.id === firstStepRoutineId(now) && r.steps.length > 0)
-    ?? routines.find((r) => r.steps.length > 0);
+  const { routinesOf, loaded: routinesLoaded } = useRoutines();
+  const { premium, loaded: premiumLoaded } = usePremium();
+  if (!loaded || !routinesLoaded || !premiumLoaded || !showFirstStep(engagement)) return null;
+  const ready = kids
+    .flatMap((k, child) => routinesOf(k.id).filter((_, i) => !isRoutineLocked(child, i, premium)))
+    .filter((r) => r.steps.length > 0);
+  const routine = ready.find((r) => r.id === firstStepRoutineId(now)) ?? ready[0];
   if (!routine) return null;
-  const who = kids.length === 1 ? kids[0].name : t({ fr: 'les enfants', es: 'los peques' });
-  const start = () => router.push({ pathname: '/routines/run', params: { id: routine.id } });
+  const only = kids.length === 1 ? kids[0] : null;
+  const start = () =>
+    only
+      ? router.push({ pathname: '/routines/run', params: { enfant: only.id, id: routine.id } })
+      : router.push('/routines');
   return (
     <Pressable
       onPress={start}
       accessibilityRole="button"
-      accessibilityHint={t({ fr: 'Lance la routine', es: 'Empieza la rutina' })}
+      accessibilityHint={
+        only ? t({ fr: 'Lance la routine', es: 'Empieza la rutina' }) : t({ fr: 'Ouvre les routines', es: 'Abre las rutinas' })
+      }
     >
       <Card style={[shadow.raised, styles.firstStep]}>
         <Row gap={12}>
@@ -128,10 +137,15 @@ function FirstStep({ kids, now }: { kids: Member[]; now: Date }) {
           <View style={{ flex: 1, gap: 2 }}>
             <T variant="h3">{t({ fr: 'Premier pas', es: 'Primer paso' })}</T>
             <T variant="caption" numberOfLines={3}>
-              {t({
-                fr: `Lancez la routine « ${routine.title} » avec ${who} : une gommette à la fin !`,
-                es: `Empieza la rutina «${routine.title}» con ${who}: ¡pegatina al final!`,
-              })}
+              {only
+                ? t({
+                    fr: `Lancez la routine « ${routine.title} » avec ${only.name} : une gommette à la fin !`,
+                    es: `Empieza la rutina «${routine.title}» con ${only.name}: ¡pegatina al final!`,
+                  })
+                : t({
+                    fr: 'Choisissez un enfant et lancez sa routine : une gommette à la fin !',
+                    es: 'Elige a un peque y empieza su rutina: ¡pegatina al final!',
+                  })}
             </T>
           </View>
           <IconButton

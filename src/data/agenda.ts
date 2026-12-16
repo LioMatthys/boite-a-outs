@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
 import type { L, Lang } from '@/i18n';
-import { useStoredState } from '@/storage/useStoredState';
+import { useStoredState, writeStored } from '@/storage/useStoredState';
 import { personColor } from '@/theme';
+import { WHEEL_KEY, WHEEL_SAMPLE, wheelAfterFamilyChange } from './games';
 
 export type Member = { id: string; name: string; color: string };
 /** Rappel : X min avant, la veille au soir (19 h) ou le matin même (7 h 30). */
@@ -127,7 +128,7 @@ export const newMember = (name: string, index: number): Member => ({ id: uid(), 
 
 export function useAgenda() {
   const [rawEvents, setEvents, loadedE] = useStoredState<AgendaEvent[]>('agenda.events', []);
-  const [rawMembers, setMembers, loadedM] = useStoredState<Member[]>('agenda.members', NO_MEMBERS);
+  const [rawMembers, setRawMembers, loadedM] = useStoredState<Member[]>('agenda.members', NO_MEMBERS);
   // lecture défensive : une donnée abîmée ne doit pas faire planter l'app
   const events = Array.isArray(rawEvents) ? rawEvents : [];
   // une nouvelle liste à chaque rendu ferait recalculer les rappels pour rien
@@ -138,6 +139,11 @@ export function useAgenda() {
     loaded: loadedE && loadedM,
     saveEvent: (ev: AgendaEvent) => setEvents((list) => upsert(Array.isArray(list) ? list : [], ev)),
     deleteEvent: (id: string) => setEvents((list) => (Array.isArray(list) ? list : []).filter((e) => e.id !== id)),
-    setMembers,
+    /** enregistre les enfants ; la roue du tirage suit, quel que soit l'écran où la famille change */
+    setMembers: (next: Member[]) => {
+      const names = (list: Member[]) => list.map((m) => m.name);
+      writeStored(WHEEL_KEY, WHEEL_SAMPLE.fr as unknown, (w: unknown) => wheelAfterFamilyChange(w, names(members), names(next)));
+      setRawMembers(next);
+    },
   };
 }

@@ -94,6 +94,13 @@ describe('sanitizeBackupData', () => {
       sanitizeBackupData({ 'gommettes.boards': { lea: { goal: 10, stickers: ['star'] }, tom: { goal: 'dix' } } }),
     ).toEqual({ 'gommettes.boards': { lea: { goal: 10, stickers: ['star'] } } });
   });
+  test('routines par enfant : routines et listes abîmées écartées, une liste vide est gardée', () => {
+    const ok = { id: 'matin', title: 'Le matin', icon: 'sunny', gradient: 'sablier', steps: [] };
+    expect(
+      sanitizeBackupData({ 'routines.parEnfant': { lea: [ok, { id: 'ko' }], tom: 'oups', zoe: [] } }),
+    ).toEqual({ 'routines.parEnfant': { lea: [ok], zoe: [] } });
+    expect(sanitizeBackupData({ 'routines.parEnfant': [ok] })).toEqual({});
+  });
   test('chrono des routines : seulement « anneau » ou « sablier »', () => {
     expect(sanitizeBackupData({ 'routines.chrono': 'sablier' })).toEqual({ 'routines.chrono': 'sablier' });
     expect(sanitizeBackupData({ 'routines.chrono': 'horloge' })).toEqual({});

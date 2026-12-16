@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useCallback } from 'react';
 import type { PictoName } from '@/components/Picto';
 import type { IconName } from '@/components/ui';
 import { L, Lang, LANGS, useLang } from '@/i18n';
@@ -108,20 +108,52 @@ export function upgradeStepIcon(step: RoutineStep): RoutineStep {
 const upgrade = (list: Routine[]) =>
   list.map((r) => (Array.isArray(r?.steps) ? { ...r, steps: r.steps.map(upgradeStepIcon) } : r));
 
+/** Routines propres à chaque enfant, par identifiant d'enfant. */
+export type RoutinesByChild = Record<string, Routine[]>;
+
+const asByChild = (v: unknown): RoutinesByChild =>
+  v && typeof v === 'object' && !Array.isArray(v) ? (v as RoutinesByChild) : {};
+
+/**
+ * Routines d'un enfant, telles qu'enregistrées. Tant qu'on n'a rien changé pour lui, il suit la liste
+ * commune : celles de départ, ou celles que la famille avait réglées avant que les routines soient par
+ * enfant. Une liste vide est un choix (tout a été supprimé) : elle reste vide.
+ */
+export function routinesOfChild(byChild: unknown, shared: unknown, childId: string): Routine[] {
+  const own = asByChild(byChild)[childId];
+  if (Array.isArray(own)) return own;
+  return Array.isArray(shared) ? (shared as Routine[]) : DEFAULT_ROUTINES;
+}
+
+/** Change les routines d'un seul enfant : sa liste se détache alors de la liste commune. */
+export const withChildRoutines = (
+  byChild: unknown,
+  shared: unknown,
+  childId: string,
+  change: (list: Routine[]) => Routine[],
+): RoutinesByChild => ({ ...asByChild(byChild), [childId]: change(routinesOfChild(byChild, shared, childId)) });
+
+/**
+ * Les routines, par enfant. La même routine de départ garde le même id chez chaque enfant :
+ * une routine se désigne donc toujours par l'enfant ET son id.
+ */
 export function useRoutines() {
   const lang = useLang();
-  const [raw, setRoutines, loaded] = useStoredState<Routine[]>('routines.list', DEFAULT_ROUTINES);
+  // liste commune : lue seulement, comme point de départ de chaque enfant
+  const [shared, , sharedLoaded] = useStoredState<Routine[]>('routines.list', DEFAULT_ROUTINES);
+  const [byChild, setByChild, byChildLoaded] = useStoredState<RoutinesByChild>('routines.parEnfant', {});
   // routines de départ non modifiées : affichées (et proposées à la modification) dans la langue de l'appli
-  const routines = useMemo(
-    () => upgrade(Array.isArray(raw) ? raw : DEFAULT_ROUTINES).map((r) => localizeRoutine(r, lang)),
-    [raw, lang],
+  const routinesOf = useCallback(
+    (childId: string) => upgrade(routinesOfChild(byChild, shared, childId)).map((r) => localizeRoutine(r, lang)),
+    [byChild, shared, lang],
   );
-  const safe = (list: Routine[]) => (Array.isArray(list) ? list : DEFAULT_ROUTINES);
   return {
-    routines,
-    loaded,
-    saveRoutine: (r: Routine) => setRoutines((list) => upsert(safe(list), r)),
-    deleteRoutine: (id: string) => setRoutines((list) => safe(list).filter((x) => x.id !== id)),
+    routinesOf,
+    loaded: sharedLoaded && byChildLoaded,
+    saveRoutine: (childId: string, r: Routine) =>
+      setByChild((all) => withChildRoutines(all, shared, childId, (list) => upsert(list, r))),
+    deleteRoutine: (childId: string, id: string) =>
+      setByChild((all) => withChildRoutines(all, shared, childId, (list) => list.filter((x) => x.id !== id))),
   };
 }
 
