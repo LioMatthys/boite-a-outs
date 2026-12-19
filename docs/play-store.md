@@ -249,6 +249,7 @@ Primera versión de prueba: agenda, rutinas, pegatinas, reloj de arena, juegos, 
 
    Sans « Devenir testeur », ou trop tôt après, la fiche « Tribukit (accès anticipé) » s'affiche, mais « Installer » donne « Une erreur s'est produite de notre côté ».
 6. Les 14 jours comptent à partir du moment où 12 testeurs sont inscrits. Personne ne doit se désinscrire avant la demande d'accès à la production.
+7. **Un testeur interne ne reçoit pas le test fermé**, même s'il est dans le groupe : Google ne lui donne que la version du test interne. Pour passer au test fermé, il quitte le test interne depuis son lien d'inscription, puis suit le parcours des testeurs. La mise à jour se fait depuis le Play Store, sans désinstaller : les données restent.
 
 Pour que la demande soit acceptée, Google veut voir un vrai test :
 - les testeurs ouvrent l'appli plusieurs fois ;
@@ -357,7 +358,7 @@ Le produit `tribukit_famille` attend un profil de paiement, qui attend lui-même
 - pas d'OTA, comme en production : la Sécurité des données ne change pas.
 
 1. `npx eas-cli@latest build -p android --profile closed-test`. Le `versionCode` suit le même compteur que la production.
-2. **Tests fermés › Alpha › Créer une version** : importer l'AAB. Nom : `1.1.0 (` + `versionCode` + `) test`. Notes de version : ci-dessous.
+2. **Tests fermés › Alpha › Créer une version** : importer l'AAB, ou « Ajouter depuis la bibliothèque » s'il a déjà été importé. Pas dans Tests internes : les testeurs du groupe ne le recevraient pas. Avant de continuer, vérifier que la ligne `versionCode (1.1.0)` apparaît sous « App bundles ». Nom : `1.1.0 (` + `versionCode` + `) test`. Notes de version : ci-dessous.
 3. **Enregistrer › Publier.** La release part à l'examen.
 
 > ⚠️ **Ne jamais promouvoir ce build en production** : tout y serait gratuit, pour tout le monde. La production repart d'un nouveau build du profil `production`, avec un `versionCode` plus grand, une fois l'achat vérifié (section 8). Les testeurs qui reçoivent ensuite ce build retrouvent la version gratuite : leur déblocage de test est retiré au lancement (`usePremiumSync`).
